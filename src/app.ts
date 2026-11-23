@@ -44,7 +44,7 @@ export interface AppDeps {
   fetchImpl?: FetchLike;
 }
 
-export async function buildApp({ config, db, sessions, logger = false, fetchImpl }: AppDeps) {
+export async function buildApp({ config, db, sessions, contentStore = null, logger = false, fetchImpl }: AppDeps) {
   const app = Fastify({ logger, trustProxy: config.trustProxy, bodyLimit: 1024 * 1024 });
 
   await app.register(cookie);
@@ -77,7 +77,7 @@ export async function buildApp({ config, db, sessions, logger = false, fetchImpl
   await app.register(trackingRoutes, { db, config });
   await app.register(authRoutes, { db, config });
   await app.register(panelRoutes, { db, sessions });
-  await app.register(adminRoutes, { db, config, sessions, fetchImpl });
+  await app.register(adminRoutes, { db, config, sessions, fetchImpl, contentStore });
   await app.register(conversationRoutes, { db });
 
   return app;

@@ -2,6 +2,9 @@ import type { Client, Contact, Sale } from '../db/schema.js';
 import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { addDays, formatDateBr, localDateTime } from '../lib/time.js';
+import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
+import { SETTINGS_ERRORS } from '../services/conversations/settings.js';
+import { CONVERSATION_MODES, type ConversationMode } from '../db/schema.js';
 import type { WeeklyReport } from '../services/report.js';
 import type { HealthReason } from '../services/connectionHealth.js';
 import type { SessionStatus } from '../services/whatsappSessions.js';
@@ -350,6 +353,13 @@ export function systemPage(opts: {
   whatsappHealth?: HealthReason[];
   backups: RunRow[];
   spendRuns: RunRow[];
+  conversation: {
+    keyConfigured: boolean;
+    summary: { lastMessageAt: number | null; unavailableAudios: number };
+    retentionRuns: RunRow[];
+    /** Set when the form was refused: the values the admin sent, shown again. */
+    form?: { error: string; values: Record<string, string | undefined> };
+  };
   msg?: SafeHtml | '';
 }): SafeHtml {
   const { client, baseUrl } = opts;
@@ -392,6 +402,8 @@ export function systemPage(opts: {
 
     ${googleAdsForm(base, client, opts.googleAds)}
 
+    ${conversationCard(base, client, opts.conversation)}
+
     <section class="card">
       <div class="contact-head">
         <h3>Backup do banco</h3>
@@ -425,5 +437,71 @@ function googleAdsForm(base: string, client: Client, g: Parameters<typeof system
         <button class="btn btn-secondary" type="submit" name="limpar" value="1" formnovalidate>Voltar ao padrão do servidor</button>
       </div>
     </form>
+  </section>`;
+}
+
+
+const MODE_LABEL: Record<ConversationMode, { name: string; hint: string }> = {
+  off: { name: 'Desligado', hint: 'Nada das conversas é registrado.' },
+  metrics: { name: 'Só horários', hint: 'Registra quem falou e quando, sem o texto nem o áudio. Alimenta a tela Atendimento.' },
+  content: { name: 'Conteúdo', hint: 'Também guarda o texto e o áudio, criptografados, por 60 dias. Só você lê, no admin.' },
+};
+
+/** Monday first, as people read a week; the index is the weekday number of the stored hours (0 = domingo). */
+const WEEK: [number, string][] = [[1, 'Segunda'], [2, 'Terça'], [3, 'Quarta'], [4, 'Quinta'], [5, 'Sexta'], [6, 'Sábado'], [0, 'Domingo']];
+
+function conversationCard(base: string, client: Client, c: Parameters<typeof systemPage>[0]['conversation']): SafeHtml {
+  const sent = c.form?.values;
+  const mode = (CONVERSATION_MODES as readonly string[]).includes(sent?.modo ?? '') ? (sent!.modo as ConversationMode) : client.conversationMode;
+  const hours = sent
+    ? (() => {
+        const parsed = parseHours(Array.from({ length: 7 }, (_, i) => (sent[`fechado_${i}`] ? null : { start: sent[`inicio_${i}`] ?? '', end: sent[`fim_${i}`] ?? '' })));
+        return parsed instanceof Error ? null : parsed;
+      })()
+    : hoursFromColumn(client.businessHours);
+  const inContent = client.conversationMode === 'content';
+  const last = c.summary.lastMessageAt ? dateTime(c.summary.lastMessageAt, client) : 'nenhuma ainda';
+  return html`<section class="card" id="conversas">
+    <h3>Análise de conversas</h3>
+    <p class="small muted">Escolha quanto do atendimento desta loja é registrado. Mudar o modo vale só para as mensagens seguintes.</p>
+    ${c.keyConfigured ? '' : html`<p class="flash flash-erro" role="alert">${SETTINGS_ERRORS.semChave}</p>`}
+    <form method="post" action="${base}/conversas" class="sale-edit">
+      <fieldset class="stack">
+        <legend class="small">Modo</legend>
+        ${CONVERSATION_MODES.map(
+          (m) => html`<label class="radio"><input type="radio" name="modo" value="${m}"${m === mode ? ' checked' : ''}${m === 'content' && !c.keyConfigured ? ' disabled' : ''}>
+            <strong>${MODE_LABEL[m].name}</strong> <span class="small muted">${MODE_LABEL[m].hint}</span></label>`,
+        )}
+      </fieldset>
+      ${inContent
+        ? html`<p class="small">Guardar conversas autorizado por <strong>${client.conversationConsentBy ?? '—'}</strong>${client.conversationConsentAt ? ` em ${dateTime(client.conversationConsentAt, client)}` : ''}.</p>
+            <label class="check"><input type="checkbox" name="apagar" value="1"> Estou ciente: ao sair de “Conteúdo”, o texto e os áudios guardados desta loja são apagados. Horários e fichas ficam.</label>`
+        : html`<label class="check"><input type="checkbox" name="aceite" value="1"${sent?.aceite ? ' checked' : ''}> A loja autorizou guardar as conversas (necessário para “Conteúdo”).</label>`}
+
+      <h4 class="section-title">Horário comercial</h4>
+      <p class="small muted">Usado em Atendimento para separar o que começou dentro e fora do horário, inclusive nas conversas já registradas.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Dia</th><th>Início</th><th>Fim</th><th>Fechado</th></tr></thead>
+        <tbody>${WEEK.map(([i, name]) => {
+          const day = hours ? hours[i] : sent && !sent[`fechado_${i}`] ? { start: sent[`inicio_${i}`] ?? '', end: sent[`fim_${i}`] ?? '' } : null;
+          const closed = hours ? day === null : Boolean(sent?.[`fechado_${i}`]);
+          return html`<tr>
+            <td>${name}</td>
+            <td><input type="time" name="inicio_${i}" value="${day?.start ?? sent?.[`inicio_${i}`] ?? '08:00'}" aria-label="Início de ${name}"></td>
+            <td><input type="time" name="fim_${i}" value="${day?.end ?? sent?.[`fim_${i}`] ?? '18:00'}" aria-label="Fim de ${name}"></td>
+            <td><input type="checkbox" name="fechado_${i}" value="1"${closed ? ' checked' : ''} aria-label="${name} fechado"></td>
+          </tr>`;
+        })}</tbody>
+      </table></div>
+      <div class="row"><button class="btn btn-primary" type="submit">Salvar</button></div>
+    </form>
+
+    <dl class="facts">
+      <div><dt>Última mensagem registrada</dt><dd>${last}</dd></div>
+      <div><dt>Áudios indisponíveis nos últimos 7 dias</dt><dd>${c.summary.unavailableAudios}</dd></div>
+    </dl>
+    <h4 class="section-title">Retenção</h4>
+    <p class="small muted">Roda todo dia às 4h: apaga o texto e os áudios de conversas sem mensagem há 60 dias. Horários, tipos e fichas continuam.</p>
+    ${runsTable(c.retentionRuns, client)}
   </section>`;
 }

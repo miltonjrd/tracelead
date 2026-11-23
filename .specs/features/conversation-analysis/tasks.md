@@ -586,15 +586,15 @@ T30
 
 **Done when**:
 
-- [ ] Loja nova mostra "Desligado"; trocar o modo vale só para as mensagens seguintes
-- [ ] "Conteúdo" exige a marcação de que a loja autorizou e grava quem marcou e quando
-- [ ] Sem `CONVERSATION_KEY`, "Conteúdo" não liga e o aviso aparece
-- [ ] Baixar de "Conteúdo" pede confirmação e apaga o conteúdo da loja, mantendo horários e fichas
-- [ ] Horário comercial editável dia a dia, padrão seg a sáb 8h às 18h; início depois do fim é recusado com erro
-- [ ] A tela mostra a data da última mensagem registrada e os áudios indisponíveis dos últimos 7 dias, e o job de retenção
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC01`, `ARQ-01 AC02`, `ARQ-01 AC11`, `CFG-01 AC01`, `CFG-01 AC02`, `CFG-01 AC04`, `CFG-01 AC05`, `CFG-01 AC06`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Loja nova mostra "Desligado"; trocar o modo vale só para as mensagens seguintes
+- [x] "Conteúdo" exige a marcação de que a loja autorizou e grava quem marcou e quando
+- [x] Sem `CONVERSATION_KEY`, "Conteúdo" não liga e o aviso aparece
+- [x] Baixar de "Conteúdo" pede confirmação e apaga o conteúdo da loja, mantendo horários e fichas
+- [x] Horário comercial editável dia a dia, padrão seg a sáb 8h às 18h; início depois do fim é recusado com erro
+- [x] A tela mostra a data da última mensagem registrada e os áudios indisponíveis dos últimos 7 dias, e o job de retenção
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC01`, `ARQ-01 AC02`, `ARQ-01 AC11`, `CFG-01 AC01`, `CFG-01 AC02`, `CFG-01 AC04`, `CFG-01 AC05`, `CFG-01 AC06`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full

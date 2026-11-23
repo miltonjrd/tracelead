@@ -28,6 +28,8 @@ import {
 import { connectionHealth } from '../services/connectionHealth.js';
 import type { WhatsAppSessions } from '../services/whatsappSessions.js';
 import { flash, page } from '../views/layout.js';
+import type { ContentStore } from '../services/conversations/contentStore.js';
+import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
@@ -53,12 +55,18 @@ const MESSAGES: Record<string, string> = {
   whatsappDesconectado: 'WhatsApp desconectado.',
   googleAdsSalvo: 'Configuração do Google Ads salva.',
   googleAdsLimpo: 'Configuração própria removida; o cliente volta a usar o padrão do servidor.',
+  conversasSalvas: 'Análise de conversas salva. O novo modo vale para as mensagens a partir de agora.',
+  conversasApagadas: 'Análise de conversas salva. O texto e os áudios guardados desta loja foram apagados.',
 };
 
 const SIXTY_DAYS = 60 * DAY_MS;
 
-export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: Config; sessions: WhatsAppSessions; fetchImpl?: FetchLike }) {
+export async function adminRoutes(
+  app: FastifyInstance,
+  opts: { db: Db; config: Config; sessions: WhatsAppSessions; fetchImpl?: FetchLike; contentStore?: ContentStore | null },
+) {
   const { db, config, sessions } = opts;
+  const contentStore = opts.contentStore ?? null;
   app.addHook('preHandler', requireRole('admin'));
 
   const { render, loadClient } = adminKit(db);
@@ -255,10 +263,8 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
     return reply.redirect(`/admin/c/${client.id}/exportacoes?ok=importado`, 303);
   });
 
-  app.get('/admin/c/:cid/sistema', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const body = systemPage({
+  async function systemBody(req: Req, client: Client, form?: { error: string; values: Record<string, string | undefined> }) {
+    return systemPage({
       client,
       baseUrl: config.baseUrl,
       metaConfigured: { appSecret: Boolean(config.meta.appSecret), verifyToken: Boolean(config.meta.verifyToken) },
@@ -275,9 +281,39 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
       whatsappHealth: await connectionHealth(db, client, sessions.status(client.id), sessions.lastEventAt(client.id)),
       backups: await recentRuns(db, 'backup', null),
       spendRuns: await recentRuns(db, 'ad_spend', client.id),
-      msg: messages(req),
+      conversation: {
+        keyConfigured: contentStore !== null,
+        summary: await recordingSummary(db, client.id),
+        retentionRuns: await recentRuns(db, 'retention', null),
+        form,
+      },
+      msg: form ? flash('erro', form.error) : messages(req),
     });
-    return render(req, reply, client, 'sistema', 'Sistema', body);
+  }
+
+  app.get('/admin/c/:cid/sistema', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    return render(req, reply, client, 'sistema', 'Sistema', await systemBody(req, client));
+  });
+
+  app.post('/admin/c/:cid/sistema/conversas', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    const b = req.body ?? {};
+    const hours = hoursFromForm(b);
+    const result = await saveConversationSettings(
+      db,
+      contentStore,
+      client,
+      { mode: b.modo, consent: Boolean(b.aceite), confirmWipe: Boolean(b.apagar), hours },
+      { username: req.user!.username },
+    );
+    if (!result.ok) {
+      reply.code(400);
+      return render(req, reply, client, 'sistema', 'Sistema', await systemBody(req, client, { error: result.error, values: b }));
+    }
+    return reply.redirect(`/admin/c/${client.id}/sistema?ok=${result.wiped ? 'conversasApagadas' : 'conversasSalvas'}`, 303);
   });
 
   app.post('/admin/c/:cid/sistema/whatsapp/desconectar', async (req: Req, reply) => {
