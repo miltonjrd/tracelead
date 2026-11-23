@@ -257,18 +257,18 @@ O TraceLead sabe de onde veio cada contato e se vendeu, mas não enxerga o atend
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| MSG-01 | P1: Registrar as mensagens dos dois lados | Design | Pending |
-| MET-01 | P1: Ver as métricas de atendimento | Design | Pending |
-| ARQ-01 | P1: Guardar texto e áudio por 60 dias | Design | Pending |
-| LER-01 | P1: Ler conversas no admin | Design | Pending |
-| ENC-01 | P1: Limpar a conversa e ignorar o contato | Design | Pending |
-| CFG-01 | P1: Ligar a análise por loja | Design | Pending |
-| FIC-01 | P2: Ficha de leitura | Design | Pending |
-| REL-01 | P2: Relatório das fichas | Design | Pending |
+| MSG-01 | P1: Registrar as mensagens dos dois lados | Design | Verified |
+| MET-01 | P1: Ver as métricas de atendimento | Design | Verified |
+| ARQ-01 | P1: Guardar texto e áudio por 60 dias | Design | Verified |
+| LER-01 | P1: Ler conversas no admin | Design | Verified |
+| ENC-01 | P1: Limpar a conversa e ignorar o contato | Design | Verified |
+| CFG-01 | P1: Ligar a análise por loja | Design | Verified |
+| FIC-01 | P2: Ficha de leitura | Design | Verified |
+| REL-01 | P2: Relatório das fichas | Design | Verified |
 
 **ID format:** `[CATEGORY]-[NUMBER]`
 
-**Coverage:** 8 total, 0 mapped to tasks, 8 unmapped ⚠️
+**Coverage:** 8 total, 8 mapped to tasks, 8 verified (self-verified, see verification.md)
 
 ---
 

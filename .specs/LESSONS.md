@@ -38,6 +38,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md C7 (exportBraid.test.ts) (exports)
 - last seen: 2026-11-01T01:42:40Z
 
+### L-005 - Implement a counting rule exactly as the criterion words it, and test the case where a second event falls between the trigger and the one counted, instead of adding a deduplication the spec does not ask for
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `services` · harmful: 0
+- features: conversation-analysis
+- evidence: C19 MET-01 AC08 (services)
+- last seen: 2026-11-23T16:47:38Z
+
+### L-006 - When a criterion names an algorithm or a stored format, assert the format of what is stored, not only that the plain value is absent
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: conversation-analysis
+- evidence: C27 ARQ-01 AC03 (tests)
+- last seen: 2026-11-23T16:47:38Z
+
+### L-007 - When a criterion requires a documentation text, read the file in the test that proves it
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
+- features: conversation-analysis
+- evidence: C83 EDGE-04 (docs)
+- last seen: 2026-11-23T16:47:38Z
+
+### L-008 - Give each criterion ID to one test only, so the proof line selects the test that holds the claim
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: conversation-analysis
+- evidence: C42 LER-01 AC05 (tests)
+- last seen: 2026-11-23T16:47:38Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

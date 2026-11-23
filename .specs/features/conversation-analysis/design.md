@@ -116,7 +116,7 @@ Divisão dos dados:
 - **Purpose**: Decidir e gravar uma mensagem, uma só vez.
 - **Location**: `src/services/conversations/recorder.ts`
 - **Interfaces**:
-  - `recordMessage(deps, client, m, phone, ctx: { fromMe; hasRef; oldChat: () => Promise<boolean> }): Promise<'registrada' | 'ignorada'>`
+  - `recordMessage(deps, client, m, phone, ctx: { fromMe; hasRef; oldChat: () => Promise<boolean> }): Promise<{ status: 'ignorada' } | { status: 'registrada'; messageId: number; conversationId: number }>`
   - `applyEdit(deps, client, waId, newText)` e `applyRevoke(deps, client, waId)`
   - `deps = { db, store: ContentStore | null, downloadAudio?: (m) => Promise<Buffer>, log }`
 - **Dependencies**: `contentStore`, `classify`, schema novo

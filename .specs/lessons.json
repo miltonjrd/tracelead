@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 5,
+  "next_id": 9,
   "lessons": [
     {
       "id": "L-001",
@@ -76,6 +76,78 @@
       ],
       "created": "2026-11-01T01:42:40Z",
       "last_seen": "2026-11-01T01:42:40Z"
+    },
+    {
+      "id": "L-005",
+      "key": "ac_gap::implement a counting rule exactly as the criterion words it and test the case where a second event falls between the trigger and the one counted instead of adding a deduplication the spec does not ask for",
+      "text": "Implement a counting rule exactly as the criterion words it, and test the case where a second event falls between the trigger and the one counted, instead of adding a deduplication the spec does not ask for",
+      "signal": "ac_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "conversation-analysis"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C19 MET-01 AC08 (services)"
+      ],
+      "created": "2026-11-23T16:47:38Z",
+      "last_seen": "2026-11-23T16:47:38Z"
+    },
+    {
+      "id": "L-006",
+      "key": "weak_test::when a criterion names an algorithm or a stored format assert the format of what is stored not only that the plain value is absent",
+      "text": "When a criterion names an algorithm or a stored format, assert the format of what is stored, not only that the plain value is absent",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "conversation-analysis"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C27 ARQ-01 AC03 (tests)"
+      ],
+      "created": "2026-11-23T16:47:38Z",
+      "last_seen": "2026-11-23T16:47:38Z"
+    },
+    {
+      "id": "L-007",
+      "key": "weak_test::when a criterion requires a documentation text read the file in the test that proves it",
+      "text": "When a criterion requires a documentation text, read the file in the test that proves it",
+      "signal": "weak_test",
+      "scope": "docs",
+      "status": "candidate",
+      "features": [
+        "conversation-analysis"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C83 EDGE-04 (docs)"
+      ],
+      "created": "2026-11-23T16:47:38Z",
+      "last_seen": "2026-11-23T16:47:38Z"
+    },
+    {
+      "id": "L-008",
+      "key": "weak_test::give each criterion id to one test only so the proof line selects the test that holds the claim",
+      "text": "Give each criterion ID to one test only, so the proof line selects the test that holds the claim",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "conversation-analysis"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C42 LER-01 AC05 (tests)"
+      ],
+      "created": "2026-11-23T16:47:38Z",
+      "last_seen": "2026-11-23T16:47:38Z"
     }
   ]
 }

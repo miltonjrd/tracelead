@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/conversation-analysis/design.md`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-23 - user: "aprovo, começa pela T1"
 **Build**: `npm run build; npm run typecheck`
 **Run unit**: `npm test`
@@ -1148,5 +1148,5 @@ Proof: run unit | ✔ EDGE-06
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** T3: `test/orcamentoMigration.test.ts` presumia que a 0009 é a última migração; ele passa a aplicar só o que vem antes da 0009 e depois a 0009, com as mesmas verificações. Mudança feita sem perguntar, porque qualquer migração nova a exigiria; avisar o usuário no relatório.
-**Dispatched:** none
+**Dispatched:** none (no sub-agent: the user did not ask for one; the verification is marked degraded)
 **Walked:** none
