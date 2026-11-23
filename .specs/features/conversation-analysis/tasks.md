@@ -222,12 +222,12 @@ T30
 
 **Done when**:
 
-- [ ] O padrão é segunda a sábado das 08:00 às 18:00, domingo fechado
-- [ ] `parseHours` recusa início igual ou depois do fim e formato fora de `HH:MM`
-- [ ] `isWithinHours` respeita o fuso da loja, o dia da semana e o dia fechado
-- [ ] Os limites: 08:00 está dentro e 18:00 está fora
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] O padrão é segunda a sábado das 08:00 às 18:00, domingo fechado
+- [x] `parseHours` recusa início igual ou depois do fim e formato fora de `HH:MM`
+- [x] `isWithinHours` respeita o fuso da loja, o dia da semana e o dia fechado
+- [x] Os limites: 08:00 está dentro e 18:00 está fora
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
