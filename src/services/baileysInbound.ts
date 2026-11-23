@@ -15,7 +15,7 @@ import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, conversations, knownChats, type Client } from '../db/schema.js';
 import { extractRef } from '../lib/ref.js';
-import { DAY_MS } from '../lib/time.js';
+import { DAY_MS, fromLocal } from '../lib/time.js';
 import { recordMessage, type ContentDeps } from './conversations/recorder.js';
 import { isRealMessage, type HistoryProbe } from './historyProbe.js';
 import { handleInboundMessage } from './tracking.js';
@@ -133,13 +133,10 @@ async function isOldChat(
   return true;
 }
 
-/** How far back the past of a chat is brought into the conversation record. */
-export const BACKFILL_WINDOW_MS = 3 * DAY_MS;
-
 /**
- * The first time TraceLead sees a message of a known contact's chat in a "Conteúdo" store, asks the phone for the
- * messages before it and records those of the last 3 days, oldest first, so the conversation starts where it did.
- * Chats that are not contacts are left out: an old customer without contact stays ignored.
+ * One-off recovery, for the leads that arrived in the window CONVERSATION_BACKFILL_FROM..UNTIL: the first time
+ * TraceLead sees a message of such a contact's chat in a "Conteúdo" store, asks the phone for the messages before
+ * it and records those since the start of the window, oldest first. Without the window set it does nothing.
  */
 async function backfillPast(
   db: Db,
@@ -151,18 +148,22 @@ async function backfillPast(
   log: UpsertLog,
   now: number,
 ) {
-  if (client.conversationMode !== 'content' || !probe?.earlier) return;
+  const window = content?.backfill;
+  if (!window || client.conversationMode !== 'content' || !probe?.earlier) return;
+  const from = fromLocal(window.from, client.timezone);
+  const until = fromLocal(window.until, client.timezone) + DAY_MS;
+  if (now < from) return;
   const plus = `+${phone.replace(/\D/g, '')}`;
   const seen = await db.query.conversations.findFirst({
     columns: { id: true },
     where: and(eq(conversations.clientId, client.id), eq(conversations.phone, plus)),
   });
   if (seen) return;
-  const isContact = await db.query.contacts.findFirst({
-    columns: { id: true },
+  const contact = await db.query.contacts.findFirst({
+    columns: { firstMessageAt: true },
     where: and(eq(contacts.clientId, client.id), eq(contacts.phone, plus)),
   });
-  if (!isContact) return;
+  if (!contact || contact.firstMessageAt < from || contact.firstMessageAt >= until) return;
   const earlier = await probe.earlier(m);
   if (!earlier) {
     log.warn({ clientId: client.id, reason: 'passado-sem-resposta' }, 'celular não respondeu o pedido das mensagens anteriores');
@@ -173,7 +174,7 @@ async function backfillPast(
     .filter((x) => x.key.id !== m.key.id && isRealMessage(x))
     .filter((x) => {
       const t = Number(x.messageTimestamp) * 1000;
-      return Number.isFinite(t) && t > 0 && t <= mTs && now - t <= BACKFILL_WINDOW_MS;
+      return Number.isFinite(t) && t >= from && t <= mTs;
     })
     .sort((a, b) => Number(a.messageTimestamp) - Number(b.messageTimestamp));
   for (const x of past) {

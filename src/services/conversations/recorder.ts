@@ -22,6 +22,14 @@ export interface ContentDeps {
   store: ContentStore | null;
   downloadAudio?: (m: WAMessage) => Promise<Buffer>;
   audioTimeoutMs?: number;
+  /** One-off recovery of a chat's past (CONVERSATION_BACKFILL_*); absent means never. */
+  backfill?: BackfillWindow;
+}
+
+/** Local dates "AAAA-MM-DD", both included, read in the timezone of each store. */
+export interface BackfillWindow {
+  from: string;
+  until: string;
 }
 
 export interface RecorderDeps {

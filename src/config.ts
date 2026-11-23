@@ -17,7 +17,7 @@ export interface Config {
   meta: { appSecret: string; verifyToken: string };
   whatsapp: { maxSessions: number };
   /** Where chat text and audio are kept; `key` is null when CONVERSATION_KEY is missing or not 64 hex characters. */
-  conversation: { key: Buffer | null; dbPath: string; audioDir: string };
+  conversation: { key: Buffer | null; dbPath: string; audioDir: string; backfill: { from: string; until: string } | null };
   googleAds: {
     developerToken: string;
     clientId: string;
@@ -44,6 +44,16 @@ function isInside(dir: string, path: string): boolean {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
+/** A one-off window of local dates; both or neither. */
+function parseBackfill(from: string | undefined, until: string | undefined): { from: string; until: string } | null {
+  if (!from && !until) return null;
+  const ok = (d: string | undefined): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  if (!ok(from) || !ok(until) || from > until) {
+    throw new Error('CONVERSATION_BACKFILL_FROM e CONVERSATION_BACKFILL_UNTIL devem ser datas AAAA-MM-DD, com FROM não depois de UNTIL');
+  }
+  return { from, until };
+}
+
 export function loadConfig(env: Env = process.env): Config {
   const production = env.NODE_ENV === 'production';
   const get = (name: string, fallback = '') => env[name]?.trim() || fallback;
@@ -56,6 +66,7 @@ export function loadConfig(env: Env = process.env): Config {
     key: parseConversationKey(get('CONVERSATION_KEY')),
     dbPath: get('CONVERSATIONS_DB_PATH', './data/conversations.db'),
     audioDir: get('AUDIO_DIR', './data/audio'),
+    backfill: parseBackfill(get('CONVERSATION_BACKFILL_FROM'), get('CONVERSATION_BACKFILL_UNTIL')),
   };
   // The daily backup copies BACKUP_DIR (and rclone sends it away): chat content must never live there.
   for (const [name, path] of [['CONVERSATIONS_DB_PATH', conversation.dbPath], ['AUDIO_DIR', conversation.audioDir]] as const) {

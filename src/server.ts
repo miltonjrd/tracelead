@@ -20,6 +20,7 @@ const contentStore = config.conversation.key
   : null;
 const sessions = new WhatsAppSessions(db, {
   contentStore,
+  backfill: config.conversation.backfill ?? undefined,
   maxSessions: config.whatsapp.maxSessions,
   socketFactory: createBaileysSocket,
   log: sessionLog,

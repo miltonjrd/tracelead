@@ -40,3 +40,11 @@ test('config: pasta vizinha com nome parecido com BACKUP_DIR é aceita', () => {
   assert.doesNotThrow(() => loadConfig({ BACKUP_DIR: './data/backups', AUDIO_DIR: './data/backups-audio' }));
   assert.doesNotThrow(() => loadConfig({ BACKUP_DIR: './data/backups', CONVERSATIONS_DB_PATH: './data/conversations.db' }));
 });
+
+test('config: a janela de recuperação é desligada por padrão e exige as duas datas', () => {
+  assert.equal(loadConfig({}).conversation.backfill, null);
+  assert.deepEqual(loadConfig({ CONVERSATION_BACKFILL_FROM: '2026-11-20', CONVERSATION_BACKFILL_UNTIL: '2026-11-22' }).conversation.backfill, { from: '2026-11-20', until: '2026-11-22' });
+  assert.throws(() => loadConfig({ CONVERSATION_BACKFILL_FROM: '2026-11-20' }), /BACKFILL/);
+  assert.throws(() => loadConfig({ CONVERSATION_BACKFILL_FROM: '2026-11-22', CONVERSATION_BACKFILL_UNTIL: '2026-11-20' }), /BACKFILL/);
+  assert.throws(() => loadConfig({ CONVERSATION_BACKFILL_FROM: 'sexta', CONVERSATION_BACKFILL_UNTIL: 'domingo' }), /BACKFILL/);
+});

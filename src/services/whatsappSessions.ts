@@ -4,7 +4,7 @@ import type { Db } from '../db/client.js';
 import { clients } from '../db/schema.js';
 import { processUpsert, recordHistoryChats } from './baileysInbound.js';
 import type { ContentStore } from './conversations/contentStore.js';
-import { applyMessageUpdate, type ContentDeps, type MessageUpdate } from './conversations/recorder.js';
+import { applyMessageUpdate, type BackfillWindow, type ContentDeps, type MessageUpdate } from './conversations/recorder.js';
 import { createHistoryProbe, type HistoryProbe, type ProbeSocket } from './historyProbe.js';
 import { clearAuthState, loadAuthState } from './whatsappAuthState.js';
 
@@ -94,6 +94,8 @@ export interface SessionsOptions {
    * `null` means there is no usable CONVERSATION_KEY, so those stores keep nothing and say so.
    */
   contentStore?: ContentStore | null;
+  /** One-off recovery of the past of chats that arrived in a date window; left out, never. */
+  backfill?: BackfillWindow;
 }
 
 export class WhatsAppSessions {
@@ -428,6 +430,6 @@ export class WhatsAppSessions {
 
   private contentDeps(sock: WaSocket): ContentDeps | undefined {
     if (this.opts.contentStore === undefined) return undefined;
-    return { store: this.opts.contentStore, downloadAudio: sock.downloadAudio?.bind(sock) };
+    return { store: this.opts.contentStore, downloadAudio: sock.downloadAudio?.bind(sock), backfill: this.opts.backfill };
   }
 }
