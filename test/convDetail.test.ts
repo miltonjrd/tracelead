@@ -41,7 +41,7 @@ async function setup() {
   return { db, client, store, storeOpts, deps, send, conv, detail };
 }
 
-test('LER-01 AC05: as mensagens vêm em ordem de horário, com remetente, horário, texto, áudio ou marcador', async () => {
+test('conversationDetail: as mensagens vêm em ordem de horário, com remetente, horário, texto, áudio ou marcador', async () => {
   const s = await setup();
   await s.send({ conversation: 'primeira' }, { at: NOW + 3000 });
   await s.send({ audioMessage: { seconds: 7 } }, { fromMe: true, at: NOW + 1000 });

@@ -8,6 +8,7 @@ import Database from 'better-sqlite3';
 import type { WAMessage } from 'baileys';
 import { eq } from 'drizzle-orm';
 import { openDb } from '../src/db/client.js';
+import { decryptText } from '../src/lib/crypto.js';
 import { clients, conversationMessages, type ConversationMode } from '../src/db/schema.js';
 import { createClient } from '../src/services/accounts.js';
 import { openContentStore, UNREADABLE, type ContentStore } from '../src/services/conversations/contentStore.js';
@@ -36,7 +37,7 @@ async function setup(opts: { mode?: ConversationMode; downloadAudio?: (m: WAMess
   const log = { info: capture, warn: capture, error: capture };
   const deps = { db, log, content: { store, downloadAudio: opts.downloadAudio, audioTimeoutMs: opts.audioTimeoutMs } };
   const states = async () => (await db.select().from(conversationMessages).orderBy(conversationMessages.id)).map((r) => [r.waId, r.content]);
-  return { db, client, dir, storeOpts, store, deps, logs, states };
+  return { db, client, dir, storeOpts, store, deps, logs, states, key };
 }
 
 const allBytes = (dir: string): Buffer => {
@@ -46,7 +47,7 @@ const allBytes = (dir: string): Buffer => {
 };
 
 test('ARQ-01 AC03: loja em Conteúdo guarda o texto cifrado em arquivo SQLite separado do banco principal', async () => {
-  const { db, client, dir, store, deps, states } = await setup();
+  const { db, client, dir, store, deps, states, key } = await setup();
   const r = await recordMessage(deps, client, wa('T1', T0, { conversation: 'Preciso de um orçamento reconhecivel' }), PHONE, notOld);
   assert.equal(r.status, 'registrada');
   if (r.status !== 'registrada') return;
@@ -55,6 +56,14 @@ test('ARQ-01 AC03: loja em Conteúdo guarda o texto cifrado em arquivo SQLite se
   store!.close();
   assert.ok(existsSync(join(dir, 'conversations.db')));
   assert.equal(allBytes(dir).includes(Buffer.from('reconhecivel')), false, 'o arquivo não tem o texto em claro');
+  // o que está no arquivo é o formato AES-256-GCM: versão, IV de 12 bytes, tag de 16 e o texto cifrado do mesmo tamanho
+  const raw = new Database(join(dir, 'conversations.db'), { readonly: true });
+  const body = (raw.prepare('select body from message_contents where message_id = ?').get(r.messageId) as { body: Buffer }).body;
+  raw.close();
+  assert.equal(body[0], 1);
+  assert.equal(body.length, 1 + 12 + 16 + Buffer.byteLength('Preciso de um orçamento reconhecivel'));
+  assert.equal(decryptText(key, body), 'Preciso de um orçamento reconhecivel');
+  assert.equal(decryptText(randomBytes(32), body), null, 'outra chave não abre');
   const main = db.$client as Database.Database;
   const dump = JSON.stringify(main.prepare('select * from conversation_messages').all());
   assert.equal(dump.includes('reconhecivel'), false, 'o banco principal não tem o texto');
@@ -146,6 +155,10 @@ test('EDGE-04: trocar a CONVERSATION_KEY deixa o conteúdo guardado ilegível', 
   const otherKey = openContentStore({ ...storeOpts, key: randomBytes(32) });
   assert.equal(otherKey.getText(t.messageId), UNREADABLE);
   assert.equal(otherKey.getAudio(client.id, a.messageId), UNREADABLE);
+  // e o .env.example avisa disso (EDGE-04): trocar a chave deixa o conteúdo ilegível até a retenção apagá-lo
+  const env = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
+  assert.match(env, /CONVERSATION_KEY=/);
+  assert.match(env, /trocar a chave, o conteúdo guardado com a antiga fica\n# ilegível até a retenção de 60 dias apagá-lo/);
 });
 
 test('registro de conteúdo: loja em Só horários e deps sem conteúdo não guardam nada', async () => {
