@@ -533,13 +533,13 @@ T30
 
 **Done when**:
 
-- [ ] Cada faixa mostra quantas conversas viraram vendeu, não comprou e aberto
-- [ ] As mesmas contagens saem por origem e por campanha
-- [ ] Conversas sem contato entram nas faixas e ficam fora dos cruzamentos
-- [ ] `since` é a data da primeira mensagem registrada da loja
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `MET-01 AC09`, `MET-01 AC10`, `MET-01 AC11`, `MET-01 AC12`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Cada faixa mostra quantas conversas viraram vendeu, não comprou e aberto
+- [x] As mesmas contagens saem por origem e por campanha
+- [x] Conversas sem contato entram nas faixas e ficam fora dos cruzamentos
+- [x] `since` é a data da primeira mensagem registrada da loja
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `MET-01 AC09`, `MET-01 AC10`, `MET-01 AC11`, `MET-01 AC12`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
