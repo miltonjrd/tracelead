@@ -145,7 +145,7 @@ export async function recordMessage(deps: RecorderDeps, client: Client, m: WAMes
   });
 
   if (recorded.status === 'registrada' && initial === 'pendente') {
-    await storeContent(deps, client, m, classified, recorded.messageId);
+    await storeContent(deps, client, m, classified, recorded.messageId, plus);
   } else if (recorded.status === 'registrada' && initial === 'indisponivel') {
     deps.log.warn({ clientId: client.id, reason: 'sem-chave' }, 'conversas: conteúdo não guardado, falta a CONVERSATION_KEY');
   }
@@ -227,7 +227,7 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 }
 
 /** Writes the text and audio of one message, then marks it `guardado`; any failure marks it `indisponivel`, never throws. */
-async function storeContent(deps: RecorderDeps, client: Client, m: WAMessage, classified: Exclude<Classified, { skip: true }>, messageId: number) {
+async function storeContent(deps: RecorderDeps, client: Client, m: WAMessage, classified: Exclude<Classified, { skip: true }>, messageId: number, phone: string) {
   const { store, downloadAudio, audioTimeoutMs } = deps.content!;
   let state: 'guardado' | 'indisponivel' = 'guardado';
   try {
@@ -245,6 +245,21 @@ async function storeContent(deps: RecorderDeps, client: Client, m: WAMessage, cl
     } catch {
       /* the row is already marked unavailable; the retention sweep removes leftovers */
     }
+  }
+  // The audio download can take a while: if "Limpar" or "Ignorar" ran in the meantime, nothing may stay behind.
+  const blocked = deps.db
+    .select({ phone: conversationBlocks.phone })
+    .from(conversationBlocks)
+    .where(and(eq(conversationBlocks.clientId, client.id), eq(conversationBlocks.phone, phone)))
+    .get();
+  if (blocked) {
+    try {
+      store!.deleteMessages([messageId]);
+    } catch {
+      /* the retention sweep removes leftovers */
+    }
+    await deps.db.update(conversationMessages).set({ content: 'apagado' }).where(eq(conversationMessages.id, messageId));
+    return;
   }
   await deps.db.update(conversationMessages).set({ content: state }).where(eq(conversationMessages.id, messageId));
 }

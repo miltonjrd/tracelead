@@ -405,15 +405,15 @@ T30
 
 **Done when**:
 
-- [ ] Limpar apaga texto e áudio, mantém horários e ficha, e bloqueia o número
-- [ ] Ignorar apaga texto, áudio, horários, remetentes e ficha, e bloqueia o número
-- [ ] O bloqueio é gravado antes de apagar e uma mensagem concorrente é descartada
-- [ ] Repetir a ação não dá erro, e o bloqueio sobrevive à retenção e à exclusão do contato
-- [ ] `wipeClientContent` apaga todo o conteúdo da loja e mantém horários e fichas
-- [ ] Contato, funil, vendas e exportação ficam como estão, e novas mensagens recebidas ainda atualizam o contato
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `EDGE-06`, `ENC-01 AC01`, `ENC-01 AC02`, `ENC-01 AC03`, `ENC-01 AC04`, `ENC-01 AC08`, `ENC-01 AC09`, `ENC-01 AC10`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Limpar apaga texto e áudio, mantém horários e ficha, e bloqueia o número
+- [x] Ignorar apaga texto, áudio, horários, remetentes e ficha, e bloqueia o número
+- [x] O bloqueio é gravado antes de apagar e uma mensagem concorrente é descartada
+- [x] Repetir a ação não dá erro, e o bloqueio sobrevive à retenção e à exclusão do contato
+- [x] `wipeClientContent` apaga todo o conteúdo da loja e mantém horários e fichas
+- [x] Contato, funil, vendas e exportação ficam como estão, e novas mensagens recebidas ainda atualizam o contato
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `EDGE-06`, `ENC-01 AC01`, `ENC-01 AC02`, `ENC-01 AC03`, `ENC-01 AC04`, `ENC-01 AC08`, `ENC-01 AC09`, `ENC-01 AC10`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
