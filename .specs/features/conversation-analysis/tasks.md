@@ -818,14 +818,14 @@ T30
 
 **Done when**:
 
-- [ ] Conta cada motivo e cada objeção
-- [ ] Mostra a parcela de Fez, Parcial e Não fez por critério e aponta o com mais "Não fez"
-- [ ] Nota média de quem vendeu e de quem não vendeu
-- [ ] Qualidade do lead contra o resultado e nota média por faixa de resposta
-- [ ] Menos de 5 fichas no período devolve o aviso de poucas fichas
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `REL-01 AC02`, `REL-01 AC03`, `REL-01 AC04`, `REL-01 AC05`, `REL-01 AC06`, `REL-01 AC07`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Conta cada motivo e cada objeção
+- [x] Mostra a parcela de Fez, Parcial e Não fez por critério e aponta o com mais "Não fez"
+- [x] Nota média de quem vendeu e de quem não vendeu
+- [x] Qualidade do lead contra o resultado e nota média por faixa de resposta
+- [x] Menos de 5 fichas no período devolve o aviso de poucas fichas
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `REL-01 AC02`, `REL-01 AC03`, `REL-01 AC04`, `REL-01 AC05`, `REL-01 AC06`, `REL-01 AC07`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
