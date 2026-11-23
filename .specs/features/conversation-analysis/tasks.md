@@ -716,13 +716,13 @@ T30
 
 **Done when**:
 
-- [ ] "Limpar conversa" e "Ignorar contato" pedem confirmação dizendo que não podem ser desfeitos
-- [ ] A ação confirmada chama o serviço e volta para a tela com a mensagem de sucesso
-- [ ] "Ignorar contato" aparece na lista de contatos e na tela da conversa; "Limpar conversa" só na tela da conversa
-- [ ] Depois da ação, uma mensagem nova do número não aparece e o contato segue na lista
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `ENC-01 AC05`, `ENC-01 AC06`, `ENC-01 AC07`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] "Limpar conversa" e "Ignorar contato" pedem confirmação dizendo que não podem ser desfeitos
+- [x] A ação confirmada chama o serviço e volta para a tela com a mensagem de sucesso
+- [x] "Ignorar contato" aparece na lista de contatos e na tela da conversa; "Limpar conversa" só na tela da conversa
+- [x] Depois da ação, uma mensagem nova do número não aparece e o contato segue na lista
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `ENC-01 AC05`, `ENC-01 AC06`, `ENC-01 AC07`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full

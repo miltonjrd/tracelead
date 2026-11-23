@@ -30,6 +30,7 @@ import type { WhatsAppSessions } from '../services/whatsappSessions.js';
 import { flash, page } from '../views/layout.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
+import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
@@ -55,6 +56,7 @@ const MESSAGES: Record<string, string> = {
   whatsappDesconectado: 'WhatsApp desconectado.',
   googleAdsSalvo: 'Configuração do Google Ads salva.',
   googleAdsLimpo: 'Configuração própria removida; o cliente volta a usar o padrão do servidor.',
+  ignorado: 'Contato ignorado: a conversa foi apagada e o número não será mais registrado.',
   conversasSalvas: 'Análise de conversas salva. O novo modo vale para as mensagens a partir de agora.',
   conversasApagadas: 'Análise de conversas salva. O texto e os áudios guardados desta loja foram apagados.',
 };
@@ -164,6 +166,15 @@ export async function adminRoutes(
       )
       .orderBy(desc(contacts.firstMessageAt));
     return render(req, reply, client, 'contatos', 'Contatos', contactsPage(rows, client, filtro, messages(req)));
+  });
+
+  app.post('/admin/c/:cid/contatos/:id/ignorar', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    const contact = await db.query.contacts.findFirst({ where: and(eq(contacts.id, Number(req.params.id)), eq(contacts.clientId, client.id)) });
+    if (!contact) return reply.redirect(`/admin/c/${client.id}/contatos`, 303);
+    await ignoreContact({ db, store: contentStore }, client.id, contact.phone);
+    return reply.redirect(`/admin/c/${client.id}/contatos?ok=ignorado`, 303);
   });
 
   app.post('/admin/c/:cid/contatos/:id/origem', async (req: Req, reply) => {

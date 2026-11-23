@@ -180,7 +180,7 @@ export function conversationsPage(opts: {
   page: number;
   pages: number;
   drawn: boolean;
-  error?: SafeHtml | '';
+  msg?: SafeHtml | '';
 }): SafeHtml {
   const { client, form, rows } = opts;
   const base = `/admin/c/${client.id}/conversas`;
@@ -192,7 +192,7 @@ export function conversationsPage(opts: {
     return `${base}?${p.toString()}`;
   };
   return html`<div class="page-head"><h1>Conversas</h1></div>
-    ${opts.error ?? ''}
+    ${opts.msg ?? ''}
     ${content
       ? ''
       : html`<p class="flash flash-erro" role="status">Esta loja não está em “Conteúdo”: as conversas mostram só horários e remetentes. Para ler o texto e ouvir os áudios, ligue “Conteúdo” em <a href="/admin/c/${client.id}/sistema">Sistema</a>.</p>`}
@@ -287,6 +287,16 @@ export function conversationPage(opts: { client: Client; detail: ConversationDet
                 <div><dt>Venda</dt><dd>${c.saleCents !== null ? formatMoney(c.saleCents, client.currency) : '—'}</dd></div>
               </dl>`
             : html`<p class="small muted">${formatPhone(d.phone)}<br>Sem contato: ${d.startedBy === 'loja' ? 'a loja chamou e o número não virou lead.' : 'ainda não há contato para este número.'}</p>`}
+        </section>
+        <section class="card">
+          <h3>Encerrar análise</h3>
+          <p class="small muted">Nenhuma das duas desfaz o que já foi apagado. Contato, funil, vendas e exportações não mudam.</p>
+          <form method="post" action="${base}/${d.id}/limpar" class="stack">
+            <button class="btn btn-secondary" type="submit" data-confirm="Limpar esta conversa? O texto e os áudios são apagados agora e as próximas mensagens deste número não serão mais registradas. Horários e ficha ficam. Isto não pode ser desfeito.">Limpar conversa</button>
+          </form>
+          <form method="post" action="${base}/${d.id}/ignorar" class="stack">
+            <button class="btn btn-danger" type="submit" data-confirm="Ignorar este contato? Texto, áudios, horários e ficha desta conversa são apagados e as próximas mensagens deste número não serão mais registradas. Isto não pode ser desfeito.">Ignorar contato</button>
+          </form>
         </section>
         ${opts.extra ?? ''}
       </aside>

@@ -207,6 +207,9 @@ export function contactsPage(
                   (o) => html`<option value="${o}"${o === c.origem ? ' selected' : ''}>${ORIGEM_LABEL[o]}</option>`,
                 )}</select>
                 <button class="btn btn-secondary btn-small" type="submit">Salvar</button>
+              </form>
+              <form method="post" action="/admin/c/${client.id}/contatos/${c.id}/ignorar" class="inline">
+                <button class="btn btn-danger btn-small" type="submit" data-confirm="Ignorar este contato? Tudo o que foi registrado da conversa (texto, áudios, horários e ficha) é apagado e as próximas mensagens deste número não serão mais registradas. O contato, o funil e as vendas não mudam. Isto não pode ser desfeito.">Ignorar contato</button>
               </form></td>
             </tr>`;
           })}</tbody>

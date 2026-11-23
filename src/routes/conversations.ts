@@ -2,9 +2,12 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
 import { addDays, fromLocal, isIsoDate, localDate } from '../lib/time.js';
 import { ORIGENS } from '../db/schema.js';
+import { conversations as conversationsTable } from '../db/schema.js';
+import { and, eq } from 'drizzle-orm';
 import { attendanceReport } from '../services/attendance.js';
 import { drawConversations, listConversations, SITUATIONS, type ConversationFilters, type Situation } from '../services/conversationList.js';
 import { conversationAudio, conversationDetail } from '../services/conversationView.js';
+import { clearConversation, ignoreContact } from '../services/conversations/lifecycle.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { html } from '../lib/html.js';
 import { flash, page } from '../views/layout.js';
@@ -13,6 +16,12 @@ import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
 type Req = FastifyRequest<{ Params: { cid: string; id?: string }; Querystring: Record<string, string | undefined>; Body: Record<string, string | undefined> }>;
+
+// Fixed texts for ?ok=, so the query string can't inject arbitrary messages.
+const CONVERSATION_MESSAGES: Record<string, string> = {
+  limpa: 'Conversa limpa: o texto e os áudios foram apagados e o número não será mais registrado.',
+  ignorada: 'Contato ignorado: a conversa foi apagada e o número não será mais registrado.',
+};
 
 /** Default window: the last 30 days including today. */
 function resolvePeriod(query: Record<string, string | undefined>, today: string): { period: Period; error: boolean } {
@@ -66,7 +75,8 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     const result = drawn
       ? await drawConversations(db, client, filters, n).then((rows) => ({ rows, total: rows.length, pages: 1, page: 1 }))
       : await listConversations(db, client, filters, pageNo).then((r) => ({ ...r, page: Math.min(Math.max(1, pageNo), r.pages) }));
-    return render(req, reply, client, 'conversas', 'Conversas', conversationsPage({ client, form, ...result, drawn }));
+    const ok = req.query.ok && CONVERSATION_MESSAGES[req.query.ok];
+    return render(req, reply, client, 'conversas', 'Conversas', conversationsPage({ client, form, ...result, drawn, msg: flash('ok', ok) }));
   });
 
   app.get('/admin/c/:cid/conversas/:id', async (req: Req, reply) => {
@@ -74,8 +84,27 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     if (!client) return;
     const detail = await conversationDetail(db, store, client, Number(req.params.id), Math.floor(Number(req.query.pagina)) || 1);
     if (!detail) return reply.code(404).type('text/html').send(notFoundPage(req));
-    return render(req, reply, client, 'conversas', 'Conversa', conversationPage({ client, detail }));
+    const ok = req.query.ok && CONVERSATION_MESSAGES[req.query.ok];
+    return render(req, reply, client, 'conversas', 'Conversa', conversationPage({ client, detail, msg: flash('ok', ok) }));
   });
+
+  // Both actions are final: the confirmation is in the button, and a repeated request is just "already done".
+  for (const action of ['limpar', 'ignorar'] as const) {
+    app.post(`/admin/c/:cid/conversas/:id/${action}`, async (req: Req, reply) => {
+      const client = await loadClient(req, reply);
+      if (!client) return;
+      const conv = await db.query.conversations.findFirst({
+        where: and(eq(conversationsTable.id, Number(req.params.id)), eq(conversationsTable.clientId, client.id)),
+      });
+      if (!conv) return reply.code(404).type('text/html').send(notFoundPage(req));
+      if (action === 'limpar') {
+        await clearConversation({ db, store }, client.id, conv.phone);
+        return reply.redirect(`/admin/c/${client.id}/conversas/${conv.id}?ok=limpa`, 303);
+      }
+      await ignoreContact({ db, store }, client.id, conv.phone);
+      return reply.redirect(`/admin/c/${client.id}/conversas?ok=ignorada`, 303);
+    });
+  }
 
   // The decrypted audio goes straight to the response: no file on disk and nothing for the browser to keep.
   app.get('/admin/c/:cid/conversas/:id/audio/:msgId', async (req: FastifyRequest<{ Params: { cid: string; id: string; msgId: string }; Headers: { range?: string } }>, reply) => {
