@@ -1338,3 +1338,56 @@ tbody tr:last-child td {
     max-width: 100%;
   }
 }
+
+/* Conversa: linha do tempo e contexto do contato */
+.conv-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .conv-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.msg-loja {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--surface) 88%, #15803d);
+}
+
+.msg-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.msg-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.msg audio {
+  width: 100%;
+  max-width: 320px;
+}

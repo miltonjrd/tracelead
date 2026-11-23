@@ -1,8 +1,9 @@
 import { ORIGENS, type Client } from '../db/schema.js';
-import { formatPhone } from '../lib/format.js';
+import { formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { formatDateBr, localDateTime } from '../lib/time.js';
 import { SITUATIONS, type ConversationFilters, type ConversationRow, type Situation } from '../services/conversationList.js';
+import type { ConversationDetail, DetailMessage } from '../services/conversationView.js';
 import { formatScore } from '../services/readingScore.js';
 import { BUCKETS, type AttendanceReport, type Bucket, type BucketCounts } from '../services/attendance.js';
 import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
@@ -224,4 +225,70 @@ export function conversationsPage(opts: {
           ${opts.page < opts.pages ? html`<a class="btn btn-secondary btn-small" href="${query(opts.page + 1)}">Próxima →</a>` : ''}
         </div>`
       : ''}`;
+}
+
+const KIND_LABEL = { texto: 'Texto', audio: 'Áudio', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', figurinha: 'Figurinha', outro: 'Mensagem' } as const;
+
+function messageBody(m: DetailMessage, base: string, conversationId: number): SafeHtml {
+  const b = m.body;
+  switch (b.type) {
+    case 'texto':
+      return html`<p class="msg-text">${b.text}</p>`;
+    case 'marcador':
+      return html`<p class="msg-text"><em>[${KIND_LABEL[b.kind]}]</em>${b.caption ? html` ${b.caption}` : ''}</p>`;
+    case 'audio':
+      return b.playable
+        ? html`<audio controls preload="none" src="${base}/${conversationId}/audio/${m.id}"></audio>${b.seconds ? html` <span class="small muted">${b.seconds} s</span>` : ''}`
+        : html`<p class="msg-text"><em>[Áudio${b.seconds ? `, ${b.seconds} s` : ''}]</em></p>`;
+    case 'ilegivel':
+      return html`<p class="msg-text"><em>Conteúdo ilegível</em></p>`;
+    case 'apagado':
+      return html`<p class="msg-text"><em>Conteúdo apagado</em></p>`;
+    case 'revogado':
+      return html`<p class="msg-text"><em>${b.text}</em></p>`;
+    case 'indisponivel':
+      return html`<p class="msg-text"><em>Conteúdo indisponível</em></p>`;
+    case 'sem_texto':
+      return html`<p class="msg-text"><em>[Texto não guardado]</em></p>`;
+  }
+}
+
+export function conversationPage(opts: { client: Client; detail: ConversationDetail; extra?: SafeHtml | ''; msg?: SafeHtml | '' }): SafeHtml {
+  const { client, detail: d } = opts;
+  const base = `/admin/c/${client.id}/conversas`;
+  const content = client.conversationMode === 'content';
+  const c = d.contact;
+  return html`<div class="page-head"><h1>${c?.name ?? formatPhone(d.phone)}</h1><a class="btn btn-secondary btn-small" href="${base}">← Conversas</a></div>
+    ${opts.msg ?? ''}
+    ${content ? '' : html`<p class="flash flash-erro" role="status">Esta loja não está em “Conteúdo”: só aparecem horários e remetentes. Ligue “Conteúdo” em <a href="/admin/c/${client.id}/sistema">Sistema</a> para as próximas conversas.</p>`}
+    ${d.contentCleared ? html`<p class="flash flash-ok" role="status">Conteúdo apagado. Os horários e os remetentes continuam.</p>` : ''}
+    <div class="conv-layout">
+      <section>
+        ${d.page < d.pages ? html`<p><a class="btn btn-secondary btn-small" href="${base}/${d.id}?pagina=${d.page + 1}">↑ Mensagens anteriores</a></p>` : ''}
+        <ol class="thread" aria-label="Mensagens">${d.messages.map(
+          (m) => html`<li class="msg msg-${m.sender}">
+            <div class="msg-meta">${m.sender === 'loja' ? 'Loja' : 'Cliente'} · ${dateTimeShort(m.sentAt, client)}</div>
+            ${messageBody(m, base, d.id)}
+          </li>`,
+        )}</ol>
+        ${d.page > 1 ? html`<p><a class="btn btn-secondary btn-small" href="${base}/${d.id}?pagina=${d.page - 1}">↓ Mensagens mais recentes</a></p>` : ''}
+        <p class="muted small">${d.total} mensagen${d.total === 1 ? '' : 's'} registrada${d.total === 1 ? '' : 's'}. Página ${d.page} de ${d.pages}.</p>
+      </section>
+      <aside class="stack">
+        <section class="card">
+          <h3>Contato</h3>
+          ${c
+            ? html`<dl class="facts">
+                <div><dt>Telefone</dt><dd>${formatPhone(d.phone)}</dd></div>
+                <div><dt>Origem</dt><dd>${ORIGEM_LABEL[c.origem]}</dd></div>
+                <div><dt>Campanha</dt><dd>${c.campanha ?? '—'}</dd></div>
+                <div><dt>Etapa do funil</dt><dd>${c.stage ?? '—'}</dd></div>
+                <div><dt>Status</dt><dd>${STATUS_LABEL[c.status]}</dd></div>
+                <div><dt>Venda</dt><dd>${c.saleCents !== null ? formatMoney(c.saleCents, client.currency) : '—'}</dd></div>
+              </dl>`
+            : html`<p class="small muted">${formatPhone(d.phone)}<br>Sem contato: ${d.startedBy === 'loja' ? 'a loja chamou e o número não virou lead.' : 'ainda não há contato para este número.'}</p>`}
+        </section>
+        ${opts.extra ?? ''}
+      </aside>
+    </div>`;
 }

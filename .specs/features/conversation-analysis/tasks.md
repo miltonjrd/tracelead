@@ -690,14 +690,14 @@ T30
 
 **Done when**:
 
-- [ ] A conversa abre com as mensagens, o contexto do contato e o player de cada áudio
-- [ ] O áudio sai decifrado com `Cache-Control: no-store`
-- [ ] Usuário que não é admin recebe acesso negado na conversa e no áudio
-- [ ] Texto e áudio não aparecem no `/painel`, nos CSVs, no relatório semanal nem no log de um registro completo
-- [ ] Loja fora de "Conteúdo" mostra horários e o aviso
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC10`, `LER-01 AC05`, `LER-01 AC08`, `LER-01 AC09`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] A conversa abre com as mensagens, o contexto do contato e o player de cada áudio
+- [x] O áudio sai decifrado com `Cache-Control: no-store`
+- [x] Usuário que não é admin recebe acesso negado na conversa e no áudio
+- [x] Texto e áudio não aparecem no `/painel`, nos CSVs, no relatório semanal nem no log de um registro completo
+- [x] Loja fora de "Conteúdo" mostra horários e o aviso
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC10`, `LER-01 AC05`, `LER-01 AC08`, `LER-01 AC09`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full

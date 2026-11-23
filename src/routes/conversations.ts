@@ -4,8 +4,11 @@ import { addDays, fromLocal, isIsoDate, localDate } from '../lib/time.js';
 import { ORIGENS } from '../db/schema.js';
 import { attendanceReport } from '../services/attendance.js';
 import { drawConversations, listConversations, SITUATIONS, type ConversationFilters, type Situation } from '../services/conversationList.js';
-import { flash } from '../views/layout.js';
-import { attendancePage, conversationsPage, type ListForm, type Period } from '../views/conversations.js';
+import { conversationAudio, conversationDetail } from '../services/conversationView.js';
+import type { ContentStore } from '../services/conversations/contentStore.js';
+import { html } from '../lib/html.js';
+import { flash, page } from '../views/layout.js';
+import { attendancePage, conversationPage, conversationsPage, type ListForm, type Period } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
@@ -24,8 +27,9 @@ function resolvePeriod(query: Record<string, string | undefined>, today: string)
   return preset('30', addDays(today, -29), today);
 }
 
-export async function conversationRoutes(app: FastifyInstance, opts: { db: Db }) {
+export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; contentStore?: ContentStore | null }) {
   const { db } = opts;
+  const store = opts.contentStore ?? null;
   app.addHook('preHandler', requireRole('admin'));
   const { render, loadClient } = adminKit(db);
 
@@ -64,4 +68,35 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db })
       : await listConversations(db, client, filters, pageNo).then((r) => ({ ...r, page: Math.min(Math.max(1, pageNo), r.pages) }));
     return render(req, reply, client, 'conversas', 'Conversas', conversationsPage({ client, form, ...result, drawn }));
   });
+
+  app.get('/admin/c/:cid/conversas/:id', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    const detail = await conversationDetail(db, store, client, Number(req.params.id), Math.floor(Number(req.query.pagina)) || 1);
+    if (!detail) return reply.code(404).type('text/html').send(notFoundPage(req));
+    return render(req, reply, client, 'conversas', 'Conversa', conversationPage({ client, detail }));
+  });
+
+  // The decrypted audio goes straight to the response: no file on disk and nothing for the browser to keep.
+  app.get('/admin/c/:cid/conversas/:id/audio/:msgId', async (req: FastifyRequest<{ Params: { cid: string; id: string; msgId: string }; Headers: { range?: string } }>, reply) => {
+    const client = await loadClient(req as unknown as Req, reply);
+    if (!client) return;
+    const audio = await conversationAudio(db, store, client, Number(req.params.id), Number(req.params.msgId));
+    if (audio === null) return reply.code(404).send('Áudio não encontrado');
+    if (audio === 'ilegivel') return reply.code(422).send('Conteúdo ilegível');
+    const { bytes, mime } = audio;
+    reply.header('Cache-Control', 'no-store').header('Content-Type', mime).header('Accept-Ranges', 'bytes').header('Content-Disposition', 'inline');
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, bytes.length - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+      if (start > end || start >= bytes.length) return reply.code(416).header('Content-Range', `bytes */${bytes.length}`).send();
+      return reply.code(206).header('Content-Range', `bytes ${start}-${end}/${bytes.length}`).send(bytes.subarray(start, end + 1));
+    }
+    return reply.send(bytes);
+  });
+}
+
+function notFoundPage(req: Req): string {
+  return page({ title: 'Não encontrado', user: req.user, body: html`<h1>Conversa não encontrada</h1><p><a href="/admin">Voltar</a></p>` });
 }

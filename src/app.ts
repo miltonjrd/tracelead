@@ -78,7 +78,7 @@ export async function buildApp({ config, db, sessions, contentStore = null, logg
   await app.register(authRoutes, { db, config });
   await app.register(panelRoutes, { db, sessions });
   await app.register(adminRoutes, { db, config, sessions, fetchImpl, contentStore });
-  await app.register(conversationRoutes, { db });
+  await app.register(conversationRoutes, { db, contentStore });
 
   return app;
 }
