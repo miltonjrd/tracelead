@@ -6,6 +6,7 @@ import { SITUATIONS, type ConversationFilters, type ConversationRow, type Situat
 import type { ConversationDetail, DetailMessage } from '../services/conversationView.js';
 import { LEAD_QUALITIES, type OptionKind, type Rating, type ReadingOption } from '../db/schema.js';
 import { OBSERVATION_MAX, type NoteView } from '../services/readingNotes.js';
+import { FEW_NOTES, type ReadingReport } from '../services/readingReport.js';
 import { formatScore } from '../services/readingScore.js';
 import { BUCKETS, type AttendanceReport, type Bucket, type BucketCounts } from '../services/attendance.js';
 import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
@@ -53,12 +54,12 @@ function crossTable(title: string, firstCol: string, rows: [string, BucketCounts
     </table></div>`;
 }
 
-export function attendancePage(r: AttendanceReport, client: Client, period: Period, error?: SafeHtml | ''): SafeHtml {
-  const base = `/admin/c/${client.id}/atendimento`;
+/** Title, the Ontem / 7 dias / 30 dias shortcuts and the De / Até form, shared by the screens that work on a period. */
+function periodHead(title: string, base: string, period: Period, error?: SafeHtml | ''): SafeHtml {
   const shortcut = (key: NonNullable<Period['atalho']>, label: string) =>
     html`<a class="${period.atalho === key ? 'active' : ''}" href="${base}?atalho=${key}">${label}</a>`;
-  const head = html`<div class="page-head">
-      <h1>Atendimento</h1>
+  return html`<div class="page-head">
+      <h1>${title}</h1>
       <div class="segmented">${shortcut('ontem', 'Ontem')}${shortcut('7', '7 dias')}${shortcut('30', '30 dias')}</div>
     </div>
     ${error ?? ''}
@@ -67,6 +68,11 @@ export function attendancePage(r: AttendanceReport, client: Client, period: Peri
       <label>Até<input type="date" name="ate" value="${period.ate}" required></label>
       <button class="btn btn-secondary" type="submit">Ver</button>
     </form>`;
+}
+
+export function attendancePage(r: AttendanceReport, client: Client, period: Period, error?: SafeHtml | ''): SafeHtml {
+  const base = `/admin/c/${client.id}/atendimento`;
+  const head = periodHead('Atendimento', base, period, error);
 
   if (client.conversationMode === 'off') {
     return html`${head}
@@ -375,7 +381,7 @@ export function readingOptionsPage(opts: { client: Client; options: Record<Optio
       const used = opts.usage.get(o.id) ?? 0;
       return html`<div class="row option-row">
         <form method="post" action="${base}/${o.id}/renomear" class="inline">
-          <input name="name" value="${o.name}" maxlength="80" aria-label="Nome" required${o.hidden ? ' class="muted"' : ''}>
+          <input name="name" value="${o.name}" maxlength="80" aria-label="Nome" required${o.hidden ? html` class="muted"` : ''}>
           <button class="btn btn-secondary btn-small" type="submit">Renomear</button>
         </form>
         ${kind === 'criterio'
@@ -398,4 +404,58 @@ export function readingOptionsPage(opts: { client: Client; options: Record<Optio
     <p class="muted small">As listas valem para todas as lojas. Ocultar um item o tira das novas fichas e mantém as fichas já feitas.</p>
     ${opts.msg ?? ''}
     <div class="stack">${card('motivo')}${card('objecao')}${card('criterio')}</div>`;
+}
+
+const pctText = (v: number | null) => (v === null ? '—' : `${Math.round(v)}%`);
+const share = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : '—');
+
+export function readingsPage(r: ReadingReport, client: Client, period: Period, error?: SafeHtml | ''): SafeHtml {
+  const base = `/admin/c/${client.id}/leituras`;
+  const head = periodHead('Leituras', base, period, error);
+  const optionsLink = html`<a href="/admin/c/${client.id}/leituras/opcoes">Opções da ficha</a>`;
+  if (r.notes === 0) {
+    return html`${head}<p class="empty">Nenhuma ficha salva neste período. Leia uma conversa em <a href="/admin/c/${client.id}/conversas">Conversas</a> e salve a ficha.</p>
+      <p class="muted small">Edite os motivos, as objeções e os critérios em ${optionsLink}.</p>`;
+  }
+  const countTable = (title: string, rows: { name: string; count: number }[], empty: string) =>
+    html`<h3 class="section-title">${title}</h3>${rows.length
+      ? html`<div class="table-wrap"><table><thead><tr><th>${title === 'Motivos de perda' ? 'Motivo' : 'Objeção'}</th><th class="num">Fichas</th></tr></thead>
+          <tbody>${rows.map((x) => html`<tr><td>${x.name}</td><td class="num">${x.count}</td></tr>`)}</tbody></table></div>`
+      : html`<p class="empty">${empty}</p>`}`;
+  const qualityRows: ['bom' | 'medio' | 'ruim' | 'sem', string][] = [['bom', 'Lead bom'], ['medio', 'Lead médio'], ['ruim', 'Lead ruim'], ['sem', 'Sem avaliação']];
+  return html`${head}
+    ${r.few ? html`<p class="flash flash-erro" role="status">Poucas fichas neste período (${r.notes}, menos de ${FEW_NOTES}): os números abaixo são pistas, não conclusões.</p>` : ''}
+    <div class="tiles">
+      <div class="tile"><span class="tile-label">Conversas com ficha</span><span class="tile-value">${r.notes}</span></div>
+      <div class="tile"><span class="tile-label">Nota média</span><span class="tile-value">${pctText(r.avgPct)}</span></div>
+      <div class="tile"><span class="tile-label">Nota média de quem comprou</span><span class="tile-value">${pctText(r.avgSold)}</span></div>
+      <div class="tile"><span class="tile-label">Nota média de quem não comprou</span><span class="tile-value">${pctText(r.avgNotSold)}</span></div>
+    </div>
+    <p class="muted small">Contam as fichas salvas no período. A nota é a parcela dos pontos possíveis (Fez 2, Parcial 1, Não fez 0; “Não se aplica” fica fora). Edite as listas em ${optionsLink}.</p>
+
+    ${countTable('Motivos de perda', r.motivos, 'Nenhum motivo de perda marcado.')}
+    ${countTable('Objeções', r.objecoes, 'Nenhuma objeção marcada.')}
+
+    <h3 class="section-title">Critérios de atendimento</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Critério</th><th class="num">Fez</th><th class="num">Parcial</th><th class="num">Não fez</th><th class="num">Avaliadas</th></tr></thead>
+      <tbody>${r.criteria.map(
+        (c) => html`<tr${r.worst?.id === c.id ? html` class="highlight"` : ''}><td>${c.name}${r.worst?.id === c.id ? html` <span class="badge badge-warn">mais “não fez”</span>` : ''}</td>
+          <td class="num">${share(c.fez, c.rated)}</td><td class="num">${share(c.parcial, c.rated)}</td><td class="num">${share(c.naoFez, c.rated)}</td><td class="num">${c.rated}</td></tr>`,
+      )}</tbody>
+    </table></div>
+    ${r.worst ? html`<p class="muted small">O critério com mais “não fez” é <strong>${r.worst.name}</strong>: ${r.worst.naoFez} de ${r.worst.rated} fichas.</p>` : html`<p class="muted small">Nenhum critério foi marcado como “não fez”.</p>`}
+
+    <h3 class="section-title">Qualidade do lead e resultado</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Qualidade</th><th class="num">${STATUS_LABEL.vendeu}</th><th class="num">${STATUS_LABEL.nao_comprou}</th><th class="num">${STATUS_LABEL.aberto}</th></tr></thead>
+      <tbody>${qualityRows.map(([k, label]) => html`<tr><td>${label}</td><td class="num">${r.quality[k].vendeu}</td><td class="num">${r.quality[k].nao_comprou}</td><td class="num">${r.quality[k].aberto}</td></tr>`)}</tbody>
+    </table></div>
+    ${r.withoutContact ? html`<p class="muted small">${r.withoutContact} ficha${r.withoutContact > 1 ? 's' : ''} de conversa sem contato: fora desta tabela.</p>` : ''}
+
+    <h3 class="section-title">Nota média por tempo da primeira resposta</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Primeira resposta</th><th class="num">Fichas</th><th class="num">Nota média</th></tr></thead>
+      <tbody>${BUCKETS.map((b) => html`<tr><td>${BUCKET_LABEL[b]}</td><td class="num">${r.byBucket[b].notes}</td><td class="num">${pctText(r.byBucket[b].avgPct)}</td></tr>`)}</tbody>
+    </table></div>`;
 }

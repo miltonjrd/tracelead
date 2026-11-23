@@ -1479,3 +1479,7 @@ label.check input {
   width: 72px;
   flex: none;
 }
+
+tr.highlight td {
+  background: color-mix(in srgb, var(--surface) 88%, #d97706);
+}

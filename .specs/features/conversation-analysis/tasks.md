@@ -844,13 +844,13 @@ T30
 
 **Done when**:
 
-- [ ] A tela mostra quantas conversas têm ficha e a nota média, mais as tabelas do relatório
-- [ ] Período com De/até e os atalhos, como na tela Atendimento
-- [ ] Estado vazio sem fichas; aviso com menos de 5
-- [ ] Usuário de loja recebe acesso negado
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `REL-01 AC01`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] A tela mostra quantas conversas têm ficha e a nota média, mais as tabelas do relatório
+- [x] Período com De/até e os atalhos, como na tela Atendimento
+- [x] Estado vazio sem fichas; aviso com menos de 5
+- [x] Usuário de loja recebe acesso negado
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `REL-01 AC01`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full

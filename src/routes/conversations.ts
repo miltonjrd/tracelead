@@ -14,7 +14,8 @@ import { html } from '../lib/html.js';
 import { flash, page } from '../views/layout.js';
 import { addOption, conversationHasSale, hideOption, listOptions, loadNote, renameOption, saveNote, usageByOption, type NoteInput, type NoteView } from '../services/readingNotes.js';
 import { scoreNote } from '../services/readingScore.js';
-import { attendancePage, conversationPage, conversationsPage, readingOptionsPage, type ListForm, type Period } from '../views/conversations.js';
+import { readingReport } from '../services/readingReport.js';
+import { attendancePage, conversationPage, readingsPage, conversationsPage, readingOptionsPage, type ListForm, type Period } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
@@ -58,6 +59,16 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     const report = await attendanceReport(db, client, range);
     const msg = error ? flash('erro', 'A data inicial vem depois da final. Mostrando os últimos 30 dias.') : '';
     return render(req, reply, client, 'atendimento', 'Atendimento', attendancePage(report, client, period, msg));
+  });
+
+  app.get('/admin/c/:cid/leituras', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    const { period, error } = resolvePeriod(req.query, localDate(Date.now(), client.timezone));
+    const range = { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) };
+    const report = await readingReport(db, client, range);
+    const msg = error ? flash('erro', 'A data inicial vem depois da final. Mostrando os últimos 30 dias.') : '';
+    return render(req, reply, client, 'leituras', 'Leituras', readingsPage(report, client, period, msg));
   });
 
   app.get('/admin/c/:cid/conversas', async (req: Req, reply) => {
