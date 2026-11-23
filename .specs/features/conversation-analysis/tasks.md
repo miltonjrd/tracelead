@@ -299,15 +299,15 @@ T30
 
 **Done when**:
 
-- [ ] Loja em `content` guarda o texto cifrado no armazém e marca a mensagem `guardado`
-- [ ] Áudio e nota de voz viram arquivo cifrado em `audio/`, fora do SQLite
-- [ ] Download que falha ou passa de 20 s marca `indisponivel` e a próxima mensagem segue
-- [ ] Imagem, vídeo, documento e figurinha guardam só o tipo e a legenda
-- [ ] Disco que não grava e chave ausente marcam `indisponivel` sem derrubar o lote
-- [ ] O texto e o áudio nunca vão para `console` nem para o `log`
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC03`, `ARQ-01 AC04`, `ARQ-01 AC05`, `ARQ-01 AC06`, `EDGE-02`, `EDGE-03`, `EDGE-04`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Loja em `content` guarda o texto cifrado no armazém e marca a mensagem `guardado`
+- [x] Áudio e nota de voz viram arquivo cifrado em `audio/`, fora do SQLite
+- [x] Download que falha ou passa de 20 s marca `indisponivel` e a próxima mensagem segue
+- [x] Imagem, vídeo, documento e figurinha guardam só o tipo e a legenda
+- [x] Disco que não grava e chave ausente marcam `indisponivel` sem derrubar o lote
+- [x] O texto e o áudio nunca vão para `console` nem para o `log`
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC03`, `ARQ-01 AC04`, `ARQ-01 AC05`, `ARQ-01 AC06`, `EDGE-02`, `EDGE-03`, `EDGE-04`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
