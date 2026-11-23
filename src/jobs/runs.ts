@@ -2,7 +2,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { jobRuns } from '../db/schema.js';
 
-export type JobName = 'backup' | 'ad_spend';
+export type JobName = 'backup' | 'ad_spend' | 'retention';
 
 export async function runJob(
   db: Db,

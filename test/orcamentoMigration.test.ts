@@ -12,9 +12,10 @@ const run = (db: Database.Database, file: string) => {
 test('migração 0009 troca o status orçamento pela etapa Orçamento e dá a etapa a todo cliente', () => {
   const db = new Database(':memory:');
   const files = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort();
-  const last = files.at(-1)!;
-  assert.equal(last, '0009_orcamento_to_funnel_stage.sql');
-  for (const f of files.slice(0, -1)) run(db, f);
+  // Newer migrations may follow 0009: this test only applies what comes before it, then 0009 itself.
+  const last = '0009_orcamento_to_funnel_stage.sql';
+  assert.ok(files.includes(last));
+  for (const f of files.slice(0, files.indexOf(last))) run(db, f);
 
   const client = (name: string, key: string) =>
     Number(db.prepare(`INSERT INTO clients (name, public_key, created_at) VALUES (?, ?, 1)`).run(name, key).lastInsertRowid);

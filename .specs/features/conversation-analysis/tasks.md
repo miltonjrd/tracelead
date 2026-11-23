@@ -172,13 +172,13 @@ T30
 
 **Done when**:
 
-- [ ] `npx drizzle-kit generate --name conversation_analysis` cria `drizzle/0010_conversation_analysis.sql` e o snapshot
-- [ ] Um banco na 0009 com clientes e contatos mantém tudo depois da 0010, e as lojas existentes ficam em `off` com `business_hours` nulo
-- [ ] `UNIQUE (client_id, phone)` em `conversations`, `UNIQUE (client_id, wa_id)` em `conversation_messages` e chave `(client_id, phone)` em `conversation_blocks`
-- [ ] A semente tem 6 critérios, 9 motivos de perda e 7 objeções com os nomes da proposta aprovada
-- [ ] `JobName` aceita `retention` (tipo) sem exigir mudança de SQL
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] `npx drizzle-kit generate --name conversation_analysis` cria `drizzle/0010_conversation_analysis.sql` e o snapshot
+- [x] Um banco na 0009 com clientes e contatos mantém tudo depois da 0010, e as lojas existentes ficam em `off` com `business_hours` nulo
+- [x] `UNIQUE (client_id, phone)` em `conversations`, `UNIQUE (client_id, wa_id)` em `conversation_messages` e chave `(client_id, phone)` em `conversation_blocks`
+- [x] A semente tem 6 critérios, 9 motivos de perda e 7 objeções com os nomes da proposta aprovada
+- [x] `JobName` aceita `retention` (tipo) sem exigir mudança de SQL
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
@@ -1147,6 +1147,6 @@ Proof: run unit | ✔ EDGE-06
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** none
+**Settled mid-build:** T3: `test/orcamentoMigration.test.ts` presumia que a 0009 é a última migração; ele passa a aplicar só o que vem antes da 0009 e depois a 0009, com as mesmas verificações. Mudança feita sem perguntar, porque qualquer migração nova a exigiria; avisar o usuário no relatório.
 **Dispatched:** none
 **Walked:** none

@@ -2,6 +2,9 @@ import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'driz
 
 // Portable to Postgres: explicit PKs, epoch-ms integers for timestamps, no SQLite-only types.
 
+export const CONVERSATION_MODES = ['off', 'metrics', 'content'] as const;
+export type ConversationMode = (typeof CONVERSATION_MODES)[number];
+
 export const clients = sqliteTable('clients', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
@@ -17,6 +20,12 @@ export const clients = sqliteTable('clients', {
   conversionNameVenda: text('conversion_name_venda'),
   whatsappPhoneNumberId: text('whatsapp_phone_number_id').unique(),
   whatsappMode: text('whatsapp_mode', { enum: ['baileys', 'cloud'] }).notNull().default('baileys'),
+  // What is recorded of the store's chats: nothing, only who spoke and when, or also the text and audio.
+  conversationMode: text('conversation_mode', { enum: CONVERSATION_MODES }).notNull().default('off'),
+  conversationConsentBy: text('conversation_consent_by'),
+  conversationConsentAt: integer('conversation_consent_at'),
+  // JSON weekly schedule; null = the default (Mon-Sat 08:00-18:00).
+  businessHours: text('business_hours'),
   timezone: text('timezone').notNull().default('America/Sao_Paulo'),
   currency: text('currency').notNull().default('BRL'),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
@@ -194,7 +203,7 @@ export const jobRuns = sqliteTable(
   'job_runs',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    job: text('job', { enum: ['backup', 'ad_spend'] }).notNull(),
+    job: text('job', { enum: ['backup', 'ad_spend', 'retention'] }).notNull(),
     clientId: integer('client_id').references(() => clients.id),
     status: text('status', { enum: ['rodando', 'ok', 'erro'] }).notNull(),
     detail: text('detail'),
@@ -235,9 +244,138 @@ export const knownChats = sqliteTable(
   (t) => [primaryKey({ columns: [t.clientId, t.phone] })],
 );
 
+export const SENDERS = ['cliente', 'loja'] as const;
+export type Sender = (typeof SENDERS)[number];
+export const MESSAGE_KINDS = ['texto', 'audio', 'imagem', 'video', 'documento', 'figurinha', 'outro'] as const;
+export type MessageKind = (typeof MESSAGE_KINDS)[number];
+// nenhum = nothing kept; pendente = row written, content not yet; guardado = text/audio stored;
+// apagado = removed by retention or "Limpar"; indisponivel = could not be stored; revogado = sender deleted it.
+export const CONTENT_STATES = ['nenhum', 'pendente', 'guardado', 'apagado', 'indisponivel', 'revogado'] as const;
+export type ContentState = (typeof CONTENT_STATES)[number];
+
+/** One 1:1 chat between a store and a phone. Tied to `contacts` only by (client, phone), so it outlives a purged contact. */
+export const conversations = sqliteTable(
+  'conversations',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    clientId: integer('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    phone: text('phone').notNull(),
+    startedBy: text('started_by', { enum: SENDERS }).notNull(),
+    startedAt: integer('started_at').notNull(),
+    firstClientAt: integer('first_client_at'),
+    lastMessageAt: integer('last_message_at').notNull(),
+    lastSender: text('last_sender', { enum: SENDERS }).notNull(),
+  },
+  (t) => [
+    uniqueIndex('conversations_client_phone_idx').on(t.clientId, t.phone),
+    index('conversations_client_started_idx').on(t.clientId, t.startedAt),
+  ],
+);
+
+/** Who spoke, when and what kind of message. The text and audio live in the separate content store. */
+export const conversationMessages = sqliteTable(
+  'conversation_messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    conversationId: integer('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    clientId: integer('client_id').notNull(),
+    waId: text('wa_id').notNull(),
+    sender: text('sender', { enum: SENDERS }).notNull(),
+    sentAt: integer('sent_at').notNull(),
+    kind: text('kind', { enum: MESSAGE_KINDS }).notNull(),
+    content: text('content', { enum: CONTENT_STATES }).notNull().default('nenhum'),
+    audioSeconds: integer('audio_seconds'),
+  },
+  (t) => [
+    uniqueIndex('conversation_messages_client_wa_idx').on(t.clientId, t.waId),
+    index('conversation_messages_conv_sent_idx').on(t.conversationId, t.sentAt),
+  ],
+);
+
+/** A phone the admin cleared or ignored: nothing more is recorded for it. */
+export const conversationBlocks = sqliteTable(
+  'conversation_blocks',
+  {
+    clientId: integer('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    phone: text('phone').notNull(),
+    kind: text('kind', { enum: ['limpa', 'ignorada'] }).notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.clientId, t.phone] })],
+);
+
+export const OPTION_KINDS = ['motivo', 'objecao', 'criterio'] as const;
+export type OptionKind = (typeof OPTION_KINDS)[number];
+export const RATINGS = ['fez', 'parcial', 'nao_fez', 'na'] as const;
+export type Rating = (typeof RATINGS)[number];
+export const LEAD_QUALITIES = ['bom', 'medio', 'ruim'] as const;
+export type LeadQuality = (typeof LEAD_QUALITIES)[number];
+
+/** Lists the admin picks from in a reading note; global, hidden rather than deleted so old notes keep their words. */
+export const readingOptions = sqliteTable(
+  'reading_options',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    kind: text('kind', { enum: OPTION_KINDS }).notNull(),
+    name: text('name').notNull(),
+    position: integer('position').notNull(),
+    hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+  },
+  (t) => [index('reading_options_kind_pos_idx').on(t.kind, t.position)],
+);
+
+export const readingNotes = sqliteTable('reading_notes', {
+  conversationId: integer('conversation_id')
+    .primaryKey()
+    .references(() => conversations.id, { onDelete: 'cascade' }),
+  leadQuality: text('lead_quality', { enum: LEAD_QUALITIES }),
+  lossReasonId: integer('loss_reason_id').references(() => readingOptions.id),
+  goodExample: integer('good_example', { mode: 'boolean' }).notNull().default(false),
+  needsTraining: integer('needs_training', { mode: 'boolean' }).notNull().default(false),
+  observation: text('observation'),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+export const readingNoteObjections = sqliteTable(
+  'reading_note_objections',
+  {
+    conversationId: integer('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    optionId: integer('option_id')
+      .notNull()
+      .references(() => readingOptions.id),
+  },
+  (t) => [primaryKey({ columns: [t.conversationId, t.optionId] })],
+);
+
+export const readingNoteCriteria = sqliteTable(
+  'reading_note_criteria',
+  {
+    conversationId: integer('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    optionId: integer('option_id')
+      .notNull()
+      .references(() => readingOptions.id),
+    rating: text('rating', { enum: RATINGS }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.conversationId, t.optionId] })],
+);
+
 export type Client = typeof clients.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Click = typeof clicks.$inferSelect;
 export type FunnelStage = typeof funnelStages.$inferSelect;
 export type Contact = typeof contacts.$inferSelect;
 export type Sale = typeof sales.$inferSelect;
+export type Conversation = typeof conversations.$inferSelect;
+export type ConversationMessage = typeof conversationMessages.$inferSelect;
+export type ReadingOption = typeof readingOptions.$inferSelect;
+export type ReadingNote = typeof readingNotes.$inferSelect;
