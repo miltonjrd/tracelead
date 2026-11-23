@@ -248,13 +248,13 @@ T30
 
 **Done when**:
 
-- [ ] Texto simples, texto estendido e legenda de imagem devolvem o texto
-- [ ] Nota de voz e áudio comum devolvem `audio` e os segundos
-- [ ] Imagem, vídeo, documento e figurinha devolvem o tipo e nenhum arquivo
-- [ ] Reação, mensagem de protocolo e stub do sistema devolvem `skip`
-- [ ] Mensagem efêmera e visualização única são abertas antes de classificar
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Texto simples, texto estendido e legenda de imagem devolvem o texto
+- [x] Nota de voz e áudio comum devolvem `audio` e os segundos
+- [x] Imagem, vídeo, documento e figurinha devolvem o tipo e nenhum arquivo
+- [x] Reação, mensagem de protocolo e stub do sistema devolvem `skip`
+- [x] Mensagem efêmera e visualização única são abertas antes de classificar
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
