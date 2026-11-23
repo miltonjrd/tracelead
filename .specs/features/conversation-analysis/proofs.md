@@ -1,6 +1,6 @@
 # conversation-analysis proofs
 
-**HEAD**: e45f97a
+**HEAD**: 87600b8
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 87 pass, 0 fail
@@ -100,19 +100,19 @@
 `Run unit` - exit 0
 
 ```
-✔ registra abertura e fechamento com o código e o tempo de silêncio (14.331323ms)
-✔ reinício acima do limite reabre só até o limite (19.297778ms)
-✔ watchdog reabre sessão conectada que ficou muda por horas (16.883873ms)
-✔ watchdog não mexe em sessão que recebeu mensagem recentemente (11.75243ms)
-✔ watchdog reabre conexão travada em conectando (16.769067ms)
-✔ avisa quando os pendentes não chegam em 45s e não avisa quando chegam (22.70249ms)
-✔ tela de conexão mostra cada estado (1.140654ms)
-ℹ tests 302
+✔ registra abertura e fechamento com o código e o tempo de silêncio (13.330333ms)
+✔ reinício acima do limite reabre só até o limite (18.473869ms)
+✔ watchdog reabre sessão conectada que ficou muda por horas (16.443174ms)
+✔ watchdog não mexe em sessão que recebeu mensagem recentemente (11.553817ms)
+✔ watchdog reabre conexão travada em conectando (16.340315ms)
+✔ avisa quando os pendentes não chegam em 45s e não avisa quando chegam (20.360113ms)
+✔ tela de conexão mostra cada estado (1.496045ms)
+ℹ tests 312
 ℹ suites 0
-ℹ pass 302
+ℹ pass 312
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 45822.52854
+ℹ duration_ms 57219.288563
 ```
