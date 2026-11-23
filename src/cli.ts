@@ -7,6 +7,10 @@ import { clients } from './db/schema.js';
 import { eq } from 'drizzle-orm';
 import { resolveGoogleAds, saveGoogleAdsSettings } from './services/googleAdsSettings.js';
 import { fromLocal } from './lib/time.js';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { openContentStore } from './services/conversations/contentStore.js';
+import { exportTranscript } from './services/conversations/transcript.js';
 import { purgeStaleContacts } from './services/purgeStale.js';
 import { createClient, createUser, generatePassword, setPassword, updateClient } from './services/accounts.js';
 
@@ -21,6 +25,10 @@ const HELP = `Uso: npm run cli -- <comando> [opções]
   purge-old-contacts --client <id> [--before AAAA-MM-DD] [--apply]
                  apaga contatos antigos sem trabalho (sem clique, venda, etapa do funil ou exportação) cuja
                  última mensagem é anterior à data (sem --before, de qualquer data). Sem --apply só mostra quantos seriam apagados
+  export-conversations --client <id> [--days 3] [--out arquivo.txt] [--audio-dir pasta]
+                 imprime as conversas dos últimos N dias, decifradas, para ler. Sem --out vai para a tela.
+                 Com --audio-dir grava os áudios decifrados (.ogg) e cita o arquivo no texto.
+                 ATENÇÃO: o arquivo sai em texto puro; apague depois de ler.
   google-auth    [--id <cliente>] [--port 8085]   gera o refresh token do Google Ads. Com --id, usa o OAuth
                  client do cliente (ou o do .env) e salva o token nele; sem --id, imprime o GOOGLE_ADS_REFRESH_TOKEN
 
@@ -43,6 +51,9 @@ const { values: args } = parseArgs({
     port: { type: 'string' },
     before: { type: 'string' },
     apply: { type: 'boolean' },
+    days: { type: 'string' },
+    out: { type: 'string' },
+    'audio-dir': { type: 'string' },
   },
 });
 
@@ -172,6 +183,35 @@ async function main(): Promise<void> {
         const r = await purgeStaleContacts(db, client.id, cutoff, Boolean(args.apply));
         console.log(`${client.name}: ${r.total} contatos; ${r.matched} se encaixam (${before === null ? 'qualquer data' : `última mensagem antes de ${before}`}, sem clique/venda/etapa/exportação).`);
         console.log(args.apply ? `${r.deleted} apagados.` : 'Simulação: nada foi apagado. Rode de novo com --apply (faça backup do banco antes).');
+        break;
+      }
+      case 'export-conversations': {
+        const client = await db.query.clients.findFirst({ where: eq(clients.id, Number(need('client'))) });
+        if (!client) throw new Error(`Cliente ${args.client} não existe`);
+        const days = Number(args.days ?? 3);
+        if (!Number.isFinite(days) || days <= 0) throw new Error('--days deve ser um número maior que zero');
+        if (!config.conversation.key) throw new Error('Falta a CONVERSATION_KEY no .env: sem ela não há como ler o conteúdo');
+        const store = openContentStore({ dbPath: config.conversation.dbPath, audioDir: config.conversation.audioDir, key: config.conversation.key });
+        try {
+          const audioDir = args['audio-dir'];
+          if (audioDir) mkdirSync(audioDir, { recursive: true });
+          const r = await exportTranscript(db, store, client, Date.now() - days * 24 * 60 * 60 * 1000, audioDir
+            ? (cid, mid, bytes) => {
+                const file = join(audioDir, `conversa${cid}-msg${mid}.ogg`);
+                writeFileSync(file, bytes, { mode: 0o600 });
+                return file;
+              }
+            : undefined);
+          if (args.out) {
+            writeFileSync(args.out, r.text, { mode: 0o600 });
+            console.error(`${r.conversations} conversas gravadas em ${args.out} (texto puro: apague depois de ler).`);
+          } else {
+            console.log(r.text);
+            console.error(`${r.conversations} conversas dos últimos ${days} dias.`);
+          }
+        } finally {
+          store.close();
+        }
         break;
       }
       default:
