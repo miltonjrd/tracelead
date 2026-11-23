@@ -743,14 +743,14 @@ T30
 
 **Done when**:
 
-- [ ] `scoreNote` soma Fez = 2, Parcial = 1, Não fez = 0 e tira "Não se aplica" do total e do máximo
-- [ ] `saveNote` guarda qualidade do lead, motivo, objeções, seis critérios, marcadores e observação de até 2000 caracteres, e recusa mais que isso
-- [ ] Com venda na conversa o motivo de perda é ocultado e não é gravado
-- [ ] Ficha de conversa sem contato é aceita, e a ficha sobrevive ao conteúdo apagado
-- [ ] Adicionar e renomear opções; ocultar uma opção em uso a tira das novas fichas e mantém as antigas
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `FIC-01 AC03`, `FIC-01 AC04`, `FIC-01 AC05`, `FIC-01 AC06`, `FIC-01 AC08`, `FIC-01 AC09`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] `scoreNote` soma Fez = 2, Parcial = 1, Não fez = 0 e tira "Não se aplica" do total e do máximo
+- [x] `saveNote` guarda qualidade do lead, motivo, objeções, seis critérios, marcadores e observação de até 2000 caracteres, e recusa mais que isso
+- [x] Com venda na conversa o motivo de perda é ocultado e não é gravado
+- [x] Ficha de conversa sem contato é aceita, e a ficha sobrevive ao conteúdo apagado
+- [x] Adicionar e renomear opções; ocultar uma opção em uso a tira das novas fichas e mantém as antigas
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `FIC-01 AC03`, `FIC-01 AC04`, `FIC-01 AC05`, `FIC-01 AC06`, `FIC-01 AC08`, `FIC-01 AC09`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
