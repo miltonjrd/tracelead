@@ -112,7 +112,7 @@ export function attendancePage(r: AttendanceReport, client: Client, period: Peri
     <dl class="facts">
       <div><dt>Paradas há mais de 24 h com a última palavra da loja</dt><dd>${r.stalled.loja}</dd></div>
       <div><dt>Paradas há mais de 24 h com a última palavra do cliente</dt><dd>${r.stalled.cliente}</dd></div>
-      <div><dt>Follow-ups (loja volta a falar 24 h ou mais depois)</dt><dd>${r.followUp.messages}</dd></div>
+      <div><dt>Follow-ups (mensagens da loja 24 h ou mais depois da última do cliente)</dt><dd>${r.followUp.messages}</dd></div>
       <div><dt>Conversas com pelo menos um follow-up</dt><dd>${r.followUp.conversations}</dd></div>
     </dl>
 
