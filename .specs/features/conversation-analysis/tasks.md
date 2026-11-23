@@ -197,13 +197,13 @@ T30
 
 **Done when**:
 
-- [ ] `putText` e `getText` fazem ida e volta; o arquivo `conversations.db` não contém o texto em claro
-- [ ] `putAudio` grava `audio/<loja>/<mensagem>.enc` por arquivo temporário e `rename`; o arquivo não contém os bytes originais
-- [ ] `getText` e `getAudio` devolvem `"ilegivel"` com a chave trocada e `null` quando não existe
-- [ ] `deleteMessages`, `deleteClient` e `sweepOrphans` removem linhas e arquivos, e são seguros de repetir
-- [ ] Nada é gravado no banco principal
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] `putText` e `getText` fazem ida e volta; o arquivo `conversations.db` não contém o texto em claro
+- [x] `putAudio` grava `audio/<loja>/<mensagem>.enc` por arquivo temporário e `rename`; o arquivo não contém os bytes originais
+- [x] `getText` e `getAudio` devolvem `"ilegivel"` com a chave trocada e `null` quando não existe
+- [x] `deleteMessages`, `deleteClient` e `sweepOrphans` removem linhas e arquivos, e são seguros de repetir
+- [x] Nada é gravado no banco principal
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
