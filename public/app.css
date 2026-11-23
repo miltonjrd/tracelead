@@ -1391,3 +1391,91 @@ tbody tr:last-child td {
   width: 100%;
   max-width: 320px;
 }
+
+/* Formulários da análise de conversas */
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  max-width: 100%;
+  width: 100%;
+  resize: vertical;
+}
+
+textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  outline-offset: 2px;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+fieldset legend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+
+label.radio,
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 0.95rem;
+}
+
+label.radio input,
+label.check input {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.criterion {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.criterion .row {
+  gap: 4px 14px;
+}
+
+.option-row {
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.period-form {
+  align-items: end;
+  margin: 12px 0;
+}
+
+.period-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-field input {
+  width: 72px;
+  flex: none;
+}

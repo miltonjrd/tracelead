@@ -793,13 +793,13 @@ T30
 
 **Done when**:
 
-- [ ] A ficha aparece ao lado das mensagens com todos os campos e a nota em pontos/máximo
-- [ ] Salvar grava a data e permite editar depois
-- [ ] Com venda, o motivo de perda some do formulário
-- [ ] Com o conteúdo apagado a ficha continua editável
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `FIC-01 AC01`, `FIC-01 AC02`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] A ficha aparece ao lado das mensagens com todos os campos e a nota em pontos/máximo
+- [x] Salvar grava a data e permite editar depois
+- [x] Com venda, o motivo de perda some do formulário
+- [x] Com o conteúdo apagado a ficha continua editável
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `FIC-01 AC01`, `FIC-01 AC02`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full
