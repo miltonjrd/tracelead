@@ -13,9 +13,10 @@ import {
 } from 'baileys';
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { contacts, knownChats, type Client } from '../db/schema.js';
+import { contacts, conversations, knownChats, type Client } from '../db/schema.js';
 import { extractRef } from '../lib/ref.js';
 import { DAY_MS } from '../lib/time.js';
+import { recordMessage, type ContentDeps } from './conversations/recorder.js';
 import { isRealMessage, type HistoryProbe } from './historyProbe.js';
 import { handleInboundMessage } from './tracking.js';
 
@@ -100,16 +101,32 @@ export async function recordHistoryChats(
  * A message from someone who isn't a contact yet, in a chat that already had messages before TraceLead
  * saw it, is an old conversation and not a lead. Known from the pairing history, or by asking the phone.
  */
-async function isOldChat(db: Db, client: Client, phone: string, m: WAMessage, probe: HistoryProbe | undefined, log: UpsertLog) {
+async function isOldChat(
+  db: Db,
+  client: Client,
+  phone: string,
+  m: WAMessage,
+  probe: HistoryProbe | undefined,
+  log: UpsertLog,
+  // The store wrote first and the phone did not answer: unlike a customer's message, that is not enough to call the chat new.
+  unknownIsOld = false,
+) {
   const isContact = await db.query.contacts.findFirst({
     columns: { id: true },
     where: and(eq(contacts.clientId, client.id), eq(contacts.phone, phone)),
   });
   if (isContact) return false;
+  // A chat TraceLead already follows (it saw the store's first message) was new when it started.
+  const followed = await db.query.conversations.findFirst({
+    columns: { id: true },
+    where: and(eq(conversations.clientId, client.id), eq(conversations.phone, phone)),
+  });
+  if (followed) return false;
   const known = await db.query.knownChats.findFirst({ where: and(eq(knownChats.clientId, client.id), eq(knownChats.phone, phone)) });
   if (known) return true;
   if (!probe) return false;
   const verdict = await probe(m);
+  if (verdict === 'sem_resposta' && unknownIsOld) return true;
   if (verdict === 'sem_resposta') log.warn({ clientId: client.id, reason: 'historico-sem-resposta' }, 'celular não respondeu se a conversa já existia, contato criado');
   if (verdict !== 'antiga') return false;
   await db.insert(knownChats).values({ clientId: client.id, phone, source: 'consulta', createdAt: Date.now() }).onConflictDoNothing();
@@ -124,6 +141,7 @@ export async function processUpsert(
   log: UpsertLog,
   now = Date.now(),
   probe?: HistoryProbe,
+  conversationContent?: ContentDeps,
 ): Promise<number> {
   // Grouped by phone: each chat keeps its message order, and one chat waiting on the phone's answer
   // doesn't hold up the others.
@@ -135,7 +153,9 @@ export async function processUpsert(
       if (Number.isFinite(sentAt) && sentAt > 0 && now - sentAt > maxAgeMs(upsert.type)) continue;
       if (upsert.type === 'append' && !(now - sentAt <= APPEND_MAX_AGE_MS)) continue;
       const jid = m.key.remoteJid;
-      if (!jid || m.key.fromMe || isJidGroup(jid) || isJidBroadcast(jid) || isJidNewsletter(jid)) continue;
+      // The store's own messages only matter to the conversation record, and only for stores that record.
+      if (m.key.fromMe && client.conversationMode === 'off') continue;
+      if (!jid || isJidGroup(jid) || isJidBroadcast(jid) || isJidNewsletter(jid)) continue;
       const phone = await senderPhone(m, lookupPn);
       if (!phone) {
         log.warn({ clientId: client.id, reason: 'lid-sem-telefone' }, 'mensagem do WhatsApp sem telefone do remetente');
@@ -152,9 +172,26 @@ export async function processUpsert(
       let n = 0;
       for (const m of msgs) {
         try {
-          const ref = extractRef(messageText(m));
+          const fromMe = Boolean(m.key.fromMe);
+          // Asked at most once per message, and only if something needs the answer.
+          let oldChat: Promise<boolean> | undefined;
+          const isOld = () => (oldChat ??= isOldChat(db, client, `+${phone}`, m, probe, log, fromMe));
+          const record = () =>
+            recordMessage({ db, log, now, content: conversationContent }, client, m, phone, {
+              fromMe,
+              hasRef: Boolean(ref),
+              oldChat: isOld,
+            });
+          const ref = fromMe ? null : extractRef(messageText(m));
+          // The conversation record must never cost a lead: its failures are logged and the contact flow goes on.
+          const safeRecord = () =>
+            record().catch((err) => log.error({ err, clientId: client.id }, 'falha ao registrar a conversa do WhatsApp'));
+          if (fromMe) {
+            await safeRecord();
+            continue;
+          }
           // A ref means the message came from a click on the site or an ad: it counts even for an old customer.
-          if (!ref && (await isOldChat(db, client, `+${phone}`, m, probe, log))) {
+          if (!ref && (await isOld())) {
             log.info({ clientId: client.id, reason: 'conversa-antiga' }, 'mensagem de conversa antiga ignorada');
             continue;
           }
@@ -165,6 +202,7 @@ export async function processUpsert(
             timestamp: Number.isFinite(ts) && ts > 0 ? ts : now,
             ref,
           });
+          await safeRecord();
           n++;
         } catch (err) {
           log.error({ err, clientId: client.id }, 'falha ao processar mensagem do WhatsApp');

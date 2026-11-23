@@ -351,16 +351,16 @@ T30
 
 **Done when**:
 
-- [ ] Mensagem da loja é registrada e não cria contato nem muda `lastMessageAt`, funil, vendas ou exportação
-- [ ] Grupo, status, transmissão e newsletter ficam de fora, nos dois lados
-- [ ] Mensagem do cliente sem ref de conversa antiga não é registrada; com ref é registrada
-- [ ] Mensagem da loja para número com contato ou conversa é registrada; para número novo e sem histórico abre conversa sem contato; para chat antigo sem contato não é registrada
-- [ ] Mensagem antiga demais não é registrada, nos dois lados
-- [ ] Mensagem sem telefone resolvido não é registrada e o log traz `lid-sem-telefone`
-- [ ] Os testes existentes de `baileysInbound` seguem passando
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `MSG-01 AC03`, `MSG-01 AC04`, `MSG-01 AC05`, `MSG-01 AC06`, `MSG-01 AC07`, `MSG-01 AC09`, `MSG-01 AC10`, `MSG-01 AC11`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Mensagem da loja é registrada e não cria contato nem muda `lastMessageAt`, funil, vendas ou exportação
+- [x] Grupo, status, transmissão e newsletter ficam de fora, nos dois lados
+- [x] Mensagem do cliente sem ref de conversa antiga não é registrada; com ref é registrada
+- [x] Mensagem da loja para número com contato ou conversa é registrada; para número novo e sem histórico abre conversa sem contato; para chat antigo sem contato não é registrada
+- [x] Mensagem antiga demais não é registrada, nos dois lados
+- [x] Mensagem sem telefone resolvido não é registrada e o log traz `lid-sem-telefone`
+- [x] Os testes existentes de `baileysInbound` seguem passando
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `MSG-01 AC03`, `MSG-01 AC04`, `MSG-01 AC05`, `MSG-01 AC06`, `MSG-01 AC07`, `MSG-01 AC09`, `MSG-01 AC10`, `MSG-01 AC11`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full
