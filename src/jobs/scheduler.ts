@@ -6,10 +6,15 @@ import type { Db } from '../db/client.js';
 import { clients } from '../db/schema.js';
 import { syncAdSpend } from './adSpend.js';
 import { runBackup } from './backup.js';
+import { runRetention } from './retention.js';
+import type { ContentStore } from '../services/conversations/contentStore.js';
 import { clientGoogleAdsConfigured } from '../services/googleAdsSettings.js';
 import { runJob } from './runs.js';
 
-export function startJobs(db: Db, config: Config, log: FastifyBaseLogger): () => void {
+/** Conversation content retention: after the 03:00 backup, before the 06:00 ad spend. */
+export const RETENTION_CRON = '0 4 * * *';
+
+export function startJobs(db: Db, config: Config, log: FastifyBaseLogger, contentStore: ContentStore | null = null): () => void {
   const opts = { timezone: config.jobsTimezone, protect: true };
 
   const backup = new Cron('0 3 * * *', opts, async () => {
@@ -26,7 +31,14 @@ export function startJobs(db: Db, config: Config, log: FastifyBaseLogger): () =>
     }
   });
 
+  // After the backup (03:00) and before the ad spend (06:00): the 60-day retention of conversation content.
+  const retention = new Cron(RETENTION_CRON, opts, async () => {
+    const r = await runJob(db, 'retention', null, () => runRetention(db, contentStore));
+    log[r.ok ? 'info' : 'error']({ job: 'retention' }, r.detail);
+  });
+
   return () => {
+    retention.stop();
     backup.stop();
     spend.stop();
   };

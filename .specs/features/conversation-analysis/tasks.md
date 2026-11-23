@@ -457,11 +457,11 @@ T30
 
 **Done when**:
 
-- [ ] `runJob` aceita `retention` e grava em `job_runs`
-- [ ] `startJobs` agenda `0 4 * * *` no fuso dos jobs
-- [ ] Uma execução com falha registra `erro` e não derruba o agendador
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] `runJob` aceita `retention` e grava em `job_runs`
+- [x] `startJobs` agenda `0 4 * * *` no fuso dos jobs
+- [x] Uma execução com falha registra `erro` e não derruba o agendador
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick

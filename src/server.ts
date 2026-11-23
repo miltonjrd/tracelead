@@ -26,7 +26,7 @@ const sessions = new WhatsAppSessions(db, {
 });
 const app = await buildApp({ config, db, sessions, contentStore, logger: { level: process.env.LOG_LEVEL ?? 'info' } });
 
-const stopJobs = config.enableJobs ? startJobs(db, config, app.log) : () => {};
+const stopJobs = config.enableJobs ? startJobs(db, config, app.log, contentStore) : () => {};
 
 let reconcileTimer: NodeJS.Timeout | undefined;
 
