@@ -17,10 +17,10 @@ Ligar anúncio → conversa no WhatsApp → venda e devolver leads e vendas ao G
 Três coisas juntas que um concorrente teria dificuldade em copiar: (1) sem integração pesada, só um `t.js` no site e um QR code do WhatsApp, sem CRM nem Cloud API; (2) fecha o ciclo até a venda com valor, não só o lead; (3) simplicidade para a loja, que só toca em Vendeu/Não comprou.
 
 ## Operating Context
-`t.js` guarda `gclid`/UTMs e acrescenta um ref curto à mensagem do WhatsApp. A conexão Baileys (QR) ou a Cloud API da Meta lê o ref e liga o telefone ao clique. Exportação manual de CSV para o Google Ads; gasto por campanha via API; backup diário. Stack: Node 22, Fastify, HTMX, SQLite (Drizzle), Caddy, Docker.
+`t.js` guarda `gclid`/UTMs e acrescenta um ref curto à mensagem do WhatsApp. A conexão Baileys (QR) ou a Cloud API da Meta lê o ref e liga o telefone ao clique. Exportação manual de CSV para o Google Ads; gasto por campanha via API; backup diário; análise de atendimento por loja (tempo de resposta, follow-up, leitura de conversas com ficha). Stack: Node 22, Fastify, HTMX, SQLite (Drizzle), Caddy, Docker.
 
 ## Capabilities and Constraints
-- O texto das conversas nunca é guardado; a interface não deve sugerir o contrário.
+- Privacidade das conversas: por padrão nada das conversas é registrado ("Desligado"). Em "Só horários" guarda-se apenas quem falou e quando, sem texto. O texto e o áudio só são guardados em lojas no modo "Conteúdo", ligado pelo gestor depois de a loja autorizar (aceite com autor e data), criptografados, fora do backup, legíveis só no `/admin`, por 60 dias após a última mensagem. O gestor pode apagar uma conversa antes ("Limpar conversa") ou tirar um contato da análise ("Ignorar contato"). Texto e áudio nunca aparecem no `/painel`, nos CSVs, nos relatórios nem nos logs, e a interface deve dizer a verdade sobre o modo de cada loja (decisão AD-002).
 - Todo o texto da interface em português do Brasil.
 - `/painel` é mobile-first, mas precisa funcionar bem no PC.
 - Tema claro fixo (decisão recente, sem modo escuro).

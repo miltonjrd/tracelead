@@ -871,11 +871,11 @@ T30
 
 **Done when**:
 
-- [ ] `PRODUCT.md` troca "O texto das conversas nunca é guardado" pela regra do modo "Conteúdo" e mantém a privacidade como princípio
-- [ ] `README.md` explica os três modos, `CONVERSATION_KEY`, a retenção de 60 dias, o que fica fora do backup e o risco de snapshots do volume
-- [ ] Nenhum texto da interface diz que as conversas não são guardadas para lojas em "Conteúdo"
-- [ ] Build, tipos e todos os testes passam
-- [ ] Gate check passes: `npm run build; npm run typecheck; npm test`
+- [x] `PRODUCT.md` troca "O texto das conversas nunca é guardado" pela regra do modo "Conteúdo" e mantém a privacidade como princípio
+- [x] `README.md` explica os três modos, `CONVERSATION_KEY`, a retenção de 60 dias, o que fica fora do backup e o risco de snapshots do volume
+- [x] Nenhum texto da interface diz que as conversas não são guardadas para lojas em "Conteúdo"
+- [x] Build, tipos e todos os testes passam
+- [x] Gate check passes: `npm run build; npm run typecheck; npm test`
 
 **Tests**: none
 **Gate**: build

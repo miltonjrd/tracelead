@@ -3,9 +3,9 @@
 Liga **anúncio → conversa no WhatsApp → venda** e devolve leads e vendas ao Google Ads como conversões offline.
 
 - `t.js` no site do cliente guarda o `gclid`/UTMs e, no clique do botão de WhatsApp, acrescenta um ref curto à mensagem (`(ref. 4F7KX)`).
-- A conexão com o WhatsApp lê o ref e liga o telefone ao clique: por padrão a loja escaneia um QR code (Baileys); a Cloud API da Meta continua disponível como modo alternativo. O texto das conversas não é guardado.
+- A conexão com o WhatsApp lê o ref e liga o telefone ao clique: por padrão a loja escaneia um QR code (Baileys); a Cloud API da Meta continua disponível como modo alternativo. Por padrão nada das conversas é guardado; veja [Análise de atendimento](#análise-de-atendimento).
 - O cliente marca "Vendeu" + valor ou "Não comprou" no painel (`/painel`, instalável como app no celular). Cada loja monta seu funil em `/painel/funil` (já vem com a etapa "Orçamento") e escolhe a etapa de cada contato na lista; o funil é só organização e não altera o que vai ao Google Ads. O filtro "De / até" (ou os atalhos Ontem · 7 dias · 30 dias) mostra os contatos de dias anteriores, pela data do primeiro contato.
-- O admin (`/admin`) vê o relatório semanal, corrige vendas, gera os CSVs "Lead WhatsApp" e "Venda WhatsApp" e acompanha backup e sincronização de gasto.
+- O admin (`/admin`) vê o relatório semanal, corrige vendas, gera os CSVs "Lead WhatsApp" e "Venda WhatsApp" e acompanha backup e sincronização de gasto. Também analisa o atendimento de cada loja: tempo de resposta, conversas sem resposta, follow-up e, se a loja autorizar, a leitura das conversas com texto e áudio.
 
 Stack: Node 22+ · Fastify · HTMX · SQLite (Drizzle ORM) · Caddy · Docker Compose.
 
@@ -107,9 +107,29 @@ Copie o snippet de Admin → Sistema e cole antes do `</body>` em todas as pági
 
 Os links existentes para `wa.me` e `api.whatsapp.com` passam a ser rastreados sozinhos. O texto já presente no link é mantido; se não houver, entra a mensagem padrão (mude com `data-message="..."`).
 
+## Análise de atendimento
+
+Cada loja tem um modo, escolhido em **Sistema → Análise de conversas** (`/admin/c/:id/sistema`):
+
+- **Desligado** (padrão): nada das conversas é registrado.
+- **Só horários**: registra quem falou (cliente ou loja) e quando, de todas as conversas, também as que não vieram de um anúncio (indicação, quem passou na frente). Sem texto e sem áudio. Alimenta a tela **Atendimento** (faixas de tempo da primeira resposta, sem resposta, parada, follow-up, cruzados com origem, campanha e venda). O horário comercial é configurável na mesma tela (padrão segunda a sábado, 8h às 18h).
+- **Conteúdo**: além dos horários, guarda o texto e o áudio das mensagens. Exige marcar que a loja autorizou (o sistema registra quem marcou e quando) e a variável `CONVERSATION_KEY`.
+
+No modo Conteúdo o gestor lê as conversas em **Conversas**, preenche a **ficha de leitura** e vê o resumo em **Leituras**. Só o `/admin` mostra texto e áudio; `/painel`, CSVs, relatórios e logs nunca.
+
+**Chave.** `CONVERSATION_KEY` são 64 caracteres hexadecimais (`openssl rand -hex 32`). Texto e áudio são criptografados com AES-256-GCM. Guarde uma cópia da chave fora do servidor. Trocar a chave deixa o conteúdo guardado ilegível ("Conteúdo ilegível") até a retenção apagá-lo. Sem a chave o modo Conteúdo não liga.
+
+**Onde fica.** O texto vai para `data/conversations.db` e os áudios para `data/audio/<loja>/`, nunca para o `tracker.db`. Os dois ficam **fora do backup**, e o app recusa subir se `CONVERSATIONS_DB_PATH` ou `AUDIO_DIR` apontarem para dentro de `BACKUP_DIR`. Os horários e as fichas ficam no `tracker.db` e vão no backup.
+
+**Retenção.** Todo dia às 4h o job `retention` apaga o texto e os áudios das conversas sem mensagem há 60 dias. Horários, remetentes, tipos e fichas continuam. O resultado aparece em Sistema. Baixar uma loja de Conteúdo para outro modo, com confirmação, apaga na hora todo o texto e áudio dela.
+
+**Limpar e ignorar.** Na tela da conversa, **Limpar conversa** apaga texto e áudio e mantém horários e ficha; **Ignorar contato** (também na lista de contatos) apaga tudo da conversa. Nos dois casos o número deixa de ser registrado para sempre e nada muda em contatos, funil, vendas e exportações. Não há como desfazer.
+
+**Atenção com snapshots.** Como `conversations.db` e `audio/` não entram no backup do app, um snapshot do volume Docker (`app_data`) da VPS os levaria junto. O conteúdo vai criptografado, mas o snapshot também pode levar o `.env` com a chave se ele estiver no mesmo servidor: trate snapshots como dado sensível.
+
 ## Backup
 
-Todo dia às 3h é gravada uma cópia em `/app/data/backups` (volume `app_data`), mantendo as últimas `BACKUP_KEEP`. Para mandar para fora da VPS, configure um remote do rclone por variáveis no `.env` (exemplo no `.env.example`) e `RCLONE_REMOTE`.
+Todo dia às 3h é gravada uma cópia do banco principal em `/app/data/backups` (volume `app_data`), mantendo as últimas `BACKUP_KEEP`. O texto e os áudios das conversas não entram nela (veja [Análise de atendimento](#análise-de-atendimento)). Para mandar para fora da VPS, configure um remote do rclone por variáveis no `.env` (exemplo no `.env.example`) e `RCLONE_REMOTE`.
 
 Restaurar: pare o app, troque `/app/data/tracker.db` pelo arquivo de backup e suba de novo.
 
