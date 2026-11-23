@@ -506,15 +506,15 @@ T30
 
 **Done when**:
 
-- [ ] As cinco faixas e a mediana batem com o exemplo do spec (2 min, 40 min, sem resposta, mediana 21 min)
-- [ ] Sem mensagem da loja em 24 h conta "sem resposta"
-- [ ] Conversas que começaram dentro e fora do horário comercial saem separadas
-- [ ] Parada há mais de 24 h sai por quem falou por último
-- [ ] Follow-up conta mensagem da loja 24 h ou mais depois da última do cliente, sem resposta no meio, e as conversas com ao menos um
-- [ ] Só entram conversas cuja primeira mensagem do cliente caiu no período
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `MET-01 AC03`, `MET-01 AC04`, `MET-01 AC05`, `MET-01 AC06`, `MET-01 AC07`, `MET-01 AC08`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] As cinco faixas e a mediana batem com o exemplo do spec (2 min, 40 min, sem resposta, mediana 21 min)
+- [x] Sem mensagem da loja em 24 h conta "sem resposta"
+- [x] Conversas que começaram dentro e fora do horário comercial saem separadas
+- [x] Parada há mais de 24 h sai por quem falou por último
+- [x] Follow-up conta mensagem da loja 24 h ou mais depois da última do cliente, sem resposta no meio, e as conversas com ao menos um
+- [x] Só entram conversas cuja primeira mensagem do cliente caiu no período
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `MET-01 AC03`, `MET-01 AC04`, `MET-01 AC05`, `MET-01 AC06`, `MET-01 AC07`, `MET-01 AC08`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
