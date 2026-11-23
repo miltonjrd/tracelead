@@ -638,14 +638,14 @@ T30
 
 **Done when**:
 
-- [ ] A lista traz telefone, nome, origem, status, nota da ficha, última mensagem e quem falou por último
-- [ ] Os filtros, a busca e o sorteio da tela usam o serviço, sem filtrar no navegador
-- [ ] Loja que não está em "Conteúdo" mostra só horários e remetentes e o aviso para ligar "Conteúdo"
-- [ ] Lista vazia mostra o estado vazio
-- [ ] Usuário de loja recebe acesso negado
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `LER-01 AC01`, `LER-01 AC10`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] A lista traz telefone, nome, origem, status, nota da ficha, última mensagem e quem falou por último
+- [x] Os filtros, a busca e o sorteio da tela usam o serviço, sem filtrar no navegador
+- [x] Loja que não está em "Conteúdo" mostra só horários e remetentes e o aviso para ligar "Conteúdo"
+- [x] Lista vazia mostra o estado vazio
+- [x] Usuário de loja recebe acesso negado
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `LER-01 AC01`, `LER-01 AC10`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full

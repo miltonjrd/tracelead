@@ -1,6 +1,9 @@
-import type { Client } from '../db/schema.js';
+import { ORIGENS, type Client } from '../db/schema.js';
+import { formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
-import { formatDateBr } from '../lib/time.js';
+import { formatDateBr, localDateTime } from '../lib/time.js';
+import { SITUATIONS, type ConversationFilters, type ConversationRow, type Situation } from '../services/conversationList.js';
+import { formatScore } from '../services/readingScore.js';
 import { BUCKETS, type AttendanceReport, type Bucket, type BucketCounts } from '../services/attendance.js';
 import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
 
@@ -120,4 +123,105 @@ export function attendancePage(r: AttendanceReport, client: Client, period: Peri
 
 function localDay(ts: number, client: Client): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: client.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
+}
+
+export const SITUATION_LABEL: Record<Situation, string> = {
+  sem_resposta: 'Sem resposta da loja',
+  lenta: 'Primeira resposta acima de 30 min',
+  parada: 'Parada há mais de 24 h',
+  followup: 'Com follow-up',
+};
+
+const QUALITY_LABEL = { bom: 'Lead bom', medio: 'Lead médio', ruim: 'Lead ruim' } as const;
+
+/** What the list form sent, as the form shows it again (dates are ISO days, the rest are the raw values). */
+export interface ListForm {
+  de: string;
+  ate: string;
+  origem: string;
+  resultado: string;
+  situacao: string;
+  ficha: string;
+  q: string;
+  n: number;
+}
+
+function dateTimeShort(ts: number, client: Client): string {
+  const [d, t] = localDateTime(ts, client.timezone).split(' ');
+  return `${formatDateBr(d!)} ${t!.slice(0, 5)}`;
+}
+
+function options(current: string, list: [string, string][]): SafeHtml {
+  return html`<option value="">Todos</option>${list.map(([v, l]) => html`<option value="${v}"${v === current ? ' selected' : ''}>${l}</option>`)}`;
+}
+
+function conversationTable(rows: ConversationRow[], client: Client): SafeHtml {
+  return html`<div class="table-wrap"><table>
+    <thead><tr><th>Contato</th><th>Origem</th><th>Resultado</th><th>Ficha</th><th>Última mensagem</th><th>Falou por último</th></tr></thead>
+    <tbody>${rows.map(
+      (r) => html`<tr>
+        <td><a href="/admin/c/${client.id}/conversas/${r.id}">${r.name ?? formatPhone(r.phone)}</a>${r.name ? html`<br><span class="small muted">${formatPhone(r.phone)}</span>` : ''}</td>
+        <td>${r.origem ? ORIGEM_LABEL[r.origem] : html`<span class="muted">sem contato</span>`}${r.campanha ? html`<br><span class="small muted">${r.campanha}</span>` : ''}</td>
+        <td>${r.status ? STATUS_LABEL[r.status] : '—'}</td>
+        <td>${r.hasNote ? html`${r.leadQuality ? QUALITY_LABEL[r.leadQuality] : 'Ficha'}${r.score ? html`<br><span class="small muted">${formatScore(r.score)}</span>` : ''}` : html`<span class="muted">sem ficha</span>`}</td>
+        <td>${dateTimeShort(r.lastMessageAt, client)}</td>
+        <td>${r.lastSender === 'loja' ? 'Loja' : 'Cliente'}</td>
+      </tr>`,
+    )}</tbody>
+  </table></div>`;
+}
+
+export function conversationsPage(opts: {
+  client: Client;
+  form: ListForm;
+  rows: ConversationRow[];
+  total: number;
+  page: number;
+  pages: number;
+  drawn: boolean;
+  error?: SafeHtml | '';
+}): SafeHtml {
+  const { client, form, rows } = opts;
+  const base = `/admin/c/${client.id}/conversas`;
+  const content = client.conversationMode === 'content';
+  const query = (page: number) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ de: form.de, ate: form.ate, origem: form.origem, resultado: form.resultado, situacao: form.situacao, ficha: form.ficha, q: form.q })) if (v) p.set(k, v);
+    p.set('pagina', String(page));
+    return `${base}?${p.toString()}`;
+  };
+  return html`<div class="page-head"><h1>Conversas</h1></div>
+    ${opts.error ?? ''}
+    ${content
+      ? ''
+      : html`<p class="flash flash-erro" role="status">Esta loja não está em “Conteúdo”: as conversas mostram só horários e remetentes. Para ler o texto e ouvir os áudios, ligue “Conteúdo” em <a href="/admin/c/${client.id}/sistema">Sistema</a>.</p>`}
+    <form method="get" action="${base}" class="card stack">
+      <div class="grid-form">
+        <label>Buscar telefone ou nome<input name="q" value="${form.q}" autocomplete="off"></label>
+        <label>Última mensagem de<input type="date" name="de" value="${form.de}"></label>
+        <label>até<input type="date" name="ate" value="${form.ate}"></label>
+        <label>Origem<select name="origem">${options(form.origem, ORIGENS.map((o) => [o, ORIGEM_LABEL[o]]))}</select></label>
+        <label>Resultado<select name="resultado">${options(form.resultado, [['aberto', STATUS_LABEL.aberto], ['vendeu', STATUS_LABEL.vendeu], ['nao_comprou', STATUS_LABEL.nao_comprou]])}</select></label>
+        <label>Situação<select name="situacao">${options(form.situacao, SITUATIONS.map((s) => [s, SITUATION_LABEL[s]]))}</select></label>
+        <label>Ficha<select name="ficha">${options(form.ficha, [['sem', 'Sem ficha'], ['com', 'Com ficha']])}</select></label>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" type="submit">Filtrar</button>
+        <a class="btn btn-secondary" href="${base}">Limpar filtros</a>
+        <label class="inline-field">Sortear <input type="number" name="n" min="1" max="50" value="${form.n}" aria-label="Quantas conversas sortear"> conversas sem ficha</label>
+        <button class="btn btn-secondary" type="submit" name="acao" value="sortear">Sortear conversas</button>
+      </div>
+    </form>
+
+    ${opts.drawn ? html`<h2 class="section-title">${rows.length} conversa${rows.length === 1 ? '' : 's'} sorteada${rows.length === 1 ? '' : 's'} sem ficha</h2>` : html`<p class="muted small">${opts.total} conversa${opts.total === 1 ? '' : 's'}, da mais recente para a mais antiga.</p>`}
+    ${rows.length
+      ? conversationTable(rows, client)
+      : html`<p class="empty">${opts.drawn ? 'Nenhuma conversa sem ficha neste filtro para sortear.' : 'Nenhuma conversa com estes filtros.'}</p>`}
+    ${!opts.drawn && opts.pages > 1
+      ? html`<div class="week-nav">
+          ${opts.page > 1 ? html`<a class="btn btn-secondary btn-small" href="${query(opts.page - 1)}">← Anterior</a>` : ''}
+          <span class="muted small">Página ${opts.page} de ${opts.pages}</span>
+          ${opts.page < opts.pages ? html`<a class="btn btn-secondary btn-small" href="${query(opts.page + 1)}">Próxima →</a>` : ''}
+        </div>`
+      : ''}`;
 }
