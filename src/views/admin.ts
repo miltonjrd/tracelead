@@ -9,10 +9,11 @@ import { healthNote } from './whatsapp.js';
 import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
 import { ORIGENS } from '../db/schema.js';
 
-type Section = 'relatorio' | 'contatos' | 'vendas' | 'exportacoes' | 'sistema';
+type Section = 'relatorio' | 'atendimento' | 'contatos' | 'vendas' | 'exportacoes' | 'sistema';
 
 const SECTIONS: [Section, string, string][] = [
   ['relatorio', 'Relatório', ''],
+  ['atendimento', 'Atendimento', '/atendimento'],
   ['contatos', 'Contatos', '/contatos'],
   ['vendas', 'Vendas', '/vendas'],
   ['exportacoes', 'Exportações', '/exportacoes'],

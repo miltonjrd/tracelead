@@ -1,0 +1,123 @@
+import type { Client } from '../db/schema.js';
+import { html, type SafeHtml } from '../lib/html.js';
+import { formatDateBr } from '../lib/time.js';
+import { BUCKETS, type AttendanceReport, type Bucket, type BucketCounts } from '../services/attendance.js';
+import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
+
+export const BUCKET_LABEL: Record<Bucket, string> = {
+  ate5: 'Até 5 min',
+  ate30: '5 a 30 min',
+  ate2h: '30 min a 2 h',
+  mais2h: 'Mais de 2 h',
+  sem: 'Sem resposta',
+};
+
+export interface Period {
+  de: string;
+  ate: string;
+  /** Which shortcut matches the period, if any. */
+  atalho: 'ontem' | '7' | '30' | null;
+}
+
+/** "21 min", "1 h 05 min", "2 d 3 h": a time span for people, not for the database. */
+export function formatSpan(ms: number): string {
+  const min = Math.round(ms / 60_000);
+  if (min < 1) return 'menos de 1 min';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h ${String(min % 60).padStart(2, '0')} min`;
+  return `${Math.floor(h / 24)} d ${h % 24} h`;
+}
+
+function bandsTable(counts: BucketCounts, total: number): SafeHtml {
+  return html`<div class="table-wrap"><table>
+    <thead><tr><th>Primeira resposta</th><th class="num">Conversas</th><th class="num">%</th></tr></thead>
+    <tbody>${BUCKETS.map(
+      (b) => html`<tr><td>${BUCKET_LABEL[b]}</td><td class="num">${counts[b]}</td><td class="num">${total ? `${Math.round((counts[b] / total) * 100)}%` : '—'}</td></tr>`,
+    )}</tbody>
+  </table></div>`;
+}
+
+function crossTable(title: string, firstCol: string, rows: [string, BucketCounts][]): SafeHtml {
+  if (rows.length === 0) return html``;
+  return html`<h3 class="section-title">${title}</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>${firstCol}</th>${BUCKETS.map((b) => html`<th class="num">${BUCKET_LABEL[b]}</th>`)}</tr></thead>
+      <tbody>${rows.map(([name, c]) => html`<tr><td>${name}</td>${BUCKETS.map((b) => html`<td class="num">${c[b]}</td>`)}</tr>`)}</tbody>
+    </table></div>`;
+}
+
+export function attendancePage(r: AttendanceReport, client: Client, period: Period, error?: SafeHtml | ''): SafeHtml {
+  const base = `/admin/c/${client.id}/atendimento`;
+  const shortcut = (key: NonNullable<Period['atalho']>, label: string) =>
+    html`<a class="${period.atalho === key ? 'active' : ''}" href="${base}?atalho=${key}">${label}</a>`;
+  const head = html`<div class="page-head">
+      <h1>Atendimento</h1>
+      <div class="segmented">${shortcut('ontem', 'Ontem')}${shortcut('7', '7 dias')}${shortcut('30', '30 dias')}</div>
+    </div>
+    ${error ?? ''}
+    <form method="get" action="${base}" class="row period-form">
+      <label>De<input type="date" name="de" value="${period.de}" required></label>
+      <label>Até<input type="date" name="ate" value="${period.ate}" required></label>
+      <button class="btn btn-secondary" type="submit">Ver</button>
+    </form>`;
+
+  if (client.conversationMode === 'off') {
+    return html`${head}
+      <p class="empty">O registro de conversas está desligado para esta loja. Para ver o atendimento, ligue “Só horários” em
+        <a href="/admin/c/${client.id}/sistema">Sistema</a>. Só vale para as mensagens a partir daí.</p>`;
+  }
+  const since = r.since ? html`<p class="muted small">Há mensagens registradas desde ${formatDateBr(localDay(r.since, client))}.</p>` : html`<p class="muted small">Ainda não há mensagens registradas.</p>`;
+  if (r.total + r.waiting === 0) {
+    return html`${head}<p class="empty">Nenhuma conversa com mensagem do cliente neste período.</p>${since}`;
+  }
+
+  const crossOrigin = Object.entries(r.origin).map(([o, c]) => [ORIGEM_LABEL[o as keyof typeof ORIGEM_LABEL], c] as [string, BucketCounts]);
+  const crossCampaign = Object.entries(r.campaign).sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
+  const outcomeRows = BUCKETS.filter((b) => r.buckets[b] > 0);
+  const hasCross = r.total - r.withoutContact > 0;
+
+  return html`${head}${since}
+    <div class="tiles">
+      <div class="tile"><span class="tile-label">Conversas</span><span class="tile-value">${r.total}</span></div>
+      <div class="tile"><span class="tile-label">Mediana da primeira resposta</span><span class="tile-value">${r.medianMs === null ? '—' : formatSpan(r.medianMs)}</span></div>
+      <div class="tile"><span class="tile-label">Sem resposta</span><span class="tile-value">${r.buckets.sem}</span></div>
+      <div class="tile"><span class="tile-label">Conversas com follow-up</span><span class="tile-value">${r.followUp.conversations}</span></div>
+    </div>
+    ${r.waiting ? html`<p class="muted small">${r.waiting} conversa${r.waiting > 1 ? 's' : ''} ainda dentro das primeiras 24 h, sem resposta: não entram nas faixas.</p>` : ''}
+
+    <h2 class="section-title">Tempo da primeira resposta</h2>
+    ${bandsTable(r.buckets, r.total)}
+    <p class="muted small">Sem resposta = a loja não mandou nenhuma mensagem até 24 h depois da primeira do cliente.</p>
+
+    <div class="two-col">
+      <div><h3 class="section-title">Começaram no horário comercial (${r.withinHours.total})</h3>${bandsTable(r.withinHours.buckets, r.withinHours.total)}</div>
+      <div><h3 class="section-title">Começaram fora do horário (${r.outsideHours.total})</h3>${bandsTable(r.outsideHours.buckets, r.outsideHours.total)}</div>
+    </div>
+    <p class="muted small">O horário comercial é o configurado em <a href="/admin/c/${client.id}/sistema">Sistema</a>.</p>
+
+    <h2 class="section-title">Paradas e follow-up</h2>
+    <dl class="facts">
+      <div><dt>Paradas há mais de 24 h com a última palavra da loja</dt><dd>${r.stalled.loja}</dd></div>
+      <div><dt>Paradas há mais de 24 h com a última palavra do cliente</dt><dd>${r.stalled.cliente}</dd></div>
+      <div><dt>Follow-ups (loja volta a falar 24 h ou mais depois)</dt><dd>${r.followUp.messages}</dd></div>
+      <div><dt>Conversas com pelo menos um follow-up</dt><dd>${r.followUp.conversations}</dd></div>
+    </dl>
+
+    <h2 class="section-title">Resposta e resultado</h2>
+    ${hasCross
+      ? html`<div class="table-wrap"><table>
+            <thead><tr><th>Primeira resposta</th><th class="num">${STATUS_LABEL.vendeu}</th><th class="num">${STATUS_LABEL.nao_comprou}</th><th class="num">${STATUS_LABEL.aberto}</th></tr></thead>
+            <tbody>${outcomeRows.map(
+              (b) => html`<tr><td>${BUCKET_LABEL[b]}</td><td class="num">${r.outcome[b].vendeu}</td><td class="num">${r.outcome[b].nao_comprou}</td><td class="num">${r.outcome[b].aberto}</td></tr>`,
+            )}</tbody>
+          </table></div>
+          ${crossTable('Por origem', 'Origem', crossOrigin)}
+          ${crossTable('Por campanha', 'Campanha', crossCampaign)}`
+      : html`<p class="empty">Nenhuma conversa deste período está ligada a um contato.</p>`}
+    ${r.withoutContact ? html`<p class="muted small">${r.withoutContact} conversa${r.withoutContact > 1 ? 's' : ''} iniciada${r.withoutContact > 1 ? 's' : ''} pela loja, sem contato: contam nas faixas e ficam fora do resultado e da origem.</p>` : ''}`;
+}
+
+function localDay(ts: number, client: Client): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: client.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
+}

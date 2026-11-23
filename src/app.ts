@@ -7,6 +7,7 @@ import type { Db } from './db/client.js';
 import type { FetchLike } from './jobs/googleAds.js';
 import { html } from './lib/html.js';
 import { adminRoutes } from './routes/admin.js';
+import { conversationRoutes } from './routes/conversations.js';
 import { authRoutes, sessionHook } from './routes/auth.js';
 import { panelRoutes } from './routes/panel.js';
 import { staticRoutes } from './routes/static.js';
@@ -77,6 +78,7 @@ export async function buildApp({ config, db, sessions, logger = false, fetchImpl
   await app.register(authRoutes, { db, config });
   await app.register(panelRoutes, { db, sessions });
   await app.register(adminRoutes, { db, config, sessions, fetchImpl });
+  await app.register(conversationRoutes, { db });
 
   return app;
 }

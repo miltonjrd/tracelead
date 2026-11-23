@@ -28,6 +28,7 @@ import {
 import { connectionHealth } from '../services/connectionHealth.js';
 import type { WhatsAppSessions } from '../services/whatsappSessions.js';
 import { flash, page } from '../views/layout.js';
+import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
 import { createClient, createUser, generatePassword, setClientActive, updateClient } from '../services/accounts.js';
@@ -60,27 +61,12 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
   const { db, config, sessions } = opts;
   app.addHook('preHandler', requireRole('admin'));
 
-  async function render(req: Req, reply: FastifyReply, client: Client, section: Section, title: string, body: SafeHtml) {
-    const all = await db.select({ id: clients.id }).from(clients);
-    return reply
-      .type('text/html')
-      .send(page({ title, user: req.user, nav: adminNav(client, section, all.length), body }));
-  }
+  const { render, loadClient } = adminKit(db);
 
   function messages(req: Req): SafeHtml | '' {
     const ok = req.query.ok && MESSAGES[req.query.ok];
     const erro = req.query.erro && MESSAGES[req.query.erro];
     return erro ? flash('erro', erro) : flash('ok', ok);
-  }
-
-  async function loadClient(req: Req, reply: FastifyReply): Promise<Client | null> {
-    const id = Number(req.params.cid);
-    const client = Number.isInteger(id) ? await db.query.clients.findFirst({ where: eq(clients.id, id) }) : undefined;
-    if (!client) {
-      reply.code(404).type('text/html').send(page({ title: 'Não encontrado', user: req.user, body: clientListPage(await db.select().from(clients)) }));
-      return null;
-    }
-    return client;
   }
 
   app.get('/admin', async (req: Req, reply) => {

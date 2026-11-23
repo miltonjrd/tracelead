@@ -558,14 +558,14 @@ T30
 
 **Done when**:
 
-- [ ] A tela abre com os últimos 30 dias e aceita De/até e os atalhos Ontem, 7 dias e 30 dias
-- [ ] Mostra faixas, mediana, parada, follow-ups, cruzamentos e a data inicial dos dados
-- [ ] Loja em `off` ou sem conversas mostra o estado vazio com o que fazer
-- [ ] Usuário de loja recebe acesso negado
-- [ ] O horário comercial alterado vale para as conversas já registradas
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `CFG-01 AC03`, `MET-01 AC01`, `MET-01 AC02`, `MET-01 AC13`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] A tela abre com os últimos 30 dias e aceita De/até e os atalhos Ontem, 7 dias e 30 dias
+- [x] Mostra faixas, mediana, parada, follow-ups, cruzamentos e a data inicial dos dados
+- [x] Loja em `off` ou sem conversas mostra o estado vazio com o que fazer
+- [x] Usuário de loja recebe acesso negado
+- [x] O horário comercial alterado vale para as conversas já registradas
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `CFG-01 AC03`, `MET-01 AC01`, `MET-01 AC02`, `MET-01 AC13`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full
