@@ -480,12 +480,12 @@ T30
 
 **Done when**:
 
-- [ ] Depois de um `runBackup`, `backups/` só tem cópias de `tracker.db`
-- [ ] A cópia do backup não contém a tabela `message_contents` nem o texto
-- [ ] Configurar o armazém dentro de `BACKUP_DIR` é recusado (T1)
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC07`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Depois de um `runBackup`, `backups/` só tem cópias de `tracker.db`
+- [x] A cópia do backup não contém a tabela `message_contents` nem o texto
+- [x] Configurar o armazém dentro de `BACKUP_DIR` é recusado (T1)
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC07`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full
