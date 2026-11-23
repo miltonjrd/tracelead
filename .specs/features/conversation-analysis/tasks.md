@@ -326,13 +326,13 @@ T30
 
 **Done when**:
 
-- [ ] Antes de codar: confirmar no código do Baileys (`process-message.js`) o formato do evento de apagar (REVOKE) e usar esse formato nos testes
-- [ ] Edição troca o texto guardado pelo novo
-- [ ] Apagar para todos grava "[apagada pelo remetente]", remove o áudio e marca `revogado`
-- [ ] Edição ou apagar de mensagem desconhecida, de loja em `off` ou de número bloqueado não faz nada
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC12`, `ARQ-01 AC13`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Antes de codar: confirmar no código do Baileys (`process-message.js`) o formato do evento de apagar (REVOKE) e usar esse formato nos testes
+- [x] Edição troca o texto guardado pelo novo
+- [x] Apagar para todos grava "[apagada pelo remetente]", remove o áudio e marca `revogado`
+- [x] Edição ou apagar de mensagem desconhecida, de loja em `off` ou de número bloqueado não faz nada
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC12`, `ARQ-01 AC13`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick

@@ -1,4 +1,4 @@
-import type { WAMessage } from 'baileys';
+import { WAMessageStubType, type WAMessage } from 'baileys';
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import {
@@ -150,6 +150,71 @@ export async function recordMessage(deps: RecorderDeps, client: Client, m: WAMes
     deps.log.warn({ clientId: client.id, reason: 'sem-chave' }, 'conversas: conteúdo não guardado, falta a CONVERSATION_KEY');
   }
   return recorded;
+}
+
+/**
+ * A `messages.update` from Baileys, narrowed to what edits and deletes carry:
+ * an edit has `update.message.editedMessage.message`; a "delete for everyone" has `messageStubType` REVOKE.
+ * `key.id` is the id of the original message in both cases.
+ */
+export interface MessageUpdate {
+  key: { id?: string | null; remoteJid?: string | null; fromMe?: boolean | null };
+  update: { messageStubType?: number | null; message?: { editedMessage?: { message?: unknown } | null } | null };
+}
+
+export const REVOKE_STUB_TYPE = WAMessageStubType.REVOKE;
+export const REVOKED_TEXT = '[apagada pelo remetente]';
+
+async function findMessage(deps: RecorderDeps, client: Client, waId: string) {
+  return deps.db.query.conversationMessages.findFirst({
+    where: and(eq(conversationMessages.clientId, client.id), eq(conversationMessages.waId, waId)),
+  });
+}
+
+/** An edited text replaces the stored one. Only a "Conteúdo" store that already holds that message's text changes. */
+export async function applyEdit(deps: RecorderDeps, client: Client, waId: string, edited: unknown): Promise<boolean> {
+  const store = deps.content?.store;
+  if (!store || client.conversationMode !== 'content') return false;
+  const row = await findMessage(deps, client, waId);
+  if (!row || row.content !== 'guardado') return false;
+  const probe = { key: { id: waId }, message: edited } as WAMessage;
+  const next = classifyMessage(probe);
+  if (next.skip || next.text === null) return false;
+  try {
+    store.putText(client.id, row.id, next.text);
+    return true;
+  } catch (err) {
+    deps.log.warn({ clientId: client.id, messageId: row.id, error: err instanceof Error ? err.name : 'erro' }, 'conversas: edição não guardada');
+    return false;
+  }
+}
+
+/** "Delete for everyone": the text becomes a marker, the audio is removed and the row is `revogado`. */
+export async function applyRevoke(deps: RecorderDeps, client: Client, waId: string): Promise<boolean> {
+  if (client.conversationMode === 'off') return false;
+  const row = await findMessage(deps, client, waId);
+  // Content already wiped by "Limpar" stays as it is: nothing more is kept for that chat.
+  if (!row || row.content === 'revogado' || row.content === 'apagado') return false;
+  const store = deps.content?.store;
+  if (store && client.conversationMode === 'content') {
+    try {
+      store.deleteMessages([row.id]);
+      store.putText(client.id, row.id, REVOKED_TEXT);
+    } catch (err) {
+      deps.log.warn({ clientId: client.id, messageId: row.id, error: err instanceof Error ? err.name : 'erro' }, 'conversas: apagar não concluído');
+    }
+  }
+  await deps.db.update(conversationMessages).set({ content: 'revogado' }).where(eq(conversationMessages.id, row.id));
+  return true;
+}
+
+/** Routes one `messages.update` entry to `applyEdit` or `applyRevoke`; anything else is ignored. */
+export async function applyMessageUpdate(deps: RecorderDeps, client: Client, u: MessageUpdate): Promise<boolean> {
+  const waId = u.key.id;
+  if (!waId) return false;
+  if (u.update.messageStubType === REVOKE_STUB_TYPE) return applyRevoke(deps, client, waId);
+  const edited = u.update.message?.editedMessage?.message;
+  return edited ? applyEdit(deps, client, waId, edited) : false;
 }
 
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
