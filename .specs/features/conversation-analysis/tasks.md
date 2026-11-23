@@ -613,13 +613,13 @@ T30
 
 **Done when**:
 
-- [ ] Filtros por período, origem, resultado, situação (sem resposta, resposta acima de 30 min, parada há mais de 24 h, com follow-up) e ficha
-- [ ] Busca por telefone ou nome
-- [ ] `drawConversations` devolve N conversas sem ficha do filtro atual, ao acaso, com o gerador injetado no teste
-- [ ] Ordem da mais recente para a mais antiga
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `LER-01 AC02`, `LER-01 AC03`, `LER-01 AC04`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Filtros por período, origem, resultado, situação (sem resposta, resposta acima de 30 min, parada há mais de 24 h, com follow-up) e ficha
+- [x] Busca por telefone ou nome
+- [x] `drawConversations` devolve N conversas sem ficha do filtro atual, ao acaso, com o gerador injetado no teste
+- [x] Ordem da mais recente para a mais antiga
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `LER-01 AC02`, `LER-01 AC03`, `LER-01 AC04`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
