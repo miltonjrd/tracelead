@@ -273,14 +273,14 @@ T30
 
 **Done when**:
 
-- [ ] Loja em `metrics` ou `content` registra remetente, horário e tipo nos dois lados; loja em `off` não registra nada
-- [ ] Número bloqueado não registra
-- [ ] A mesma `waId` chegando duas vezes, e uma rajada de repetidas, gera uma só linha
-- [ ] `startedBy`, `firstClientAt`, `lastMessageAt` e `lastSender` seguem as mensagens
-- [ ] `recordMessage` não escreve em `contacts`
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `EDGE-01`, `MSG-01 AC01`, `MSG-01 AC02`, `MSG-01 AC08`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Loja em `metrics` ou `content` registra remetente, horário e tipo nos dois lados; loja em `off` não registra nada
+- [x] Número bloqueado não registra
+- [x] A mesma `waId` chegando duas vezes, e uma rajada de repetidas, gera uma só linha
+- [x] `startedBy`, `firstClientAt`, `lastMessageAt` e `lastSender` seguem as mensagens
+- [x] `recordMessage` não escreve em `contacts`
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `EDGE-01`, `MSG-01 AC01`, `MSG-01 AC02`, `MSG-01 AC08`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
