@@ -1,4 +1,11 @@
-import makeWASocket, { Browsers, fetchLatestWaWebVersion, makeCacheableSignalKeyStore, type AuthenticationState } from 'baileys';
+import makeWASocket, {
+  Browsers,
+  downloadMediaMessage,
+  fetchLatestWaWebVersion,
+  makeCacheableSignalKeyStore,
+  type AuthenticationState,
+  type WAMessage,
+} from 'baileys';
 import { drainOfflineBatches } from './offlineDrain.js';
 import type { SessionLog, SocketFactory } from './whatsappSessions.js';
 
@@ -14,6 +21,17 @@ function baileysLogger(log: SessionLog) {
     error: (obj: unknown, msg?: string) => log.error(typeof obj === 'object' && obj ? obj : { obj }, msg ?? 'baileys'),
   };
   return logger;
+}
+
+type Download = (m: WAMessage, type: 'buffer', options: object, ctx: { logger: ReturnType<typeof baileysLogger>; reuploadRequest: (m: WAMessage) => Promise<WAMessage> }) => Promise<Buffer>;
+
+/** Downloads the audio of one message, asking the phone to re-upload it when WhatsApp no longer has the media. */
+export function makeAudioDownloader(
+  sock: { updateMediaMessage: (m: WAMessage) => Promise<WAMessage> },
+  logger: ReturnType<typeof baileysLogger>,
+  download: Download = downloadMediaMessage as unknown as Download,
+) {
+  return (m: WAMessage): Promise<Buffer> => download(m, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage });
 }
 
 /**
@@ -37,5 +55,5 @@ export const createBaileysSocket: SocketFactory = async (auth: AuthenticationSta
     getMessage: async () => undefined,
   });
   drainOfflineBatches(sock, log);
-  return sock;
+  return Object.assign(sock, { downloadAudio: makeAudioDownloader(sock, logger) });
 };

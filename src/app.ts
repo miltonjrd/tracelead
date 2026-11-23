@@ -12,6 +12,7 @@ import { panelRoutes } from './routes/panel.js';
 import { staticRoutes } from './routes/static.js';
 import { trackingRoutes } from './routes/tracking.js';
 import type { SessionUser } from './services/auth.js';
+import type { ContentStore } from './services/conversations/contentStore.js';
 import type { WhatsAppSessions } from './services/whatsappSessions.js';
 import { page } from './views/layout.js';
 
@@ -36,6 +37,8 @@ export interface AppDeps {
   config: Config;
   db: Db;
   sessions: WhatsAppSessions;
+  /** Text and audio of "Conteúdo" stores; null when there is no CONVERSATION_KEY. */
+  contentStore?: ContentStore | null;
   logger?: FastifyServerOptions['logger'];
   fetchImpl?: FetchLike;
 }

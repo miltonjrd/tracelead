@@ -379,12 +379,12 @@ T30
 
 **Done when**:
 
-- [ ] `messages.update` com edição e com apagar chega a `applyEdit` e `applyRevoke` para a loja certa
-- [ ] O download de áudio usa `downloadMediaMessage` com `reuploadRequest` do socket
-- [ ] Sem `CONVERSATION_KEY` o armazém não abre e a loja em `content` registra só horários
-- [ ] `app.ts` e `server.ts` criam o armazém uma vez e o passam às sessões
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] `messages.update` com edição e com apagar chega a `applyEdit` e `applyRevoke` para a loja certa
+- [x] O download de áudio usa `downloadMediaMessage` com `reuploadRequest` do socket
+- [x] Sem `CONVERSATION_KEY` o armazém não abre e a loja em `content` registra só horários
+- [x] `app.ts` e `server.ts` criam o armazém uma vez e o passam às sessões
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full

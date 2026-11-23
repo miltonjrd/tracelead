@@ -3,6 +3,7 @@ import { loadConfig } from './config.js';
 import { openDb } from './db/client.js';
 import { startJobs } from './jobs/scheduler.js';
 import { createBaileysSocket } from './services/baileysSocket.js';
+import { openContentStore } from './services/conversations/contentStore.js';
 import { WhatsAppSessions } from './services/whatsappSessions.js';
 
 const config = loadConfig();
@@ -13,12 +14,17 @@ const sessionLog = {
   warn: (obj: object, msg: string) => app.log.warn(obj, msg),
   error: (obj: object, msg: string) => app.log.error(obj, msg),
 };
+// Text and audio of "Conteúdo" stores live outside the main database; without a key nothing can be kept.
+const contentStore = config.conversation.key
+  ? openContentStore({ dbPath: config.conversation.dbPath, audioDir: config.conversation.audioDir, key: config.conversation.key })
+  : null;
 const sessions = new WhatsAppSessions(db, {
+  contentStore,
   maxSessions: config.whatsapp.maxSessions,
   socketFactory: createBaileysSocket,
   log: sessionLog,
 });
-const app = await buildApp({ config, db, sessions, logger: { level: process.env.LOG_LEVEL ?? 'info' } });
+const app = await buildApp({ config, db, sessions, contentStore, logger: { level: process.env.LOG_LEVEL ?? 'info' } });
 
 const stopJobs = config.enableJobs ? startJobs(db, config, app.log) : () => {};
 
@@ -31,6 +37,7 @@ async function shutdown(signal: string) {
   await sessions.stopAll();
   await app.close();
   db.$client.close();
+  contentStore?.close();
   process.exit(0);
 }
 process.on('SIGTERM', () => void shutdown('SIGTERM'));

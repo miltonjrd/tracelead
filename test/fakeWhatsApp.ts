@@ -9,6 +9,15 @@ export class FakeSock implements WaSocket {
   loggedOut = false;
   user: { id: string } | undefined;
   lid = new Map<string, string>();
+  /** What the fake returns for an audio download; set `audioFails` to simulate an expired media. */
+  audio = Buffer.from('audio-falso');
+  audioFails = false;
+  downloads: unknown[] = [];
+  downloadAudio = async (m: unknown) => {
+    this.downloads.push(m);
+    if (this.audioFails) throw new Error('mídia expirou');
+    return this.audio;
+  };
   ev = {
     on: (event: string, fn: Handler) => {
       this.handlers.set(event, [...(this.handlers.get(event) ?? []), fn]);

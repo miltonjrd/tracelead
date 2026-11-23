@@ -1,8 +1,10 @@
-import { jidDecode, proto, type AuthenticationState, type BaileysEventEmitter } from 'baileys';
+import { jidDecode, proto, type AuthenticationState, type BaileysEventEmitter, type WAMessage } from 'baileys';
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { clients } from '../db/schema.js';
 import { processUpsert, recordHistoryChats } from './baileysInbound.js';
+import type { ContentStore } from './conversations/contentStore.js';
+import { applyMessageUpdate, type ContentDeps, type MessageUpdate } from './conversations/recorder.js';
 import { createHistoryProbe, type HistoryProbe, type ProbeSocket } from './historyProbe.js';
 import { clearAuthState, loadAuthState } from './whatsappAuthState.js';
 
@@ -23,6 +25,8 @@ export interface WaSocket {
   signalRepository: { lidMapping: { getPNForLID(lid: string): Promise<string | null> } };
   /** Asks the store's phone for a chat's earlier messages; absent in fakes that don't test it. */
   fetchMessageHistory?: ProbeSocket['fetchMessageHistory'];
+  /** Downloads and decrypts the audio of a message; absent in fakes that don't test it. */
+  downloadAudio?: (m: WAMessage) => Promise<Buffer>;
   end(error?: Error): void;
   logout(): Promise<void>;
 }
@@ -85,6 +89,11 @@ export interface SessionsOptions {
   socketFactory: SocketFactory;
   log: SessionLog;
   schedule?: Schedule;
+  /**
+   * Where "Conteúdo" stores keep text and audio. Left out, only who spoke and when is recorded;
+   * `null` means there is no usable CONVERSATION_KEY, so those stores keep nothing and say so.
+   */
+  contentStore?: ContentStore | null;
 }
 
 export class WhatsAppSessions {
@@ -310,6 +319,11 @@ export class WhatsAppSessions {
       s.lastEventAt = Date.now();
       void this.onUpsert(clientId, sock, upsert, probe);
     });
+    sock.ev.on('messages.update', (updates) => {
+      if (!live()) return;
+      s.lastEventAt = Date.now();
+      void this.onUpdates(clientId, sock, updates as unknown as MessageUpdate[]);
+    });
     sock.ev.on('messaging-history.set', (set) => {
       if (!live()) return;
       s.lastEventAt = Date.now();
@@ -379,9 +393,41 @@ export class WhatsAppSessions {
     try {
       const client = await this.db.query.clients.findFirst({ where: eq(clients.id, clientId) });
       if (!client || client.whatsappMode !== 'baileys' || !client.active) return;
-      await processUpsert(this.db, client, upsert, (lid) => sock.signalRepository.lidMapping.getPNForLID(lid), this.opts.log, Date.now(), probe);
+      await processUpsert(
+        this.db,
+        client,
+        upsert,
+        (lid) => sock.signalRepository.lidMapping.getPNForLID(lid),
+        this.opts.log,
+        Date.now(),
+        probe,
+        this.contentDeps(sock),
+      );
     } catch (err) {
       this.opts.log.error({ err, clientId }, 'falha ao processar mensagens do WhatsApp');
     }
+  }
+
+  /** Edits and "delete for everyone" arrive as updates of an earlier message, not as new ones. */
+  private async onUpdates(clientId: number, sock: WaSocket, updates: MessageUpdate[]) {
+    try {
+      const client = await this.db.query.clients.findFirst({ where: eq(clients.id, clientId) });
+      if (!client || client.whatsappMode !== 'baileys' || !client.active || client.conversationMode === 'off') return;
+      const deps = { db: this.db, log: this.opts.log, content: this.contentDeps(sock) };
+      for (const u of updates) {
+        try {
+          await applyMessageUpdate(deps, client, u);
+        } catch (err) {
+          this.opts.log.error({ err, clientId }, 'falha ao aplicar edição ou exclusão do WhatsApp');
+        }
+      }
+    } catch (err) {
+      this.opts.log.error({ err, clientId }, 'falha ao processar atualizações do WhatsApp');
+    }
+  }
+
+  private contentDeps(sock: WaSocket): ContentDeps | undefined {
+    if (this.opts.contentStore === undefined) return undefined;
+    return { store: this.opts.contentStore, downloadAudio: sock.downloadAudio?.bind(sock) };
   }
 }
