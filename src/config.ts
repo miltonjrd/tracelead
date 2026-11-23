@@ -1,3 +1,5 @@
+import { isAbsolute, relative, resolve } from 'node:path';
+
 export interface Config {
   production: boolean;
   port: number;
@@ -14,6 +16,8 @@ export interface Config {
   conversionNames: { lead: string; venda: string };
   meta: { appSecret: string; verifyToken: string };
   whatsapp: { maxSessions: number };
+  /** Where chat text and audio are kept; `key` is null when CONVERSATION_KEY is missing or not 64 hex characters. */
+  conversation: { key: Buffer | null; dbPath: string; audioDir: string };
   googleAds: {
     developerToken: string;
     clientId: string;
@@ -31,12 +35,32 @@ function positiveInt(value: string, fallback: number): number {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
+function parseConversationKey(value: string): Buffer | null {
+  return /^[0-9a-f]{64}$/i.test(value) ? Buffer.from(value, 'hex') : null;
+}
+
+function isInside(dir: string, path: string): boolean {
+  const rel = relative(resolve(dir), resolve(path));
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
 export function loadConfig(env: Env = process.env): Config {
   const production = env.NODE_ENV === 'production';
   const get = (name: string, fallback = '') => env[name]?.trim() || fallback;
 
   const ipHashSecret = get('IP_HASH_SECRET', production ? '' : 'dev-only-secret');
   if (production && !ipHashSecret) throw new Error('IP_HASH_SECRET é obrigatório em produção');
+
+  const backupDir = get('BACKUP_DIR', './data/backups');
+  const conversation = {
+    key: parseConversationKey(get('CONVERSATION_KEY')),
+    dbPath: get('CONVERSATIONS_DB_PATH', './data/conversations.db'),
+    audioDir: get('AUDIO_DIR', './data/audio'),
+  };
+  // The daily backup copies BACKUP_DIR (and rclone sends it away): chat content must never live there.
+  for (const [name, path] of [['CONVERSATIONS_DB_PATH', conversation.dbPath], ['AUDIO_DIR', conversation.audioDir]] as const) {
+    if (isInside(backupDir, path)) throw new Error(`${name} não pode ficar dentro de BACKUP_DIR: o backup levaria as conversas`);
+  }
 
   const baseUrl = get('BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
 
@@ -47,7 +71,7 @@ export function loadConfig(env: Env = process.env): Config {
     baseUrl,
     trustProxy: get('TRUST_PROXY', 'false') === 'true',
     databasePath: get('DATABASE_PATH', './data/tracker.db'),
-    backupDir: get('BACKUP_DIR', './data/backups'),
+    backupDir,
     backupKeep: Number(get('BACKUP_KEEP', '14')),
     rcloneRemote: get('RCLONE_REMOTE'),
     ipHashSecret,
@@ -58,6 +82,7 @@ export function loadConfig(env: Env = process.env): Config {
       venda: get('CONVERSION_NAME_VENDA', 'Venda WhatsApp'),
     },
     whatsapp: { maxSessions: positiveInt(get('BAILEYS_MAX_SESSIONS'), 5) },
+    conversation,
     meta: {
       appSecret: get('META_APP_SECRET'),
       verifyToken: get('META_VERIFY_TOKEN'),
