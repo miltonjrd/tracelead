@@ -121,6 +121,8 @@ No modo Conteúdo o gestor lê as conversas em **Conversas**, preenche a **ficha
 
 **Onde fica.** O texto vai para `data/conversations.db` e os áudios para `data/audio/<loja>/`, nunca para o `tracker.db`. Os dois ficam **fora do backup**, e o app recusa subir se `CONVERSATIONS_DB_PATH` ou `AUDIO_DIR` apontarem para dentro de `BACKUP_DIR`. Os horários e as fichas ficam no `tracker.db` e vão no backup.
 
+**Conversas de antes de ligar o modo.** Em loja de Conteúdo, na primeira mensagem nova de um contato que ainda não tem conversa registrada, o app pede ao celular da loja as mensagens anteriores e grava as dos últimos 3 dias. Só vale para quem já é contato, e exige o celular online. Chat parado não vem, e áudio antigo costuma falhar porque o WhatsApp já descartou a mídia. Sem resposta do celular, só a mensagem nova é gravada e o log registra `passado-sem-resposta`.
+
 **Retenção.** Todo dia às 4h o job `retention` apaga o texto e os áudios das conversas sem mensagem há 60 dias. Horários, remetentes, tipos e fichas continuam. O resultado aparece em Sistema. Baixar uma loja de Conteúdo para outro modo, com confirmação, apaga na hora todo o texto e áudio dela.
 
 **Limpar e ignorar.** Na tela da conversa, **Limpar conversa** apaga texto e áudio e mantém horários e ficha; **Ignorar contato** (também na lista de contatos) apaga tudo da conversa. Nos dois casos o número deixa de ser registrado para sempre e nada muda em contatos, funil, vendas e exportações. Não há como desfazer.

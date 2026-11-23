@@ -133,6 +133,59 @@ async function isOldChat(
   return true;
 }
 
+/** How far back the past of a chat is brought into the conversation record. */
+export const BACKFILL_WINDOW_MS = 3 * DAY_MS;
+
+/**
+ * The first time TraceLead sees a message of a known contact's chat in a "Conteúdo" store, asks the phone for the
+ * messages before it and records those of the last 3 days, oldest first, so the conversation starts where it did.
+ * Chats that are not contacts are left out: an old customer without contact stays ignored.
+ */
+async function backfillPast(
+  db: Db,
+  client: Client,
+  phone: string,
+  m: WAMessage,
+  probe: HistoryProbe | undefined,
+  content: ContentDeps | undefined,
+  log: UpsertLog,
+  now: number,
+) {
+  if (client.conversationMode !== 'content' || !probe?.earlier) return;
+  const plus = `+${phone.replace(/\D/g, '')}`;
+  const seen = await db.query.conversations.findFirst({
+    columns: { id: true },
+    where: and(eq(conversations.clientId, client.id), eq(conversations.phone, plus)),
+  });
+  if (seen) return;
+  const isContact = await db.query.contacts.findFirst({
+    columns: { id: true },
+    where: and(eq(contacts.clientId, client.id), eq(contacts.phone, plus)),
+  });
+  if (!isContact) return;
+  const earlier = await probe.earlier(m);
+  if (!earlier) {
+    log.warn({ clientId: client.id, reason: 'passado-sem-resposta' }, 'celular não respondeu o pedido das mensagens anteriores');
+    return;
+  }
+  const mTs = Number(m.messageTimestamp) * 1000;
+  const past = earlier
+    .filter((x) => x.key.id !== m.key.id && isRealMessage(x))
+    .filter((x) => {
+      const t = Number(x.messageTimestamp) * 1000;
+      return Number.isFinite(t) && t > 0 && t <= mTs && now - t <= BACKFILL_WINDOW_MS;
+    })
+    .sort((a, b) => Number(a.messageTimestamp) - Number(b.messageTimestamp));
+  for (const x of past) {
+    await recordMessage({ db, log, now, content }, client, x, phone, {
+      fromMe: Boolean(x.key.fromMe),
+      hasRef: false,
+      oldChat: async () => false,
+    }).catch((err) => log.error({ err, clientId: client.id }, 'falha ao registrar mensagem anterior'));
+  }
+  if (past.length) log.info({ clientId: client.id, recovered: past.length }, 'mensagens anteriores da conversa recuperadas');
+}
+
 export async function processUpsert(
   db: Db,
   client: Client,
@@ -183,10 +236,16 @@ export async function processUpsert(
               oldChat: isOld,
             });
           const ref = fromMe ? null : extractRef(messageText(m));
+          const withPast = async () => {
+            await backfillPast(db, client, phone, m, probe, conversationContent, log, now).catch((err) =>
+              log.error({ err, clientId: client.id }, 'falha ao trazer as mensagens anteriores do WhatsApp'),
+            );
+          };
           // The conversation record must never cost a lead: its failures are logged and the contact flow goes on.
           const safeRecord = () =>
             record().catch((err) => log.error({ err, clientId: client.id }, 'falha ao registrar a conversa do WhatsApp'));
           if (fromMe) {
+            await withPast();
             await safeRecord();
             continue;
           }
@@ -202,6 +261,7 @@ export async function processUpsert(
             timestamp: Number.isFinite(ts) && ts > 0 ? ts : now,
             ref,
           });
+          await withPast();
           await safeRecord();
           n++;
         } catch (err) {

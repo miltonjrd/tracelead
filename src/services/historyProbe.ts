@@ -2,7 +2,10 @@ import { normalizeMessageContent, proto, type BaileysEventEmitter, type WAMessag
 
 /** Answer to "did this chat have messages before this one?": `sem_resposta` when the phone didn't reply in time. */
 export type ProbeVerdict = 'antiga' | 'nova' | 'sem_resposta';
-export type HistoryProbe = (m: WAMessage) => Promise<ProbeVerdict>;
+export type HistoryProbe = ((m: WAMessage) => Promise<ProbeVerdict>) & {
+  /** The messages the phone returns from before `m` (newest first, as the phone sends them); null when it did not answer. */
+  earlier?: (m: WAMessage) => Promise<WAMessage[] | null>;
+};
 
 /** The slice of a Baileys socket the probe needs; tests pass a fake. */
 export interface ProbeSocket {
@@ -13,6 +16,8 @@ export interface ProbeSocket {
 export const PROBE_TIMEOUT_MS = 15_000;
 // One earlier message is enough to call the chat old; a few more cover stubs and protocol messages.
 const PROBE_COUNT = 10;
+// How many earlier messages are asked for when a chat's past is brought into the conversation record.
+const EARLIER_COUNT = 50;
 
 const NOT_CONTENT = new Set(['protocolMessage', 'senderKeyDistributionMessage', 'messageContextInfo']);
 
@@ -50,12 +55,13 @@ export function createHistoryProbe(
     for (const [jid, msgs] of byJid) for (const fn of [...(waiting.get(jid) ?? [])]) fn(msgs);
   });
 
-  return (m) =>
-    new Promise<ProbeVerdict>((resolve) => {
+  /** Asks for up to `count` messages before `m`; null when the phone does not answer in time. */
+  const ask = (m: WAMessage, count: number) =>
+    new Promise<WAMessage[] | null>((resolve) => {
       const jids = [m.key.remoteJid, m.key.remoteJidAlt].filter((j): j is string => !!j);
       const tsMs = Number(m.messageTimestamp) * 1000;
       let cancel = () => {};
-      const finish = (v: ProbeVerdict) => {
+      const finish = (v: WAMessage[] | null) => {
         cancel();
         for (const j of jids) {
           waiting.get(j)?.delete(onReply);
@@ -63,10 +69,18 @@ export function createHistoryProbe(
         }
         resolve(v);
       };
-      const onReply = (msgs: WAMessage[]) =>
-        finish(msgs.some((x) => x.key.id !== m.key.id && isRealMessage(x) && Number(x.messageTimestamp) * 1000 <= tsMs) ? 'antiga' : 'nova');
+      const onReply = (msgs: WAMessage[]) => finish(msgs);
       for (const j of jids) waiting.set(j, (waiting.get(j) ?? new Set()).add(onReply));
-      cancel = schedule(() => finish('sem_resposta'), PROBE_TIMEOUT_MS);
-      sock.fetchMessageHistory(PROBE_COUNT, m.key, tsMs).catch(() => finish('sem_resposta'));
+      cancel = schedule(() => finish(null), PROBE_TIMEOUT_MS);
+      sock.fetchMessageHistory(count, m.key, tsMs).catch(() => finish(null));
     });
+
+  const probe: HistoryProbe = async (m) => {
+    const msgs = await ask(m, PROBE_COUNT);
+    if (msgs === null) return 'sem_resposta';
+    const tsMs = Number(m.messageTimestamp) * 1000;
+    return msgs.some((x) => x.key.id !== m.key.id && isRealMessage(x) && Number(x.messageTimestamp) * 1000 <= tsMs) ? 'antiga' : 'nova';
+  };
+  probe.earlier = (m) => ask(m, EARLIER_COUNT);
+  return probe;
 }
