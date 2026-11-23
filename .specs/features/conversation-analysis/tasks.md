@@ -664,14 +664,14 @@ T30
 
 **Done when**:
 
-- [ ] Mensagens em ordem de horário com remetente, horário e texto, áudio ou marcador
-- [ ] Com contato, devolve origem, campanha, etapa, status e valor da venda
-- [ ] Conteúdo apagado devolve horários e remetentes com o aviso "Conteúdo apagado"
-- [ ] Páginas de 200 mensagens, das mais recentes
-- [ ] Texto ou áudio que não decifra volta como "Conteúdo ilegível" e as demais mensagens seguem
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `EDGE-05`, `LER-01 AC06`, `LER-01 AC07`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Mensagens em ordem de horário com remetente, horário e texto, áudio ou marcador
+- [x] Com contato, devolve origem, campanha, etapa, status e valor da venda
+- [x] Conteúdo apagado devolve horários e remetentes com o aviso "Conteúdo apagado"
+- [x] Páginas de 200 mensagens, das mais recentes
+- [x] Texto ou áudio que não decifra volta como "Conteúdo ilegível" e as demais mensagens seguem
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `EDGE-05`, `LER-01 AC06`, `LER-01 AC07`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
