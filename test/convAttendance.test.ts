@@ -131,10 +131,14 @@ test('MET-01 AC07: conversas paradas há mais de 24 h saem por quem falou por ú
   assert.deepEqual(live.stalled, { loja: 0, cliente: 0 });
 });
 
-test('MET-01 AC08: follow-up é mensagem da loja 24 h ou mais depois da anterior, só depois de o cliente falar', async () => {
+test('MET-01 AC08: follow-up é mensagem da loja 24 h ou mais depois da última do cliente, sem resposta dele no intervalo', async () => {
   const s = await setup();
-  // dois follow-ups na mesma conversa, e mensagens coladas contam uma vez
+  // três mensagens da loja passaram de 24 h desde a última do cliente: cada uma é um follow-up
   await s.conv([['c', T0], ['l', T0 + MIN], ['l', T0 + 25 * H], ['l', T0 + 25 * H + MIN], ['l', T0 + 60 * H]]);
+  // a loja respondeu tarde (20 h) e voltou 25 h depois do cliente: só a segunda conta
+  await s.conv([['c', T0], ['l', T0 + 20 * H], ['l', T0 + 25 * H]]);
+  // exatamente 24 h depois conta
+  await s.conv([['c', T0], ['l', T0 + 24 * H]]);
   // um follow-up
   await s.conv([['c', T0], ['l', T0 + 5 * MIN], ['l', T0 + 30 * H]]);
   // o cliente respondeu no intervalo: não é follow-up
@@ -144,7 +148,7 @@ test('MET-01 AC08: follow-up é mensagem da loja 24 h ou mais depois da anterior
   // a loja chamou e ninguém respondeu: sem mensagem do cliente não há o que acompanhar
   await s.conv([['l', T0 - 2 * H], ['c', T0], ['l', T0 + 10 * MIN]]);
   const r = await s.report();
-  assert.deepEqual(r.followUp, { messages: 3, conversations: 2 });
+  assert.deepEqual(r.followUp, { messages: 6, conversations: 4 });
   const lojaSozinha = await setup();
   await lojaSozinha.conv([['l', T0], ['l', T0 + 2 * DAY]]);
   assert.deepEqual((await lojaSozinha.report()).followUp, { messages: 0, conversations: 0 });

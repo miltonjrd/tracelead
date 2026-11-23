@@ -67,16 +67,15 @@ export function firstResponseMs(msgs: Msg[], firstClientAt: number): number | nu
 }
 
 /**
- * A follow-up is a store message sent 24 h or more after the message before it, once the client has spoken:
- * the store reaching out again after a silence. Several messages sent together count once.
+ * A follow-up is a store message sent 24 h or more after the last message of the client, with no message
+ * of the client in between (MET-01 AC08). Every such message counts, so two messages sent together count twice.
  */
 export function followUps(msgs: Msg[]): number {
   let n = 0;
-  let clientSpoke = false;
-  for (let i = 0; i < msgs.length; i++) {
-    const m = msgs[i]!;
-    if (m.sender === 'cliente') clientSpoke = true;
-    else if (clientSpoke && i > 0 && m.sentAt - msgs[i - 1]!.sentAt >= DAY_MS) n++;
+  let lastClientAt: number | null = null;
+  for (const m of msgs) {
+    if (m.sender === 'cliente') lastClientAt = m.sentAt;
+    else if (lastClientAt !== null && m.sentAt - lastClientAt >= DAY_MS) n++;
   }
   return n;
 }
