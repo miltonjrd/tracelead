@@ -432,13 +432,13 @@ T30
 
 **Done when**:
 
-- [ ] Conversa com última mensagem há 60 dias ou mais perde texto e áudio, e continua com horários, tipos e ficha
-- [ ] Conversa com mensagem nova dentro de 60 dias mantém todo o conteúdo, inclusive o das mensagens antigas
-- [ ] Linhas `pendente` e conteúdo sem mensagem são limpos
-- [ ] O resumo traz o número de conversas e de áudios apagados
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC08`, `ARQ-01 AC09`
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Conversa com última mensagem há 60 dias ou mais perde texto e áudio, e continua com horários, tipos e ficha
+- [x] Conversa com mensagem nova dentro de 60 dias mantém todo o conteúdo, inclusive o das mensagens antigas
+- [x] Linhas `pendente` e conteúdo sem mensagem são limpos
+- [x] O resumo traz o número de conversas e de áudios apagados
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `ARQ-01 AC08`, `ARQ-01 AC09`
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
