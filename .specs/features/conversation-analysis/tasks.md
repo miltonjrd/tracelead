@@ -148,12 +148,12 @@ T30
 
 **Done when**:
 
-- [ ] Cifrar e decifrar devolve o original, texto e bytes
-- [ ] Dois cifrados do mesmo texto são diferentes (IV aleatório)
-- [ ] Chave errada ou blob adulterado devolve `null`, sem lançar
-- [ ] O blob cifrado não contém o texto em claro
-- [ ] Gate check passes: `npx tsx --test test/conv*.test.ts`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] Cifrar e decifrar devolve o original, texto e bytes
+- [x] Dois cifrados do mesmo texto são diferentes (IV aleatório)
+- [x] Chave errada ou blob adulterado devolve `null`, sem lançar
+- [x] O blob cifrado não contém o texto em claro
+- [x] Gate check passes: `npx tsx --test test/conv*.test.ts`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: unit
 **Gate**: quick
