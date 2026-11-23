@@ -1,7 +1,8 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
+import type { Client } from '../db/schema.js';
 import { addDays, fromLocal, isIsoDate, localDate } from '../lib/time.js';
-import { ORIGENS } from '../db/schema.js';
+import { OPTION_KINDS, ORIGENS, type OptionKind } from '../db/schema.js';
 import { conversations as conversationsTable } from '../db/schema.js';
 import { and, eq } from 'drizzle-orm';
 import { attendanceReport } from '../services/attendance.js';
@@ -11,7 +12,8 @@ import { clearConversation, ignoreContact } from '../services/conversations/life
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { html } from '../lib/html.js';
 import { flash, page } from '../views/layout.js';
-import { attendancePage, conversationPage, conversationsPage, type ListForm, type Period } from '../views/conversations.js';
+import { addOption, hideOption, listOptions, renameOption, usageByOption } from '../services/readingNotes.js';
+import { attendancePage, conversationPage, conversationsPage, readingOptionsPage, type ListForm, type Period } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
@@ -19,6 +21,10 @@ type Req = FastifyRequest<{ Params: { cid: string; id?: string }; Querystring: R
 
 // Fixed texts for ?ok=, so the query string can't inject arbitrary messages.
 const CONVERSATION_MESSAGES: Record<string, string> = {
+  opcaoAdicionada: 'Item adicionado.',
+  opcaoRenomeada: 'Item renomeado.',
+  opcaoOculta: 'Item oculto. As fichas já feitas continuam com ele.',
+  opcaoMostrada: 'Item de volta nas novas fichas.',
   limpa: 'Conversa limpa: o texto e os áudios foram apagados e o número não será mais registrado.',
   ignorada: 'Contato ignorado: a conversa foi apagada e o número não será mais registrado.',
 };
@@ -124,6 +130,47 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     }
     return reply.send(bytes);
   });
+
+  async function optionsScreen(req: Req, reply: FastifyReply, client: Client, error?: string) {
+    const options = Object.fromEntries(await Promise.all(OPTION_KINDS.map(async (k) => [k, await listOptions(db, k, { includeHidden: true })]))) as Record<OptionKind, Awaited<ReturnType<typeof listOptions>>>;
+    const ok = req.query.ok && CONVERSATION_MESSAGES[req.query.ok];
+    const msg = error ? flash('erro', error) : flash('ok', ok);
+    if (error) reply.code(400);
+    return render(req, reply, client, 'conversas', 'Opções da ficha', readingOptionsPage({ client, options, usage: await usageByOption(db), msg }));
+  }
+
+  app.get('/admin/c/:cid/leituras/opcoes', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    return optionsScreen(req, reply, client);
+  });
+
+  app.post('/admin/c/:cid/leituras/opcoes/novo', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    const kind = OPTION_KINDS.find((k) => k === req.body?.kind);
+    const r = kind ? await addOption(db, kind, req.body?.name ?? '') : ({ ok: false, error: 'Lista inválida.' } as const);
+    if (!r.ok) return optionsScreen(req, reply, client, r.error);
+    return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=opcaoAdicionada`, 303);
+  });
+
+  app.post('/admin/c/:cid/leituras/opcoes/:id/renomear', async (req: Req, reply) => {
+    const client = await loadClient(req, reply);
+    if (!client) return;
+    const r = await renameOption(db, Number(req.params.id), req.body?.name ?? '');
+    if (!r.ok) return optionsScreen(req, reply, client, r.error);
+    return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=opcaoRenomeada`, 303);
+  });
+
+  for (const hide of [true, false]) {
+    app.post(`/admin/c/:cid/leituras/opcoes/:id/${hide ? 'ocultar' : 'mostrar'}`, async (req: Req, reply) => {
+      const client = await loadClient(req, reply);
+      if (!client) return;
+      const r = await hideOption(db, Number(req.params.id), hide);
+      if (!r.ok) return optionsScreen(req, reply, client, r.error);
+      return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=${hide ? 'opcaoOculta' : 'opcaoMostrada'}`, 303);
+    });
+  }
 }
 
 function notFoundPage(req: Req): string {

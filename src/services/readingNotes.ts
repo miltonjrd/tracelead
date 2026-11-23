@@ -78,6 +78,16 @@ export async function optionUsage(db: Db, option: ReadingOption): Promise<number
   return Number(r?.n ?? 0);
 }
 
+/** Notes that use each option, by option id, for the options screen. */
+export async function usageByOption(db: Db): Promise<Map<number, number>> {
+  const out = new Map<number, number>();
+  const add = (rows: { id: number | null; n: number }[]) => rows.forEach((r) => r.id !== null && out.set(r.id, (out.get(r.id) ?? 0) + Number(r.n)));
+  add(await db.select({ id: readingNotes.lossReasonId, n: sql<number>`count(*)` }).from(readingNotes).groupBy(readingNotes.lossReasonId));
+  add(await db.select({ id: readingNoteObjections.optionId, n: sql<number>`count(*)` }).from(readingNoteObjections).groupBy(readingNoteObjections.optionId));
+  add(await db.select({ id: readingNoteCriteria.optionId, n: sql<number>`count(*)` }).from(readingNoteCriteria).groupBy(readingNoteCriteria.optionId));
+  return out;
+}
+
 /** Hides (or shows again) a loss reason or objection. Notes already made keep it; new notes stop offering it. */
 export async function hideOption(db: Db, id: number, hidden = true): Promise<Result<{ inUse: number }>> {
   const opt = await db.query.readingOptions.findFirst({ where: eq(readingOptions.id, id) });

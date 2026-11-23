@@ -769,12 +769,12 @@ T30
 
 **Done when**:
 
-- [ ] A tela lista as três listas com adicionar, renomear e ocultar
-- [ ] Ocultar um item em uso mostra o aviso de que as fichas antigas o mantêm
-- [ ] Usuário de loja recebe acesso negado
-- [ ] Os testes dos critérios levam estes nomes, um teste por nome: `FIC-01 AC07`
-- [ ] Gate check passes: `npm test`
-- [ ] Nenhum teste existente foi apagado, pulado ou enfraquecido
+- [x] A tela lista as três listas com adicionar, renomear e ocultar
+- [x] Ocultar um item em uso mostra o aviso de que as fichas antigas o mantêm
+- [x] Usuário de loja recebe acesso negado
+- [x] Os testes dos critérios levam estes nomes, um teste por nome: `FIC-01 AC07`
+- [x] Gate check passes: `npm test`
+- [x] Nenhum teste existente foi apagado, pulado ou enfraquecido
 
 **Tests**: integration
 **Gate**: full
