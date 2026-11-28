@@ -11,6 +11,7 @@ import type { SessionStatus } from '../services/whatsappSessions.js';
 import { healthNote } from './whatsapp.js';
 import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
 import { ORIGENS } from '../db/schema.js';
+import { ADMIN_FEED_URL, ADMIN_URL, alertBadge } from './alerts.js';
 
 type Section = 'relatorio' | 'atendimento' | 'conversas' | 'leituras' | 'contatos' | 'vendas' | 'exportacoes' | 'sistema';
 
@@ -25,9 +26,24 @@ const SECTIONS: [Section, string, string][] = [
   ['sistema', 'Sistema', '/sistema'],
 ];
 
-export function adminNav(client: Client, active: Section, clientCount: number): SafeHtml {
-  return html`<nav class="side-nav" aria-label="Admin">
-      <a class="side-link" href="/admin?todos=1">Clientes</a>
+/** "Sem resposta" in every admin menu, counted by the same poll as the panel but silent. */
+function waitingLink(waiting: number, active: boolean): SafeHtml {
+  return html`<a class="side-link${active ? ' active' : ''}" href="${ADMIN_URL}"${active ? html` aria-current="page"` : ''}>Sem resposta${alertBadge(waiting)}</a>`;
+}
+
+const adminNavOpen = html`<nav class="side-nav" aria-label="Admin" data-alert-feed="${ADMIN_FEED_URL}" data-alert-silent>
+      <a class="side-link" href="/admin?todos=1">Clientes</a>`;
+
+/** The menu of the "Sem resposta" page, which belongs to no single client. */
+export function adminWaitingNav(waiting: number): SafeHtml {
+  return html`${adminNavOpen}
+      ${waitingLink(waiting, true)}
+  </nav>`;
+}
+
+export function adminNav(client: Client, active: Section, clientCount: number, waiting: number): SafeHtml {
+  return html`${adminNavOpen}
+      ${waitingLink(waiting, false)}
       ${SECTIONS.map(
         ([key, label, path]) =>
           html`<a class="side-link${key === active ? ' active' : ''}" href="/admin/c/${client.id}${path}"${key === active ? html` aria-current="page"` : ''}>${label}</a>`,

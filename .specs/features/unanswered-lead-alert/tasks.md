@@ -253,8 +253,8 @@ T12 → T13
 
 **Done when**:
 
-- [ ] Testes de C43, C44, C45, C46, C47, C48, C49 escritos com o nome da linha do check e passando
-- [ ] Gate full passa
+- [x] Testes de C43, C44, C45, C46, C47, C48, C49 escritos com o nome da linha do check e passando
+- [x] Gate full passa
 
 **Tests**: integration
 **Gate**: full

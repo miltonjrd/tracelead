@@ -1,9 +1,12 @@
 import { formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
-import type { OverdueLead } from '../services/waits.js';
+import type { Client } from '../db/schema.js';
+import type { OverdueLead, StoreWaits } from '../services/waits.js';
 import { formatSpan } from './conversations.js';
 
 export const FEED_URL = '/painel/sem-resposta';
+export const ADMIN_URL = '/admin/sem-resposta';
+export const ADMIN_FEED_URL = `${ADMIN_URL}/estado`;
 const STALE_WARNING = 'WhatsApp desconectado: a lista de leads sem resposta pode estar desatualizada.';
 
 /** The number beside a menu item; it keeps its place, hidden, while nothing waits. */
@@ -57,4 +60,30 @@ export function alertControls(): SafeHtml {
     <label class="check" data-alert-pref hidden><input type="checkbox" data-alert-notify> Notificação no Windows</label>
     <p class="small" data-alert-blocked role="status" hidden>Notificações bloqueadas neste navegador. Libere nas permissões do site para receber no Windows.</p>
   </div>`;
+}
+
+/** The admin's list: counts and names only, one block per store, with nothing to act on. */
+export function adminWaitingBlock(groups: StoreWaits[], connected: (client: Client) => boolean, now: number): SafeHtml {
+  if (!groups.length) return html`<p class="empty">Nenhum lead sem resposta acima do prazo.</p>`;
+  return html`${groups.map(
+    ({ client, leads }) => html`<section class="card waiting">
+      <h2 class="section-title">${client.name} <span class="count">${leads.length}</span></h2>
+      ${connected(client) ? '' : html`<p class="flash flash-erro">WhatsApp desconectado: a lista pode estar desatualizada.</p>`}
+      <ul class="waiting-list">${leads.map((l) => html`<li><span><strong>${who(l)}</strong> <span class="muted">espera há ${formatSpan(now - l.startAt)}</span></span></li>`)}</ul>
+    </section>`,
+  )}`;
+}
+
+function noAlertReason(client: Client): string {
+  const reasons = [client.whatsappMode === 'cloud' ? 'modo Cloud API' : '', client.conversationMode === 'off' ? 'análise de conversas em “Desligado”' : ''];
+  return reasons.filter(Boolean).join(' e ');
+}
+
+export function adminWaitingPage(block: SafeHtml, withoutAlert: Client[]): SafeHtml {
+  return html`<div class="page-head"><h1>Sem resposta</h1></div>
+    <div id="sem-resposta">${block}</div>
+    ${withoutAlert.length
+      ? html`<h2 class="section-title">Lojas sem alerta</h2>
+        <ul class="list">${withoutAlert.map((c) => html`<li><a href="/admin/c/${c.id}/sistema">${c.name}</a> <span class="muted">${noAlertReason(c)}</span></li>`)}</ul>`
+      : ''}`;
 }

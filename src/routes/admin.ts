@@ -16,6 +16,7 @@ import { lastSpendDate, weeklyReport } from '../services/report.js';
 import { deleteSale, listSales, updateSale } from '../services/sales.js';
 import {
   adminNav,
+  adminWaitingNav,
   clientCreatedPage,
   clientListPage,
   newClientPage,
@@ -32,6 +33,8 @@ import type { ContentStore } from '../services/conversations/contentStore.js';
 import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
+import { countLeads, hasAlert, overdueByStore } from '../services/waits.js';
+import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
 import { createClient, createUser, generatePassword, setClientActive, updateClient } from '../services/accounts.js';
@@ -83,6 +86,26 @@ export async function adminRoutes(
     const list = await db.select().from(clients).orderBy(clients.name);
     if (list.length === 1 && !req.query.todos) return reply.redirect(`/admin/c/${list[0]!.id}`, 303);
     return reply.type('text/html').send(page({ title: 'Clientes', user: req.user, body: clientListPage(list) }));
+  });
+
+  const connected = (client: Client) => sessions.status(client.id).state === 'conectado';
+
+  async function waitingNow(now: number) {
+    const stores = await db.select().from(clients).orderBy(clients.name);
+    return { stores, groups: await overdueByStore(db, stores, now) };
+  }
+
+  app.get('/admin/sem-resposta', async (req: Req, reply) => {
+    const now = Date.now();
+    const { stores, groups } = await waitingNow(now);
+    const body = adminWaitingPage(adminWaitingBlock(groups, connected, now), stores.filter((c) => c.active && !hasAlert(c)));
+    return reply.type('text/html').send(page({ title: 'Sem resposta', user: req.user, nav: adminWaitingNav(countLeads(groups)), body }));
+  });
+
+  app.get('/admin/sem-resposta/estado', async () => {
+    const now = Date.now();
+    const { groups } = await waitingNow(now);
+    return { count: countLeads(groups), blockHtml: adminWaitingBlock(groups, connected, now).value };
   });
 
   for (const active of [false, true]) {

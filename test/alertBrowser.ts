@@ -128,9 +128,10 @@ export function browser(opts: { permission?: 'default' | 'granted' | 'denied'; a
 
 const CONTROLS = ['[data-alert-enable]', '[data-alert-sound]', '[data-alert-notify]', '[data-alert-blocked]', '[data-alert-gesture]'];
 
-export function openPage(extra: Record<string, unknown> = {}) {
+/** `attrs` are what the server wrote on the menu: they are there before the script runs. */
+export function openPage(extra: Record<string, unknown> = {}, attrs: Record<string, string> = {}) {
   const feed = new El();
-  feed.attrs['data-alert-feed'] = '/painel/sem-resposta';
+  feed.attrs = { 'data-alert-feed': '/painel/sem-resposta', ...attrs };
   const els: Record<string, El> = {
     '[data-alert-feed]': feed,
     '#alert-count': new El(),

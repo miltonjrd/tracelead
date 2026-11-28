@@ -136,3 +136,20 @@ export async function dismissWait(db: Db, clientId: number, contactId: number, u
     .onConflictDoNothing();
   return true;
 }
+
+export interface StoreWaits {
+  client: Client;
+  leads: OverdueLead[];
+}
+
+/** The overdue leads of every store that has any, in the order of `stores`. */
+export async function overdueByStore(db: Db, stores: Client[], now = Date.now()): Promise<StoreWaits[]> {
+  const out: StoreWaits[] = [];
+  for (const client of stores) {
+    const leads = await overdueLeads(db, client, now);
+    if (leads.length) out.push({ client, leads });
+  }
+  return out;
+}
+
+export const countLeads = (groups: StoreWaits[]) => groups.reduce((n, g) => n + g.leads.length, 0);
