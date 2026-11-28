@@ -1,0 +1,118 @@
+import { and, asc, eq, gt, inArray } from 'drizzle-orm';
+import type { Db } from '../db/client.js';
+import { contacts, conversationBlocks, conversationMessages, conversations, leadWaitDismissals, type Client, type Sender } from '../db/schema.js';
+import { deadlineAt, hoursFromColumn } from '../lib/businessHours.js';
+import { DAY_MS } from '../lib/time.js';
+
+/** A wait nobody answered or dismissed leaves the alert this long after the last message of the lead. */
+export const WAIT_LIFETIME_MS = 7 * DAY_MS;
+
+/** Only these stores record when the store itself answers. */
+export function hasAlert(client: Client): boolean {
+  return client.active && client.whatsappMode === 'baileys' && client.conversationMode !== 'off';
+}
+
+/** From the first unanswered message of the client until the next message of the store. */
+export interface Wait {
+  startAt: number;
+  lastClientAt: number;
+  /** The store reply that ended it; null while unanswered. */
+  endedAt: number | null;
+  dismissed: boolean;
+}
+
+interface Msg {
+  sender: Sender;
+  sentAt: number;
+}
+
+/**
+ * The waits of one chat, from its messages in date order. A dismissal covers the messages up to its
+ * instant: a later message of the client starts a new wait.
+ */
+export function waitsOf(messages: Msg[], dismissals: number[]): Wait[] {
+  const waits: Wait[] = [];
+  let open: Wait | null = null;
+  const dismissedBefore = (w: Wait, next: number) => dismissals.some((u) => u >= w.lastClientAt && u < next);
+  const close = (endedAt: number | null, next: number) => {
+    if (!open) return;
+    waits.push({ ...open, endedAt, dismissed: dismissedBefore(open, next) });
+    open = null;
+  };
+  for (const m of messages) {
+    if (m.sender === 'loja') close(m.sentAt, m.sentAt);
+    else {
+      if (open && dismissedBefore(open, m.sentAt)) close(null, m.sentAt);
+      if (open) open.lastClientAt = m.sentAt;
+      else open = { startAt: m.sentAt, lastClientAt: m.sentAt, endedAt: null, dismissed: false };
+    }
+  }
+  close(null, Infinity);
+  return waits;
+}
+
+/** The waits of each given conversation of a store, keyed by conversation id. */
+async function loadWaits(db: Db, clientId: number, convs: { id: number; phone: string }[]): Promise<Map<number, Wait[]>> {
+  const out = new Map<number, Wait[]>();
+  if (!convs.length) return out;
+  const rows = await db
+    .select({ conversationId: conversationMessages.conversationId, sender: conversationMessages.sender, sentAt: conversationMessages.sentAt })
+    .from(conversationMessages)
+    .where(inArray(conversationMessages.conversationId, convs.map((c) => c.id)))
+    .orderBy(asc(conversationMessages.sentAt), asc(conversationMessages.id));
+  const messages = new Map<number, Msg[]>();
+  for (const r of rows) {
+    const list = messages.get(r.conversationId);
+    if (list) list.push(r);
+    else messages.set(r.conversationId, [r]);
+  }
+  const dismissals = await db.select().from(leadWaitDismissals).where(eq(leadWaitDismissals.clientId, clientId));
+  for (const c of convs) {
+    out.set(c.id, waitsOf(messages.get(c.id) ?? [], dismissals.filter((d) => d.phone === c.phone).map((d) => d.upToAt)));
+  }
+  return out;
+}
+
+/** Numbers under "Limpar" or "Ignorar": nothing more is recorded for them, so a reply would never be seen. */
+async function blockedPhones(db: Db, clientId: number): Promise<Set<string>> {
+  const rows = await db.select({ phone: conversationBlocks.phone }).from(conversationBlocks).where(eq(conversationBlocks.clientId, clientId));
+  return new Set(rows.map((r) => r.phone));
+}
+
+export interface OverdueLead {
+  contactId: number;
+  name: string | null;
+  phone: string;
+  startAt: number;
+  lastClientAt: number;
+}
+
+/** Open leads whose current wait already used up the store's deadline, the longest wait first. */
+export async function overdueLeads(db: Db, client: Client, now = Date.now()): Promise<OverdueLead[]> {
+  if (!hasAlert(client)) return [];
+  const rows = await db
+    .select({ id: conversations.id, phone: conversations.phone, contactId: contacts.id, name: contacts.name })
+    .from(conversations)
+    .innerJoin(contacts, and(eq(contacts.clientId, conversations.clientId), eq(contacts.phone, conversations.phone)))
+    .where(
+      and(
+        eq(conversations.clientId, client.id),
+        eq(conversations.lastSender, 'cliente'),
+        gt(conversations.lastMessageAt, now - WAIT_LIFETIME_MS),
+        eq(contacts.status, 'aberto'),
+      ),
+    );
+  const blocked = await blockedPhones(db, client.id);
+  const candidates = rows.filter((r) => !blocked.has(r.phone));
+  const waits = await loadWaits(db, client.id, candidates);
+  const hours = hoursFromColumn(client.businessHours);
+  const out: OverdueLead[] = [];
+  for (const c of candidates) {
+    const wait = waits.get(c.id)!.at(-1);
+    if (!wait || wait.endedAt !== null || wait.dismissed) continue;
+    const due = deadlineAt(wait.startAt, client.alertMinutes, client.timezone, hours);
+    if (due === null || due > now) continue;
+    out.push({ contactId: c.contactId, name: c.name, phone: c.phone, startAt: wait.startAt, lastClientAt: wait.lastClientAt });
+  }
+  return out.sort((a, b) => a.startAt - b.startAt);
+}
