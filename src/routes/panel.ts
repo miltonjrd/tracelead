@@ -38,6 +38,8 @@ import { funnelPage } from '../views/funnel.js';
 import { connectionHealth } from '../services/connectionHealth.js';
 import { whatsappPage, whatsappStatus } from '../views/whatsapp.js';
 import { isHtmx, requireRole } from './auth.js';
+import { dismissWait, hasAlert, overdueLeads } from '../services/waits.js';
+import { alertBadge, alertBlock, alertFeed } from '../views/alerts.js';
 
 type ContactReq = FastifyRequest<{ Params: { id: string }; Body: Record<string, string | undefined> }>;
 
@@ -65,11 +67,36 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     return parsePanelQuery((req.query ?? {}) as Record<string, unknown>);
   }
 
+  const connected = (client: Client) => sessions.status(client.id).state === 'conectado';
+
+  /** The menu of every panel page, with the number of overdue leads where the store has the alert. */
+  async function nav(client: Client, active: Parameters<typeof panelNav>[0]) {
+    return panelNav(active, hasAlert(client) ? (await overdueLeads(db, client)).length : null);
+  }
+
+  app.get('/painel/sem-resposta', async (req) => {
+    const client = await currentClient(req);
+    const now = Date.now();
+    const feed = alertFeed(await overdueLeads(db, client, now), connected(client), now);
+    return hasAlert(client) ? feed : { ...feed, blockHtml: '' };
+  });
+
+  app.post('/painel/sem-resposta/:id/dispensar', async (req: ContactReq, reply) => {
+    const client = await currentClient(req);
+    const found = await dismissWait(db, client.id, Number(req.params.id), Number(req.body?.ate));
+    if (!found) return reply.code(404).send('Contato não encontrado');
+    if (!isHtmx(req)) return reply.redirect('/painel', 303);
+    const now = Date.now();
+    const leads = await overdueLeads(db, client, now);
+    return reply.type('text/html').send(alertBlock(leads, connected(client), now).value + alertBadge(leads.length, true).value);
+  });
+
   app.get('/painel', async (req, reply) => {
     const client = await currentClient(req);
     const now = Date.now();
     const data = await listPanel(db, client, now, listQuery(req));
-    return reply.type('text/html').send(page({ title: 'Contatos', user: req.user, nav: panelNav('contatos'), body: panelPage(data, client, now, sessions.status(client.id), await hasAnyContact(db, client.id), await connectionHealth(db, client, sessions.status(client.id), sessions.lastEventAt(client.id))) }));
+    const waiting = hasAlert(client) ? alertBlock(await overdueLeads(db, client, now), connected(client), now) : null;
+    return reply.type('text/html').send(page({ title: 'Contatos', user: req.user, nav: await nav(client, 'contatos'), body: panelPage(data, client, now, sessions.status(client.id), await hasAnyContact(db, client.id), await connectionHealth(db, client, sessions.status(client.id), sessions.lastEventAt(client.id)), waiting) }));
   });
 
   app.get('/painel/resultados', async (req, reply) => {
@@ -81,7 +108,7 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
       client.conversationMode === 'off'
         ? null
         : await attendanceReport(db, client, { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) });
-    return reply.type('text/html').send(page({ title: 'Resultados', user: req.user, nav: panelNav('resultados'), body: resultsPage(report, client, period, attendance) }));
+    return reply.type('text/html').send(page({ title: 'Resultados', user: req.user, nav: await nav(client, 'resultados'), body: resultsPage(report, client, period, attendance) }));
   });
 
   // Funnel management: plain form posts that redirect back, so it works without JS.
@@ -95,7 +122,7 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     return reply
       .code(opts.code ?? 200)
       .type('text/html')
-      .send(page({ title: 'Funil', user: req.user, nav: panelNav('funil'), body: funnelPage(stages, opts) }));
+      .send(page({ title: 'Funil', user: req.user, nav: await nav(client, 'funil'), body: funnelPage(stages, opts) }));
   }
 
   app.get('/painel/funil', async (req, reply) => renderFunnel(req, reply));
@@ -155,7 +182,7 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
   app.get('/painel/whatsapp', async (req, reply) => {
     const client = await currentClient(req);
     const { status, qrSvg, health } = await connection(client);
-    return reply.type('text/html').send(page({ title: 'WhatsApp', user: req.user, nav: panelNav('whatsapp'), body: whatsappPage(client, status, qrSvg, health) }));
+    return reply.type('text/html').send(page({ title: 'WhatsApp', user: req.user, nav: await nav(client, 'whatsapp'), body: whatsappPage(client, status, qrSvg, health) }));
   });
 
   app.get('/painel/whatsapp/estado', async (req, reply) => {
@@ -177,7 +204,7 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
       if (!isHtmx(req) && !error) return reply.redirect('/painel/whatsapp', 303);
       const { status, qrSvg, health } = await connection(client, error);
       if (isHtmx(req)) return reply.type('text/html').send(whatsappStatus(client, status, qrSvg, error, health).value);
-      return reply.type('text/html').send(page({ title: 'WhatsApp', user: req.user, nav: panelNav('whatsapp'), body: whatsappPage(client, status, qrSvg, health) }));
+      return reply.type('text/html').send(page({ title: 'WhatsApp', user: req.user, nav: await nav(client, 'whatsapp'), body: whatsappPage(client, status, qrSvg, health) }));
     });
   }
   whatsappAction('/painel/whatsapp/conectar', (client) => sessions.connect(client.id));

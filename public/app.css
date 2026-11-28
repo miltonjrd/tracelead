@@ -1527,3 +1527,59 @@ tr.highlight td {
   border-radius: 3px;
   margin-right: 6px;
 }
+
+/* Unanswered leads: the block above the contact list and the number in the menu. */
+.alert-count {
+  margin-left: 6px;
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.alert-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+
+.alert-controls p {
+  margin: 0;
+  flex-basis: 100%;
+}
+
+/* The author rules above set display, which would override the attribute. */
+.alert-controls [hidden],
+.alert-count[hidden] {
+  display: none;
+}
+
+.waiting {
+  margin-bottom: 12px;
+  border-color: var(--error-text);
+}
+
+.waiting .section-title {
+  margin-top: 0;
+}
+
+.waiting-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.waiting-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.waiting-list li>span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

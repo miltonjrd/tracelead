@@ -132,5 +132,5 @@ Uma linha por dispensa: o histórico é necessário para "Esperas acima do prazo
 | Decision | Choice | Rationale |
 | -------- | ------ | --------- |
 | Formato da consulta | JSON com o HTML do bloco pronto | O navegador não monta tela nem texto |
-| Contador do menu | Preenchido pela primeira consulta, feita ao abrir a página | Evita calcular as esperas em cada rota do painel |
+| Contador do menu | Sai pronto do servidor em cada página e é atualizado pela consulta | O critério "em todas as páginas" fica numa camada testada; a consulta se limita às conversas dos últimos 7 dias |
 | Dispensa por instante | `upToAt` = última mensagem que a tela mostrava | Mensagem nova durante o clique não é engolida |
