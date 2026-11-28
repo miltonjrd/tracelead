@@ -17,7 +17,11 @@ import {
 } from '../services/panel.js';
 import QRCode from 'qrcode';
 import { SessionLimitError, type WhatsAppSessions } from '../services/whatsappSessions.js';
+import { attendanceReport } from '../services/attendance.js';
+import { resolveResultsPeriod, resultsReport } from '../services/results.js';
+import { addDays, fromLocal, localDate } from '../lib/time.js';
 import { page } from '../views/layout.js';
+import { resultsPage } from '../views/results.js';
 import { avisoRegion, contactCard, contactLists, ledgerRow, panelNav, panelPage } from '../views/panel.js';
 import {
   createStage,
@@ -66,6 +70,18 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const now = Date.now();
     const data = await listPanel(db, client, now, listQuery(req));
     return reply.type('text/html').send(page({ title: 'Contatos', user: req.user, nav: panelNav('contatos'), body: panelPage(data, client, now, sessions.status(client.id), await hasAnyContact(db, client.id), await connectionHealth(db, client, sessions.status(client.id), sessions.lastEventAt(client.id))) }));
+  });
+
+  app.get('/painel/resultados', async (req, reply) => {
+    const client = await currentClient(req);
+    const period = resolveResultsPeriod((req.query ?? {}) as Record<string, string | undefined>, localDate(Date.now(), client.timezone));
+    const report = await resultsReport(db, client, period);
+    // Attendance only for stores that record conversations; with the analysis off there is nothing to show.
+    const attendance =
+      client.conversationMode === 'off'
+        ? null
+        : await attendanceReport(db, client, { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) });
+    return reply.type('text/html').send(page({ title: 'Resultados', user: req.user, nav: panelNav('resultados'), body: resultsPage(report, client, period, attendance) }));
   });
 
   // Funnel management: plain form posts that redirect back, so it works without JS.

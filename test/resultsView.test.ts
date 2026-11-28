@@ -291,7 +291,7 @@ test('RES-07 AC2: loja com análise ligada vê as cinco faixas com número e por
   ]);
 });
 
-test('RES-07 AC3: loja com análise desligada não vê o bloco Atendimento', async () => {
+test('tela: sem relatório de atendimento o bloco fica de fora', async () => {
   const db = newDb();
   const client = await newClient(db);
   await addContact(db, client, '2026-11-24');

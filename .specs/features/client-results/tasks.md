@@ -241,11 +241,11 @@ T8 → T9
 
 **Done when**:
 
-- [ ] A tela abre nos 7 dias, aceita os atalhos e De/Até, e mostra os avisos.
-- [ ] Sem login vai para `/login`; admin vai para a página inicial dele; cada loja vê só os próprios números.
-- [ ] Loja com análise ligada recebe o atendimento do mesmo período e fuso; loja "Desligado" não.
-- [ ] Com gasto sincronizado e contato com nome e telefone, a página não mostra nenhum dos dois.
-- [ ] Gate check passes: `npm run build; npm run typecheck; npx tsx --test test/results*.test.ts test/funnel.test.ts test/whatsappPanel.test.ts test/flow.test.ts test/convScreen.test.ts`
+- [x] A tela abre nos 7 dias, aceita os atalhos e De/Até, e mostra os avisos.
+- [x] Sem login vai para `/login`; admin vai para a página inicial dele; cada loja vê só os próprios números.
+- [x] Loja com análise ligada recebe o atendimento do mesmo período e fuso; loja "Desligado" não.
+- [x] Com gasto sincronizado e contato com nome e telefone, a página não mostra nenhum dos dois.
+- [x] Gate check passes: `npm run build; npm run typecheck; npx tsx --test test/results*.test.ts test/funnel.test.ts test/whatsappPanel.test.ts test/flow.test.ts test/convScreen.test.ts`
 
 **Tests**: integration
 **Gate**: build
