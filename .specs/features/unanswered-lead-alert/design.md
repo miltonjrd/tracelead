@@ -76,9 +76,10 @@ sequenceDiagram
 
 - **Location**: `public/alerts.js` (novo), `public/sw.js`
 - `createAlerts(env)` com `env = { document, fetch, storage, locks, Notification, serviceWorker, AudioContext, location, setInterval }`.
-- Preferências e chaves avisadas em `localStorage` (`tl-alertas`, `tl-avisadas`, esta podada às chaves que a resposta ainda traz).
+- Preferências e chaves avisadas em `localStorage` (`tl-alertas`, `tl-avisadas`; esta guarda as últimas 500 chaves, para que um contato reaberto não avise de novo a mesma espera).
 - `navigator.locks.request('tl-alertas', …)` torna atômico o "ler, marcar e avisar" entre abas.
-- Som sintetizado com Web Audio: sem arquivo e dentro da CSP. Com o contexto `suspended`, mostra o pedido de toque.
+- Som sintetizado com Web Audio: sem arquivo e dentro da CSP. Com o contexto `suspended`, mostra o pedido de toque (presente em todas as páginas do painel).
+- A notificação sai silenciosa quando o som do alerta tocou ou está desligado; com o som bloqueado, vale o som do Windows. Assim uma aba sem toque que vença o lock não engole o aviso.
 - Notificação por `registration.showNotification`; o `notificationclick` do `sw.js` foca uma janela do `/painel` ou abre uma.
 - Resposta redirecionada para `/login` leva a página para lá.
 

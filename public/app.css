@@ -1583,3 +1583,18 @@ tr.highlight td {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.sound-blocked {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  z-index: 30;
+  box-shadow: var(--shadow);
+}
+
+.sound-blocked[hidden] {
+  display: none;
+}

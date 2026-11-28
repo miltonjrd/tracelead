@@ -44,6 +44,11 @@ export function alertFeed(leads: OverdueLead[], connected: boolean, now: number)
   };
 }
 
+/** On every panel page, since the browser may hold the sound on any of them. */
+export function soundBlockedNote(): SafeHtml {
+  return html`<p class="flash flash-erro sound-blocked" data-alert-gesture role="status" hidden>Toque na tela para liberar o som dos alertas.</p>`;
+}
+
 /** Activation and the two switches of this browser; `public/alerts.js` shows the ones that apply. */
 export function alertControls(): SafeHtml {
   return html`<div class="alert-controls" data-alert-controls>
@@ -51,6 +56,5 @@ export function alertControls(): SafeHtml {
     <label class="check" data-alert-pref hidden><input type="checkbox" data-alert-sound> Som</label>
     <label class="check" data-alert-pref hidden><input type="checkbox" data-alert-notify> Notificação no Windows</label>
     <p class="small" data-alert-blocked role="status" hidden>Notificações bloqueadas neste navegador. Libere nas permissões do site para receber no Windows.</p>
-    <p class="small" data-alert-gesture role="status" hidden>Toque na tela para liberar o som dos alertas.</p>
   </div>`;
 }

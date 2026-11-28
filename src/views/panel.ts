@@ -8,7 +8,7 @@ import type { HealthReason } from '../services/connectionHealth.js';
 import type { SessionStatus } from '../services/whatsappSessions.js';
 import { ORIGENS, type Origem } from '../db/schema.js';
 import { ORIGEM_LABEL, ORIGENS_MANUAIS } from './labels.js';
-import { alertBadge, alertControls, FEED_URL } from './alerts.js';
+import { alertBadge, alertControls, FEED_URL, soundBlockedNote } from './alerts.js';
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
@@ -46,7 +46,7 @@ export function panelNav(active: 'contatos' | 'resultados' | 'funil' | 'whatsapp
     ${link('resultados', '/painel/resultados', 'Resultados')}
     ${link('funil', '/painel/funil', 'Funil')}
     ${link('whatsapp', '/painel/whatsapp', 'WhatsApp')}
-  </nav>`;
+  </nav>${waiting === null ? '' : soundBlockedNote()}`;
 }
 
 export function contactCard(row: PanelRow, client: Client, now: number, error?: string, moved = false, stages: FunnelStage[] = []): SafeHtml {

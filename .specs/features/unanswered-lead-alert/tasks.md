@@ -215,8 +215,8 @@ T12 → T13
 
 **Done when**:
 
-- [ ] Testes de C20, C21, C22, C23, C24, C25, C26, C27, C28, C29, C31, C32 escritos com o nome da linha do check e passando
-- [ ] Gate quick passa
+- [x] Testes de C20, C21, C22, C23, C24, C25, C26, C27, C28, C29, C31, C32 escritos com o nome da linha do check e passando
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick

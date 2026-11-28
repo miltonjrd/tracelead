@@ -27,7 +27,7 @@ export class El {
   }
 }
 
-export const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+export const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
 
 export interface Item {
   key: string;
@@ -53,6 +53,81 @@ function load(): (env: Record<string, unknown>) => { start(): Promise<void>; pol
 }
 
 /** One open page. `next` is what the server answers to the following polls. */
+/** What the tabs of one browser share, plus its permission and its sound policy. */
+export function browser(opts: { permission?: 'default' | 'granted' | 'denied'; answerPermission?: 'granted' | 'denied' | 'default'; noNotification?: boolean; soundBlocked?: boolean } = {}) {
+  const store = new Map<string, string>();
+  const shown: { title: string; options: { body: string; silent: boolean } }[] = [];
+  const sounds: number[] = [];
+  const asked: number[] = [];
+  const sound = { blocked: opts.soundBlocked ?? false, userTouched: false };
+  const Notification = {
+    permission: opts.permission ?? 'default',
+    requestPermission: async () => {
+      asked.push(1);
+      Notification.permission = opts.answerPermission ?? 'granted';
+      return Notification.permission;
+    },
+  };
+  let held = false;
+  const marksOutsideLock: string[] = [];
+  let queue: Promise<unknown> = Promise.resolve();
+  /** One AudioContext per tab; each play of the two-note chime counts once. */
+  class AudioContext {
+    state = sound.blocked ? 'suspended' : 'running';
+    currentTime = 0;
+    destination = {};
+    private notes = 0;
+    async resume() {
+      if (!sound.blocked || sound.userTouched) this.state = 'running';
+    }
+    createOscillator() {
+      return {
+        frequency: { value: 0 },
+        connect() {},
+        stop() {},
+        start: () => {
+          if (this.notes++ % 2 === 0) sounds.push(1);
+        },
+      };
+    }
+    createGain() {
+      return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} };
+    }
+  }
+  const env = {
+    storage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (k === 'tl-avisadas' && !held) marksOutsideLock.push(v);
+        store.set(k, v);
+      },
+    },
+    // Like the Web Locks API: one holder at a time, in order of request.
+    locks: {
+      request: (_name: string, fn: () => unknown) => {
+        const run = queue.then(async () => {
+          await settle();
+          held = true;
+          try {
+            return fn();
+          } finally {
+            held = false;
+          }
+        });
+        queue = run.catch(() => {});
+        return run;
+      },
+    },
+    Notification: opts.noNotification ? undefined : Notification,
+    serviceWorker: { ready: Promise.resolve({ showNotification: async (title: string, options: { body: string; silent: boolean }) => void shown.push({ title, options: { ...options } }) }) },
+    AudioContext,
+    focus: () => {},
+  };
+  return { env, store, shown, sounds, asked, sound, marksOutsideLock };
+}
+
+const CONTROLS = ['[data-alert-enable]', '[data-alert-sound]', '[data-alert-notify]', '[data-alert-blocked]', '[data-alert-gesture]'];
+
 export function openPage(extra: Record<string, unknown> = {}) {
   const feed = new El();
   feed.attrs['data-alert-feed'] = '/painel/sem-resposta';
@@ -62,12 +137,14 @@ export function openPage(extra: Record<string, unknown> = {}) {
     '#sem-resposta': new El(),
     '#busca': new El(),
   };
+  for (const sel of CONTROLS) els[sel] = new El();
+  const prefLabels = [new El(), new El()];
   const docEvents = new El();
   const document = {
     visibilityState: 'visible',
     activeElement: null,
     querySelector: (sel: string) => els[sel] ?? null,
-    querySelectorAll: (sel: string) => (els[sel] ? [els[sel]] : []),
+    querySelectorAll: (sel: string) => (sel === '[data-alert-pref]' ? prefLabels : els[sel] ? [els[sel]] : []),
     getElementById: (id: string) => els[`#${id}`] ?? null,
     addEventListener: (type: string, fn: (e: unknown) => unknown) => docEvents.addEventListener(type, fn),
   };
@@ -79,6 +156,7 @@ export function openPage(extra: Record<string, unknown> = {}) {
   };
   const env = {
     document,
+    ...browser().env,
     fetch: async (url: string) => {
       state.requests.push(url);
       const reply = state.next;
@@ -101,5 +179,12 @@ export function openPage(extra: Record<string, unknown> = {}) {
     await alerts.start();
     await settle();
   };
-  return { els, state, tick, start, fireDocument: (type: string) => docEvents.fire(type) };
+    /** The person clicks a control, or ticks one of the switches. */
+  const click = (sel: string) => els[sel]!.fire('click');
+  const toggle = async (sel: string, on: boolean) => {
+    els[sel]!.checked = on;
+    await els[sel]!.fire('change');
+  };
+  const visibility = (v: string) => void (document.visibilityState = v);
+  return { els, prefLabels, state, tick, start, click, toggle, feed, visibility, fireDocument: (type: string) => docEvents.fire(type) };
 }
