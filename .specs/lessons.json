@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 11,
+  "next_id": 21,
   "lessons": [
     {
       "id": "L-001",
@@ -184,6 +184,186 @@
       ],
       "created": "2026-11-28T10:46:31Z",
       "last_seen": "2026-11-28T10:46:31Z"
+    },
+    {
+      "id": "L-011",
+      "key": "ac_gap::when a rule asks about a record s state at a past instant test it after later edits overwrite the current fields",
+      "text": "When a rule asks about a record's state at a past instant, test it after later edits overwrite the current fields",
+      "signal": "ac_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C55 (services)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-012",
+      "key": "weak_test::when the server builds a value the browser consumes feed the browser test from the real server function",
+      "text": "When the server builds a value the browser consumes, feed the browser test from the real server function",
+      "signal": "weak_test",
+      "scope": "browser",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C27 (browser)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-013",
+      "key": "weak_test::assert server built user facing texts from the real builder never from a test fake",
+      "text": "Assert server-built user-facing texts from the real builder, never from a test fake",
+      "signal": "weak_test",
+      "scope": "views",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C29 (views)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-014",
+      "key": "weak_test::prove a page criterion on the served page through app inject not on the view function alone",
+      "text": "Prove a page criterion on the served page through app.inject, not on the view function alone",
+      "signal": "weak_test",
+      "scope": "views",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C20 (views)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-015",
+      "key": "weak_test::when a behavior depends on a client script assert the served page loads it and its url answers",
+      "text": "When a behavior depends on a client script, assert the served page loads it and its URL answers",
+      "signal": "weak_test",
+      "scope": "views",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C14, C45 (views)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-016",
+      "key": "weak_test::seed distinct values for fields a form could confuse and submit the values read from the rendered page",
+      "text": "Seed distinct values for fields a form could confuse and submit the values read from the rendered page",
+      "signal": "weak_test",
+      "scope": "routes",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C33 (routes)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-017",
+      "key": "weak_test::for a time threshold include a case that has not reached it yet",
+      "text": "For a time threshold, include a case that has not reached it yet",
+      "signal": "weak_test",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C53 (services)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-018",
+      "key": "weak_test::seed another store and a row past the period end when testing a filtered count",
+      "text": "Seed another store and a row past the period end when testing a filtered count",
+      "signal": "weak_test",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C52 (services)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-019",
+      "key": "weak_test::prove store timezone rules with a store whose local date differs from the default zone",
+      "text": "Prove store-timezone rules with a store whose local date differs from the default zone",
+      "signal": "weak_test",
+      "scope": "routes",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C50, C51 (routes)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-020",
+      "key": "weak_test::give browser fakes every injected dependency so each browser rule has an assertion",
+      "text": "Give browser fakes every injected dependency so each browser rule has an assertion",
+      "signal": "weak_test",
+      "scope": "browser",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 10 (browser)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
     }
   ]
 }

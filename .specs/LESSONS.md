@@ -74,6 +74,66 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C38 (spec)
 - last seen: 2026-11-28T10:46:31Z
 
+### L-011 - When a rule asks about a record's state at a past instant, test it after later edits overwrite the current fields
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `services` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C55 (services)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-012 - When the server builds a value the browser consumes, feed the browser test from the real server function
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `browser` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C27 (browser)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-013 - Assert server-built user-facing texts from the real builder, never from a test fake
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `views` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C29 (views)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-014 - Prove a page criterion on the served page through app.inject, not on the view function alone
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `views` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C20 (views)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-015 - When a behavior depends on a client script, assert the served page loads it and its URL answers
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `views` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C14, C45 (views)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-016 - Seed distinct values for fields a form could confuse and submit the values read from the rendered page
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `routes` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C33 (routes)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-017 - For a time threshold, include a case that has not reached it yet
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `services` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C53 (services)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-018 - Seed another store and a row past the period end when testing a filtered count
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `services` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C52 (services)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-019 - Prove store-timezone rules with a store whose local date differs from the default zone
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `routes` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: C50, C51 (routes)
+- last seen: 2026-11-28T23:04:01Z
+
+### L-020 - Give browser fakes every injected dependency so each browser rule has an assertion
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `browser` · harmful: 0
+- features: unanswered-lead-alert
+- evidence: verification.md finding 10 (browser)
+- last seen: 2026-11-28T23:04:01Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
