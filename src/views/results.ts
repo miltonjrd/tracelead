@@ -52,12 +52,11 @@ function tiles(r: ResultsReport, client: Client): SafeHtml {
       : ''}`;
 }
 
-// The chart is drawn on the server as SVG. Both colors pass `validate_palette.js` against the white surface.
-const CONVERSAS_COLOR = '#4a86d8';
-const VENDAS_COLOR = '#15803d';
+// The chart is drawn on the server as SVG and styled by `.chart*` in public/app.css: the CSP allows no inline style.
+// Its two series colors (#4a86d8 conversas, #15803d vendas) pass `validate_palette.js` against the white surface.
 
-const W = 640;
-const H = 220;
+const W = 420;
+const H = 200;
 const LEFT = 36;
 const RIGHT = 8;
 const TOP = 10;
@@ -101,29 +100,28 @@ function chart(series: ResultsSeries): SafeHtml {
   const ticks = top % 2 === 0 && top > 2 ? [0, top / 2, top] : top === 2 ? [0, 1, 2] : [0, top];
   const labelEvery = Math.ceil(points.length / 8);
 
-  const group = (kind: 'conversas' | 'vendas', color: string, x: number, p: SeriesPoint) => {
+  const group = (kind: 'conversas' | 'vendas', x: number, p: SeriesPoint) => {
     const n = p[kind];
     const text = `${pointLabel(p)}: ${kind === 'conversas' ? count(n, 'conversa', 'conversas') : count(n, 'venda', 'vendas')}`;
-    return html`<g class="bar bar-${kind}"><title>${text}</title><rect x="${x}" y="${TOP}" width="${w}" height="${plotH}" fill="transparent"/><path d="${bar(x, w, base, y(n))}" style="fill:${color}"/></g>`;
+    return html`<g class="bar bar-${kind}"><title>${text}</title><rect x="${x}" y="${TOP}" width="${w}" height="${plotH}" fill="transparent"/><path d="${bar(x, w, base, y(n))}"/></g>`;
   };
 
-  return html`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Conversas e vendas por ${series.granularity === 'dia' ? 'dia' : 'semana'}" style="width:100%;height:auto;max-width:${W}px">
+  return html`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Conversas e vendas por ${series.granularity === 'dia' ? 'dia' : 'semana'}">
       ${ticks.map(
-        (t) => html`<line x1="${LEFT}" x2="${W - RIGHT}" y1="${base - y(t)}" y2="${base - y(t)}" style="stroke:var(--border);stroke-width:1"/><text x="${LEFT - 6}" y="${base - y(t) + 4}" text-anchor="end" style="fill:var(--muted);font-size:11px">${t}</text>`,
+        (t) => html`<line x1="${LEFT}" x2="${W - RIGHT}" y1="${base - y(t)}" y2="${base - y(t)}" class="chart-grid"/><text x="${LEFT - 6}" y="${base - y(t) + 4}" text-anchor="end" class="chart-axis">${t}</text>`,
       )}
       ${points.map((p, i) => {
         const x0 = LEFT + i * slot + (slot - (2 * w + GAP)) / 2;
-        return html`${group('conversas', CONVERSAS_COLOR, x0, p)}${group('vendas', VENDAS_COLOR, x0 + w + GAP, p)}${i % labelEvery === 0
-          ? html`<text x="${LEFT + i * slot + slot / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--muted);font-size:11px">${dm(p.de)}</text>`
+        return html`${group('conversas', x0, p)}${group('vendas', x0 + w + GAP, p)}${i % labelEvery === 0
+          ? html`<text x="${LEFT + i * slot + slot / 2}" y="${H - 8}" text-anchor="middle" class="chart-axis">${dm(p.de)}</text>`
           : ''}`;
       })}
     </svg>`;
 }
 
 function chartSection(series: ResultsSeries): SafeHtml {
-  const swatch = (color: string) => html`<span aria-hidden="true" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${color};margin-right:6px"></span>`;
   return html`<h2 class="section-title">${series.granularity === 'dia' ? 'Por dia' : 'Por semana'}</h2>
-    <p class="small" style="display:flex;gap:16px;margin:0 0 8px"><span>${swatch(CONVERSAS_COLOR)}Conversas</span><span>${swatch(VENDAS_COLOR)}Vendas</span></p>
+    <p class="chart-legend small"><span><i class="swatch swatch-conversas" aria-hidden="true"></i>Conversas</span><span><i class="swatch swatch-vendas" aria-hidden="true"></i>Vendas</span></p>
     ${chart(series)}
     <details class="small"><summary>Ver os números em tabela</summary>
       <div class="table-wrap"><table>

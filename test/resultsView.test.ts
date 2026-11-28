@@ -319,3 +319,14 @@ test('menu: Resultados fica entre Contatos e Funil e marca a página atual', asy
   assert.equal(results.match(/aria-current/g)?.length, 1);
   assert.doesNotMatch(String(panelNav('contatos')), /side-link active" href="\/painel\/resultados"/);
 });
+
+test('tela: o gráfico usa classes e nenhum estilo inline, que a política de segurança do app bloqueia', async () => {
+  const { db, client } = await store();
+  for (const query of [{}, { atalho: '90' }]) {
+    const page = await render(client, db, query);
+    assert.doesNotMatch(page, /\sstyle=/);
+    assert.match(page, /<svg class="chart"/);
+    assert.match(page, /<i class="swatch swatch-conversas"/);
+    assert.match(page, /<i class="swatch swatch-vendas"/);
+  }
+});

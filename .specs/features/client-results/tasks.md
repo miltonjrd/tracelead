@@ -369,9 +369,9 @@ Proof: run results | ✔ RES-02 edge: loja sem contatos mostra zeros e a mensage
 
 ## Handoff
 
-**Settled mid-build:** none
+**Settled mid-build:** nenhuma resposta nova do usuário. Correção técnica achada na visita: a CSP do app (`style-src 'self'`) bloqueia estilo inline, então o gráfico e a legenda usam classes `.chart*` em `public/app.css` (arquivo fora do `Where` da T6) e um teste impede `style=` na página.
 **Dispatched:** none
-**Walked:** none
+**Walked:** Resumo: `/painel/resultados` como `loja`, com 40 contatos, gasto sincronizado e atendimento ligado. Em 1280 px e em 390 px (7 e 90 dias) os seis cartões, o gráfico (por dia e por semana), os quadros por origem, campanha e etapa e o bloco Atendimento aparecem, sem rolagem horizontal da página; o quadro de campanhas rola dentro do `.table-wrap` no celular. Acesso: a tela abre pelo menu "Resultados" depois do login de loja; sem login e como admin os redirecionamentos estão provados em teste. Atendimento: loja em "Só horários" vê o bloco; a que está em "Desligado" não, provado em teste.
 
 ---
 
