@@ -4,7 +4,7 @@ import { createClient } from '../src/services/accounts.js';
 import { markNotBought } from '../src/services/panel.js';
 import { addLead, addMessage, alertStore, MIN } from './alertSeed.js';
 import { answer, browser, item, openPage, settle } from './alertBrowser.js';
-import { login, setup } from './helpers.js';
+import { loadsAlertScript, login, setup } from './helpers.js';
 
 const STALE = 'WhatsApp desconectado: a lista pode estar desatualizada.';
 const EMPTY = 'Nenhum lead sem resposta acima do prazo.';
@@ -70,6 +70,7 @@ test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualiz
     assert.equal(res.statusCode, 200, url);
     assert.match(res.body, /href="\/admin\/sem-resposta"[^>]*>Sem resposta<span id="alert-count" class="count alert-count">2<\/span><\/a>/, url);
     assert.match(res.body, /data-alert-feed="\/admin\/sem-resposta\/estado" data-alert-silent/, url);
+    assert.ok(await loadsAlertScript(s.app, res.body), url);
   }
   const page = openPage({}, { 'data-alert-feed': '/admin/sem-resposta/estado', 'data-alert-silent': '' });
   page.state.next = { count: 2, blockHtml: 'duas' };

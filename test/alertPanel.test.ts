@@ -224,13 +224,14 @@ test('ALRT C33: Não precisa responder tira o lead e atualiza o contador sem mud
   const s = await screen();
   const [stage] = await s.db.insert(funnelStages).values({ clientId: s.client.id, name: 'Orçamento', position: 1, createdAt: 1 }).returning();
   const at = Date.now() - 60 * MIN;
-  const lead = await addLead(s.db, s.client, [['c', at]], { name: 'Dispensada' });
+  const lead = await addLead(s.db, s.client, [['c', at - 30 * MIN], ['c', at]], { name: 'Dispensada' });
   await addLead(s.db, s.client, [['c', at]], { name: 'Continua' });
   await s.db.update(contacts).set({ stageId: stage!.id }).where(eq(contacts.id, lead.contactId));
   const snapshot = async () => [await s.db.select().from(contacts), await s.db.select().from(sales), await s.db.select().from(exportRows)];
   const before = await snapshot();
   assert.match((await s.get('/painel')).body, new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="${at}">\\s*<button[^>]*>Não precisa responder</button>`));
-  const res = await s.dismiss(lead.contactId, at);
+  const shown = (await s.get('/painel')).body.match(new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="(\\d+)"`))![1]!;
+  const res = await s.dismiss(lead.contactId, Number(shown));
   assert.equal(res.statusCode, 200);
   assert.doesNotMatch(res.body, /Dispensada/);
   assert.match(res.body, /Continua/);

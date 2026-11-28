@@ -19,12 +19,8 @@ export class El {
     for (const fn of this.listeners[type] ?? []) await fn({ target: this });
     await settle();
   }
-  contains() {
-    return false;
-  }
-  querySelector() {
-    return null;
-  }
+  contains = () => false as boolean;
+  querySelector = () => null;
 }
 
 export const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
@@ -43,7 +39,7 @@ export function item(key: string, name = 'Marina'): Item {
   return { key, title: 'Lead sem resposta', body: `${name} espera há 40 min` };
 }
 
-export type Reply = Record<string, unknown> | 'offline' | 'login' | 'error';
+export type Reply = Record<string, unknown> | 'offline' | 'login' | 'unauthorized' | 'error';
 
 function load(): (env: Record<string, unknown>) => { start(): Promise<void>; poll(): Promise<void> } {
   const context: Record<string, unknown> = {};
@@ -143,7 +139,7 @@ export function openPage(extra: Record<string, unknown> = {}, attrs: Record<stri
   const docEvents = new El();
   const document = {
     visibilityState: 'visible',
-    activeElement: null,
+    activeElement: null as unknown,
     querySelector: (sel: string) => els[sel] ?? null,
     querySelectorAll: (sel: string) => (sel === '[data-alert-pref]' ? prefLabels : els[sel] ? [els[sel]] : []),
     getElementById: (id: string) => els[`#${id}`] ?? null,
@@ -163,6 +159,7 @@ export function openPage(extra: Record<string, unknown> = {}, attrs: Record<stri
       const reply = state.next;
       if (reply === 'offline') throw new TypeError('sem rede');
       if (reply === 'login') return { ok: true, status: 200, redirected: true, url: 'http://x/login', json: async () => Promise.reject(new SyntaxError('html')) };
+      if (reply === 'unauthorized') return { ok: false, status: 401, redirected: false, url, json: async () => ({}) };
       if (reply === 'error') return { ok: false, status: 502, redirected: false, url, json: async () => ({}) };
       return { ok: true, status: 200, redirected: false, url, json: async () => reply };
     },
@@ -187,5 +184,5 @@ export function openPage(extra: Record<string, unknown> = {}, attrs: Record<stri
     await els[sel]!.fire('change');
   };
   const visibility = (v: string) => void (document.visibilityState = v);
-  return { els, prefLabels, state, tick, start, click, toggle, feed, visibility, fireDocument: (type: string) => docEvents.fire(type) };
+  return { document, els, prefLabels, state, tick, start, click, toggle, feed, visibility, fireDocument: (type: string) => docEvents.fire(type) };
 }

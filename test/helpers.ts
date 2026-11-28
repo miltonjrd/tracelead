@@ -66,6 +66,14 @@ export function form(cookie: string, data: Record<string, string>, extra: Record
   };
 }
 
+/** The page carries the alert script, and its address serves it. */
+export async function loadsAlertScript(app: App, page: string): Promise<boolean> {
+  const src = page.match(/<script src="(\/static\/alerts\.js\?v=[0-9a-f]+)" defer><\/script>/)?.[1];
+  if (!src) return false;
+  const res = await app.inject({ method: 'GET', url: src });
+  return res.statusCode === 200 && res.body.includes('TraceLeadAlerts');
+}
+
 export function waPayload(messages: { from: string; text: string; name?: string; ts?: number }[], phoneNumberId = 'PNID-1') {
   return {
     object: 'whatsapp_business_account',

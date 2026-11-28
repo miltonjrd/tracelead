@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { alertControls, alertFeed } from '../src/views/alerts.js';
 import { answer, browser, item, openPage, settle } from './alertBrowser.js';
+import { overdueLeads } from '../src/services/waits.js';
+import { addLead, addMessage, alertStore } from './alertSeed.js';
+import { login, setup } from './helpers.js';
+import { newClient, newDb, NOW } from './resultsSeed.js';
 
 const MIN = 60_000;
 
@@ -24,8 +28,19 @@ async function arrive(page: ReturnType<typeof openPage>, items: ReturnType<typeo
 
 test('ALRT C20: sem ativação há o botão Ativar alertas e nada toca nem notifica', async () => {
   assert.match(String(alertControls()), /<button[^>]*data-alert-enable[^>]*>Ativar alertas<\/button>/);
+  const ctx = await setup();
+  await alertStore(ctx.db, ctx.client);
+  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
+  const served = (await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } })).body;
+  assert.match(served, /<button[^>]*data-alert-enable hidden>Ativar alertas<\/button>/);
+  assert.match(served, /<label class="check" data-alert-pref hidden><input type="checkbox" data-alert-sound> Som<\/label>/);
+  assert.match(served, /<label class="check" data-alert-pref hidden><input type="checkbox" data-alert-notify> Notificação no Windows<\/label>/);
+  for (const mark of ['data-alert-controls', 'data-alert-blocked', 'data-alert-gesture']) assert.ok(served.includes(mark), mark);
+
   const b = browser({ permission: 'granted' });
   const page = openPage(b.env);
+  // Start from visible, so hiding the switches is the script's doing.
+  for (const label of page.prefLabels) label.hidden = false;
   page.state.next = answer([item('1:10')]);
   await page.start();
   await arrive(page, [item('1:10'), item('2:20')]);
@@ -118,9 +133,23 @@ test('ALRT C26: duas abas dão um só som e uma só notificação', async () => 
 
 test('ALRT C27: nova espera depois de uma resposta avisa de novo', async () => {
   const { b, page } = await activated();
-  await arrive(page, [item('1:10')]);
-  await arrive(page, []);
-  await arrive(page, [item('1:99')]);
+  // The keys come from the server, over a real conversation.
+  const db = newDb();
+  const client = await alertStore(db, await newClient(db));
+  const lead = await addLead(db, client, [['c', NOW - 200 * MIN]]);
+  const poll = async () => {
+    page.state.next = alertFeed(await overdueLeads(db, client, NOW), true, NOW) as unknown as Record<string, unknown>;
+    await page.tick();
+    await settle();
+  };
+  await poll();
+  await addMessage(db, client, lead.conversationId, ['c', NOW - 150 * MIN]); // same wait
+  await poll();
+  assert.deepEqual([b.sounds.length, b.shown.length], [1, 1]);
+  await addMessage(db, client, lead.conversationId, ['l', NOW - 120 * MIN]);
+  await poll();
+  await addMessage(db, client, lead.conversationId, ['c', NOW - 60 * MIN]); // new wait of the same lead
+  await poll();
   assert.deepEqual([b.sounds.length, b.shown.length], [2, 2]);
 });
 
@@ -138,7 +167,14 @@ test('ALRT C28: uma espera nova usa o título "Lead sem resposta" e o corpo "<no
 test('ALRT C29: duas ou mais esperas novas tocam uma vez e mostram "<N> leads sem resposta"', async () => {
   const { b, page } = await activated();
   await arrive(page, [item('1:10')]);
-  await arrive(page, [item('1:10'), item('2:20', 'Bia'), item('3:30', 'Caio'), item('4:40', 'Davi')]);
+  const now = 100 * MIN;
+  const leads = [1, 2, 3, 4].map((id) => ({ contactId: id, name: `Lead ${id}`, phone: `+551198888000${id}`, startAt: now - 40 * MIN, lastClientAt: now - 40 * MIN }));
+  const [first] = alertFeed(leads.slice(0, 1), true, now).items;
+  page.state.next = alertFeed(leads, true, now) as unknown as Record<string, unknown>;
+  // The first of the four was already announced to this browser.
+  b.store.set('tl-avisadas', JSON.stringify(['1:10', first!.key]));
+  await page.tick();
+  await settle();
   assert.equal(b.sounds.length, 2);
   assert.deepEqual(b.shown.map((n) => n.title), ['Lead sem resposta', '3 leads sem resposta']);
   assert.equal(b.shown[1]!.options.body, '');
@@ -170,4 +206,25 @@ test('ALRT C32: com o WhatsApp não conectado não há som nem notificação, e 
   assert.deepEqual([b.sounds.length, b.shown.length], [0, 0]);
   await arrive(page, [item('1:10')]);
   assert.deepEqual([b.sounds.length, b.shown.length], [1, 1]);
+});
+
+test('aviso: sem service worker a notificação é direta e o clique abre Contatos', async () => {
+  const b = browser({ permission: 'granted' });
+  const made: { title: string; onclick?: () => void }[] = [];
+  let focused = 0;
+  class Direct {
+    static permission = 'granted';
+    onclick?: () => void;
+    constructor(public title: string) {
+      made.push(this);
+    }
+  }
+  const page = openPage({ ...b.env, serviceWorker: undefined, Notification: Direct, focus: () => focused++ });
+  await page.start();
+  await page.click('[data-alert-enable]');
+  await arrive(page, [item('1:10')]);
+  assert.deepEqual(made.map((n) => n.title), ['Lead sem resposta']);
+  made[0]!.onclick!();
+  assert.equal(focused, 1);
+  assert.deepEqual(page.state.went, ['/painel']);
 });
