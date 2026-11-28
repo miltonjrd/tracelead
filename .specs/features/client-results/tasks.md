@@ -161,10 +161,10 @@ T8 → T9
 
 **Done when**:
 
-- [ ] Cartões Conversas, Vendas, Valor vendido, Ticket médio, Maior venda e Taxa de conversão (uma casa decimal, "—" quando vazio).
-- [ ] Aviso "N contato(s) deste período ainda sem marcação: marque Vendeu ou Não comprou para a taxa de conversão ficar certa." quando há pendentes.
-- [ ] Os avisos de período `invertido` e `limite` com o texto exato do spec.
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts`
+- [x] Cartões Conversas, Vendas, Valor vendido, Ticket médio, Maior venda e Taxa de conversão (uma casa decimal, "—" quando vazio).
+- [x] Aviso "N contato(s) deste período ainda sem marcação: marque Vendeu ou Não comprou para a taxa de conversão ficar certa." quando há pendentes.
+- [x] Os avisos de período `invertido` e `limite` com o texto exato do spec.
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
