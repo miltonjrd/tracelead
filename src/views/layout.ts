@@ -16,6 +16,7 @@ export function page(opts: { title: string; body: SafeHtml; user?: SessionUser |
 <link rel="stylesheet" href="${assetUrl('app.css')}">
 <script src="${assetUrl('htmx.min.js')}" defer></script>
 <script src="${assetUrl('app.js')}" defer></script>
+<script src="${assetUrl('alerts.js')}" defer></script>
 </head>
 <body>
 ${user || nav

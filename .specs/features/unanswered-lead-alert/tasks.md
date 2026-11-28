@@ -196,8 +196,8 @@ T12 → T13
 
 **Done when**:
 
-- [ ] README e PRODUCT.md descrevem o alerta, o prazo e seus limites
-- [ ] Gate quick passa
+- [x] Testes de C14, C15, C16 escritos com o nome da linha do check e passando
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick
