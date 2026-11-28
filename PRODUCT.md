@@ -21,6 +21,7 @@ Três coisas juntas que um concorrente teria dificuldade em copiar: (1) sem inte
 
 ## Capabilities and Constraints
 - Privacidade das conversas: por padrão nada das conversas é registrado ("Desligado"). Em "Só horários" guarda-se apenas quem falou e quando, sem texto. O texto e o áudio só são guardados em lojas no modo "Conteúdo", ligado pelo gestor depois de a loja autorizar (aceite com autor e data), criptografados, fora do backup, legíveis só no `/admin`, por 60 dias após a última mensagem. O gestor pode apagar uma conversa antes ("Limpar conversa") ou tirar um contato da análise ("Ignorar contato"). Texto e áudio nunca aparecem no `/painel`, nos CSVs, nos relatórios nem nos logs, e a interface deve dizer a verdade sobre o modo de cada loja (decisão AD-002).
+- Alerta de lead sem resposta: com o TraceLead aberto, a loja que registra conversas ("Só horários" ou "Conteúdo", conectada por QR code) vê a lista dos leads que passaram do prazo, com som e notificação; o gestor vê as de todas as lojas, só na tela. O alerta nunca mostra texto de conversa e não envia nada pelo WhatsApp.
 - Todo o texto da interface em português do Brasil.
 - `/painel` é mobile-first, mas precisa funcionar bem no PC.
 - Tema claro fixo (decisão recente, sem modo escuro).

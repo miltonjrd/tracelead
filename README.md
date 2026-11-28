@@ -5,6 +5,8 @@ Liga **anúncio → conversa no WhatsApp → venda** e devolve leads e vendas ao
 - `t.js` no site do cliente guarda o `gclid`/UTMs e, no clique do botão de WhatsApp, acrescenta um ref curto à mensagem (`(ref. 4F7KX)`).
 - A conexão com o WhatsApp lê o ref e liga o telefone ao clique: por padrão a loja escaneia um QR code (Baileys); a Cloud API da Meta continua disponível como modo alternativo. Por padrão nada das conversas é guardado; veja [Análise de atendimento](#análise-de-atendimento).
 - O cliente marca "Vendeu" + valor ou "Não comprou" no painel (`/painel`, instalável como app no celular). Cada loja monta seu funil em `/painel/funil` (já vem com a etapa "Orçamento") e escolhe a etapa de cada contato na lista; o funil é só organização e não altera o que vai ao Google Ads. O filtro "De / até" (ou os atalhos Ontem · 7 dias · 30 dias) mostra os contatos de dias anteriores, pela data do primeiro contato.
+- Com o painel aberto, a loja é avisada de **lead sem resposta** com som e notificação; o gestor vê as esperas de todas as lojas. Veja [Alerta de lead sem resposta](#alerta-de-lead-sem-resposta).
+- Em **Resultados** (`/painel/resultados`) a loja vê os números de um período, com atalhos Hoje · Ontem · 7 · 30 · 90 dias.
 - O admin (`/admin`) vê o relatório semanal, corrige vendas, gera os CSVs "Lead WhatsApp" e "Venda WhatsApp" e acompanha backup e sincronização de gasto. Também analisa o atendimento de cada loja: tempo de resposta, conversas sem resposta, follow-up e, se a loja autorizar, a leitura das conversas com texto e áudio.
 
 Stack: Node 22+ · Fastify · HTMX · SQLite (Drizzle ORM) · Caddy · Docker Compose.
@@ -128,6 +130,24 @@ No modo Conteúdo o gestor lê as conversas em **Conversas**, preenche a **ficha
 **Limpar e ignorar.** Na tela da conversa, **Limpar conversa** apaga texto e áudio e mantém horários e ficha; **Ignorar contato** (também na lista de contatos) apaga tudo da conversa. Nos dois casos o número deixa de ser registrado para sempre e nada muda em contatos, funil, vendas e exportações. Não há como desfazer.
 
 **Atenção com snapshots.** Como `conversations.db` e `audio/` não entram no backup do app, um snapshot do volume Docker (`app_data`) da VPS os levaria junto. O conteúdo vai criptografado, mas o snapshot também pode levar o `.env` com a chave se ele estiver no mesmo servidor: trate snapshots como dado sensível.
+
+## Alerta de lead sem resposta
+
+Avisa quando um lead em aberto passa do prazo sem resposta da loja. Vale para o primeiro contato e para o meio da conversa. Funciona só em loja ativa, conectada por QR code (Baileys) e com a análise em **Só horários** ou **Conteúdo**: sem ela, ou na Cloud API, não há como saber se a loja respondeu.
+
+- **Prazo:** 30 minutos do horário comercial da loja. O gestor muda em **Sistema → Análise de conversas**, de 5 a 480.
+- **Na loja:** bloco **Sem resposta** no topo de Contatos e a quantidade no menu. **Não precisa responder** tira o lead até ele escrever de novo. Quem ninguém respondeu sai 7 dias depois da última mensagem.
+- **Som e notificação:** em cada aparelho, use **Ativar alertas** e permita as notificações. Cada espera avisa uma vez por navegador. Som e notificação podem ser desligados ali.
+- **Gestor:** a página **Sem resposta** do `/admin` junta todas as lojas, sem som.
+- **Resultados:** mostra **Esperas acima do prazo** do período e **Não comprou**. Mudar o prazo ou o horário comercial recalcula também os dias passados.
+
+**Limites:**
+- O aviso só chega com o TraceLead aberto (pode estar minimizado). Não há push com ele fechado.
+- Notificações exigem HTTPS (ou `localhost`).
+- Em aba escondida o navegador pode atrasar a consulta (cerca de 1 por minuto). A economia de memória pode congelar ou descartar a aba; deixe o site fora dela, ou instale o painel como app.
+- Depois de recarregar, o navegador pode segurar o som até um toque na página. A tela avisa, e a notificação usa o som do Windows nesse intervalo.
+- Com o WhatsApp desconectado o painel não avisa, porque a resposta da loja não chegaria.
+- No iPhone o comportamento não foi testado.
 
 ## Backup
 

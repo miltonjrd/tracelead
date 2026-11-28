@@ -310,8 +310,8 @@ T12 → T13
 
 **Done when**:
 
-- [ ] README e PRODUCT.md descrevem o alerta, o prazo e seus limites
-- [ ] Gate build passa
+- [x] README e PRODUCT.md descrevem o alerta, o prazo e seus limites
+- [x] Gate build passa
 
 **Tests**: none
 **Gate**: build
