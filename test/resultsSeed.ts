@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { openDb, type Db } from '../src/db/client.js';
-import { adSpend, clicks, contacts, sales, type Client, type ContactStatus, type Origem } from '../src/db/schema.js';
+import { adSpend, clicks, clients, contacts, conversationMessages, conversations, sales, type Client, type ContactStatus, type Origem } from '../src/db/schema.js';
 import { createClient } from '../src/services/accounts.js';
 import { fromLocal } from '../src/lib/time.js';
 
@@ -77,4 +77,41 @@ export async function addSpend(db: Db, client: Client, day: string, campaignId: 
 
 export async function deleteSale(db: Db, id: number): Promise<void> {
   await db.delete(sales).where(eq(sales.id, id));
+}
+
+/** Turns the conversation recorder on for the store and returns the updated row. */
+export async function setConversationMode(db: Db, client: Client, mode: 'off' | 'metrics' | 'content'): Promise<Client> {
+  const [row] = await db.update(clients).set({ conversationMode: mode }).where(eq(clients.id, client.id)).returning();
+  return row!;
+}
+
+/** A recorded conversation: who spoke and when, offsets in minutes from `day` 10:00 local ('c' = client, 'l' = store). */
+export async function addConversation(db: Db, client: Client, day: string, msgs: [sender: 'c' | 'l', minute: number][]): Promise<void> {
+  const base = fromLocal(day, client.timezone, '10:00');
+  const sorted = msgs.map(([s, m]) => [s, base + m * 60_000] as const).sort((a, b) => a[1] - b[1]);
+  const firstClient = sorted.find((m) => m[0] === 'c');
+  const last = sorted[sorted.length - 1]!;
+  const phone = `55119${String(++phoneSeq).padStart(8, '0')}`;
+  const [row] = await db
+    .insert(conversations)
+    .values({
+      clientId: client.id,
+      phone,
+      startedBy: sorted[0]![0] === 'c' ? 'cliente' : 'loja',
+      startedAt: sorted[0]![1],
+      firstClientAt: firstClient ? firstClient[1] : null,
+      lastMessageAt: last[1],
+      lastSender: last[0] === 'c' ? 'cliente' : 'loja',
+    })
+    .returning();
+  for (const [i, [s, at]] of sorted.entries()) {
+    await db.insert(conversationMessages).values({
+      conversationId: row!.id,
+      clientId: client.id,
+      waId: `${phone}-${i}`,
+      sender: s === 'c' ? 'cliente' : 'loja',
+      sentAt: at,
+      kind: 'texto',
+    });
+  }
 }

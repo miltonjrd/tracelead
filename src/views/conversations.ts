@@ -36,7 +36,7 @@ export function formatSpan(ms: number): string {
   return `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
-function bandsTable(counts: BucketCounts, total: number): SafeHtml {
+export function bandsTable(counts: BucketCounts, total: number): SafeHtml {
   return html`<div class="table-wrap"><table>
     <thead><tr><th>Primeira resposta</th><th class="num">Conversas</th><th class="num">%</th></tr></thead>
     <tbody>${BUCKETS.map(

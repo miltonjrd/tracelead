@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Client } from '../src/db/schema.js';
 import { resolveResultsPeriod, resultsReport } from '../src/services/results.js';
 import { resultsPage } from '../src/views/results.js';
-import { addContact, addSale, newClient, newDb } from './resultsSeed.js';
+import { addContact, addConversation, addSale, newClient, newDb, setConversationMode } from './resultsSeed.js';
 
 const TODAY = '2026-11-28';
 const norm = (s: string) => s.replace(/ /g, ' ');
@@ -246,4 +246,66 @@ test('RES-06 AC5: cada tabela fica dentro de table-wrap', async () => {
     assert.ok(tables >= 4, 'tabela do gráfico, origem, campanha e etapa');
     assert.equal(page.match(/<div class="table-wrap"><table/g)?.length, tables);
   }
+});
+
+async function renderWithAttendance(db: ReturnType<typeof newDb>, client: Client, mode: 'off' | 'metrics' | 'content' | 'omit' = 'metrics', query: Record<string, string> = {}): Promise<string> {
+  const { attendanceReport } = await import('../src/services/attendance.js');
+  const { addDays, fromLocal } = await import('../src/lib/time.js');
+  const period = resolveResultsPeriod(query, TODAY);
+  const range = { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) };
+  const attendance = mode === 'omit' ? null : await attendanceReport(db, client, range, fromLocal(TODAY, client.timezone, '12:00'));
+  return norm(String(resultsPage(await resultsReport(db, client, period), client, period, attendance)));
+}
+
+async function attendanceStore() {
+  const db = newDb();
+  const base = await newClient(db);
+  const client = await setConversationMode(db, base, 'metrics');
+  await addConversation(db, client, '2026-11-24', [['c', 0], ['l', 3]]); // até 5 min
+  await addConversation(db, client, '2026-11-25', [['c', 0], ['l', 60]]); // 30 min a 2 h
+  await addConversation(db, client, '2026-11-25', [['c', 5]]); // sem resposta
+  return { db, client };
+}
+
+test('RES-07 AC1: loja com análise ligada vê os quatro cartões do atendimento', async () => {
+  const { db, client } = await attendanceStore();
+  const page = await renderWithAttendance(db, client);
+  const block = section(page, 'Atendimento')!;
+  assert.ok(block);
+  assert.equal(tile(block, 'Conversas atendidas'), '2');
+  assert.equal(tile(block, 'Mediana da primeira resposta'), '32 min');
+  assert.equal(tile(block, 'Sem resposta'), '1');
+  assert.equal(tile(block, 'Conversas com follow-up'), '0');
+});
+
+test('RES-07 AC2: loja com análise ligada vê as cinco faixas com número e porcentagem', async () => {
+  const { db, client } = await attendanceStore();
+  const block = section(await renderWithAttendance(db, client), 'Atendimento')!;
+  assert.match(block, /Tempo da primeira resposta/);
+  assert.deepEqual(rows(block), [
+    ['Até 5 min', '1', '33%'],
+    ['5 a 30 min', '0', '0%'],
+    ['30 min a 2 h', '1', '33%'],
+    ['Mais de 2 h', '0', '0%'],
+    ['Sem resposta', '1', '33%'],
+  ]);
+});
+
+test('RES-07 AC3: loja com análise desligada não vê o bloco Atendimento', async () => {
+  const db = newDb();
+  const client = await newClient(db);
+  await addContact(db, client, '2026-11-24');
+  const page = await renderWithAttendance(db, client, 'omit');
+  assert.equal(section(page, 'Atendimento'), null);
+  assert.doesNotMatch(page, /Atendimento/);
+});
+
+test('RES-07 AC4: sem conversa registrada aparece a mensagem no lugar dos cartões e da tabela', async () => {
+  const db = newDb();
+  const client = await setConversationMode(db, await newClient(db), 'metrics');
+  await addContact(db, client, '2026-11-24');
+  const block = section(await renderWithAttendance(db, client), 'Atendimento')!;
+  assert.match(block, /Nenhuma conversa registrada neste período\./);
+  assert.equal(tile(block, 'Sem resposta'), null);
+  assert.doesNotMatch(block, /<table/);
 });

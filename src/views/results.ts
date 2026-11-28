@@ -1,6 +1,8 @@
 import type { Client } from '../db/schema.js';
 import { formatMoney } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
+import type { AttendanceReport } from '../services/attendance.js';
+import { bandsTable, formatSpan } from './conversations.js';
 import { ORIGEM_LABEL } from './labels.js';
 import { formatDateBr } from '../lib/time.js';
 import type { ResultsPeriod, ResultsReport, ResultsSeries, SeriesPoint } from '../services/results.js';
@@ -156,8 +158,29 @@ function breakdowns(r: ResultsReport, client: Client): SafeHtml {
       : ''}`;
 }
 
-export function resultsPage(report: ResultsReport, client: Client, period: ResultsPeriod): SafeHtml {
+/** Response times of the store's chats; only counts and bands, never who or what was said. */
+function attendanceBlock(r: AttendanceReport): SafeHtml {
+  const tile = (label: string, value: string) => html`<div class="tile"><span class="tile-label">${label}</span><span class="tile-value">${value}</span></div>`;
+  if (r.total + r.waiting === 0) {
+    return html`<h2 class="section-title">Atendimento</h2><p class="empty">Nenhuma conversa registrada neste período.</p>`;
+  }
+  return html`<h2 class="section-title">Atendimento</h2>
+    <div class="tiles">
+      ${tile('Conversas atendidas', String(r.total - r.buckets.sem))}
+      ${tile('Mediana da primeira resposta', r.medianMs === null ? '—' : formatSpan(r.medianMs))}
+      ${tile('Sem resposta', String(r.buckets.sem))}
+      ${tile('Conversas com follow-up', String(r.followUp.conversations))}
+    </div>
+    ${r.waiting ? html`<p class="muted small">${r.waiting} conversa(s) ainda dentro das primeiras 24 h, sem resposta: não entram nas faixas.</p>` : ''}
+    <h3 class="section-title">Tempo da primeira resposta</h3>
+    ${bandsTable(r.buckets, r.total)}
+    <p class="muted small">Sem resposta = a loja não mandou nenhuma mensagem até 24 h depois da primeira do cliente.</p>`;
+}
+
+/** `attendance` is null for a store whose conversation analysis is off: the block is left out. */
+export function resultsPage(report: ResultsReport, client: Client, period: ResultsPeriod, attendance: AttendanceReport | null = null): SafeHtml {
   const empty = report.conversas === 0 && report.vendas === 0;
   return html`${periodHead(period)}${tiles(report, client)}
-    ${empty ? html`<p class="empty">Nenhuma conversa nem venda neste período.</p>` : html`${chartSection(report.series)}${breakdowns(report, client)}`}`;
+    ${empty ? html`<p class="empty">Nenhuma conversa nem venda neste período.</p>` : html`${chartSection(report.series)}${breakdowns(report, client)}`}
+    ${attendance ? attendanceBlock(attendance) : ''}`;
 }

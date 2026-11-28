@@ -202,10 +202,10 @@ T8 → T9
 
 **Done when**:
 
-- [ ] Cartões "Conversas atendidas", "Mediana da primeira resposta", "Sem resposta" e "Conversas com follow-up".
-- [ ] Tabela "Tempo da primeira resposta" com as cinco faixas, número e porcentagem.
-- [ ] Sem relatório de atendimento, o bloco não aparece; sem conversas no período: "Nenhuma conversa registrada neste período."
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts`
+- [x] Cartões "Conversas atendidas", "Mediana da primeira resposta", "Sem resposta" e "Conversas com follow-up".
+- [x] Tabela "Tempo da primeira resposta" com as cinco faixas, número e porcentagem.
+- [x] Sem relatório de atendimento, o bloco não aparece; sem conversas no período: "Nenhuma conversa registrada neste período."
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
