@@ -21,11 +21,11 @@ function periodNotice(period: ResultsPeriod): SafeHtml | '' {
 }
 
 function periodHead(period: ResultsPeriod): SafeHtml {
-  const shortcut = (key: '7' | '30' | '90', label: string) =>
+  const shortcut = (key: NonNullable<ResultsPeriod['atalho']>, label: string) =>
     html`<a class="${period.atalho === key ? 'active' : ''}" href="${BASE}?atalho=${key}">${label}</a>`;
   return html`<div class="page-head">
       <h1>Resultados</h1>
-      <div class="segmented">${shortcut('7', '7 dias')}${shortcut('30', '30 dias')}${shortcut('90', '90 dias')}</div>
+      <div class="segmented">${shortcut('hoje', 'Hoje')}${shortcut('ontem', 'Ontem')}${shortcut('7', '7 dias')}${shortcut('30', '30 dias')}${shortcut('90', '90 dias')}</div>
     </div>
     ${periodNotice(period)}
     <form method="get" action="${BASE}" class="row period-form">
@@ -46,6 +46,7 @@ function tiles(r: ResultsReport, client: Client): SafeHtml {
       ${tile('Ticket médio', money(r.ticketMedioCentavos))}
       ${tile('Maior venda', money(r.maiorVendaCentavos))}
       ${tile('Taxa de conversão', percent(r.taxaConversao))}
+      ${tile('Não comprou', String(r.naoComprou))}
     </div>
     ${r.pendentes
       ? html`<p class="muted small">${r.pendentes} contato(s) deste período ainda sem marcação: marque Vendeu ou Não comprou para a taxa de conversão ficar certa.</p>`
@@ -157,9 +158,10 @@ function breakdowns(r: ResultsReport, client: Client): SafeHtml {
 }
 
 /** Response times of the store's chats; only counts and bands, never who or what was said. */
-function attendanceBlock(r: AttendanceReport): SafeHtml {
+function attendanceBlock(r: AttendanceReport, overdue: number | null): SafeHtml {
   const tile = (label: string, value: string) => html`<div class="tile"><span class="tile-label">${label}</span><span class="tile-value">${value}</span></div>`;
-  if (r.total + r.waiting === 0) {
+  // A wait of an older chat can fall due in a period with no new conversation: the cards still show it.
+  if (r.total + r.waiting === 0 && !overdue) {
     return html`<h2 class="section-title">Atendimento</h2><p class="empty">Nenhuma conversa registrada neste período.</p>`;
   }
   return html`<h2 class="section-title">Atendimento</h2>
@@ -168,6 +170,7 @@ function attendanceBlock(r: AttendanceReport): SafeHtml {
       ${tile('Mediana da primeira resposta', r.medianMs === null ? '—' : formatSpan(r.medianMs))}
       ${tile('Sem resposta', String(r.buckets.sem))}
       ${tile('Conversas com follow-up', String(r.followUp.conversations))}
+      ${overdue === null ? '' : tile('Esperas acima do prazo', String(overdue))}
     </div>
     ${r.waiting ? html`<p class="muted small">${r.waiting} conversa(s) ainda dentro das primeiras 24 h, sem resposta: não entram nas faixas.</p>` : ''}
     <h3 class="section-title">Tempo da primeira resposta</h3>
@@ -175,10 +178,10 @@ function attendanceBlock(r: AttendanceReport): SafeHtml {
     <p class="muted small">Sem resposta = a loja não mandou nenhuma mensagem até 24 h depois da primeira do cliente.</p>`;
 }
 
-/** `attendance` is null for a store whose conversation analysis is off: the block is left out. */
-export function resultsPage(report: ResultsReport, client: Client, period: ResultsPeriod, attendance: AttendanceReport | null = null): SafeHtml {
+/** `attendance` is null for a store whose conversation analysis is off: the block is left out. `overdue` is null for a store without the alert. */
+export function resultsPage(report: ResultsReport, client: Client, period: ResultsPeriod, attendance: AttendanceReport | null = null, overdue: number | null = null): SafeHtml {
   const empty = report.conversas === 0 && report.vendas === 0;
   return html`${periodHead(period)}${tiles(report, client)}
     ${empty ? html`<p class="empty">Nenhuma conversa nem venda neste período.</p>` : html`${chartSection(report.series)}${breakdowns(report, client)}`}
-    ${attendance ? attendanceBlock(attendance) : ''}`;
+    ${attendance ? attendanceBlock(attendance, overdue) : ''}`;
 }

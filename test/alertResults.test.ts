@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { eq } from 'drizzle-orm';
+import { contacts } from '../src/db/schema.js';
 import { fromLocal } from '../src/lib/time.js';
 import { clearConversation } from '../src/services/conversations/lifecycle.js';
 import { resolveResultsPeriod } from '../src/services/results.js';
 import { countOverdueWaits, dismissWait } from '../src/services/waits.js';
 import { addLead, alertStore, MIN } from './alertSeed.js';
-import { newClient, newDb, NOW, TZ } from './resultsSeed.js';
+import { addDays, localDate } from '../src/lib/time.js';
+import { addContact, newClient, newDb, NOW, TZ } from './resultsSeed.js';
+import { login, setup } from './helpers.js';
 
 const at = (date: string, time: string) => fromLocal(date, TZ, time);
 /** The day 2026-11-27, while "now" is noon of the 28th. */
@@ -59,4 +63,87 @@ test('ALRT C56: conversa limpa com espera sem resposta não conta', async () => 
   assert.equal(await countOverdueWaits(db, client, YESTERDAY, NOW), 2);
   for (const lead of [unanswered, answered]) await clearConversation({ db, store: null }, client.id, lead.phone);
   assert.equal(await countOverdueWaits(db, client, YESTERDAY, NOW), 1);
+});
+
+const today = () => localDate(Date.now(), TZ);
+const yesterday = () => addDays(today(), -1);
+const tile = (page: string, label: string) => page.match(new RegExp(`<span class="tile-label">${label}</span><span class="tile-value">([^<]*)</span>`))?.[1] ?? null;
+
+async function screen() {
+  const ctx = await setup();
+  const client = await alertStore(ctx.db, ctx.client);
+  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
+  const get = async (query = '') => (await ctx.app.inject({ method: 'GET', url: `/painel/resultados${query}`, headers: { cookie } })).body;
+  return { ...ctx, client, get };
+}
+
+/** The page shows exactly that one day, with only that shortcut marked. */
+function assertDay(page: string, day: string, shortcut: string, label: string) {
+  assert.match(page, new RegExp(`<a class="active" href="/painel/resultados\\?atalho=${shortcut}">${label}</a>`));
+  assert.equal(page.match(/<a class="active"/g)?.length, 1);
+  assert.match(page, new RegExp(`name="de" value="${day}"`));
+  assert.match(page, new RegExp(`name="ate" value="${day}"`));
+}
+
+test('ALRT C50: Hoje mostra o dia atual no fuso da loja com o atalho marcado', async () => {
+  const s = await screen();
+  await addContact(s.db, s.client, today());
+  await addContact(s.db, s.client, yesterday());
+  await addContact(s.db, s.client, yesterday());
+  const page = await s.get('?atalho=hoje');
+  assertDay(page, today(), 'hoje', 'Hoje');
+  assert.equal(tile(page, 'Conversas'), '1');
+});
+
+test('ALRT C51: Ontem mostra o dia anterior com o atalho marcado', async () => {
+  const s = await screen();
+  await addContact(s.db, s.client, today());
+  await addContact(s.db, s.client, yesterday());
+  await addContact(s.db, s.client, yesterday());
+  const page = await s.get('?atalho=ontem');
+  assertDay(page, yesterday(), 'ontem', 'Ontem');
+  assert.equal(tile(page, 'Conversas'), '2');
+});
+
+test('ALRT C52: o cartão Não comprou conta os contatos hoje Não comprou marcados no período', async () => {
+  const s = await screen();
+  // addContact marks at 10:00 of the day given.
+  await addContact(s.db, s.client, yesterday(), { status: 'nao_comprou' });
+  await addContact(s.db, s.client, yesterday(), { status: 'nao_comprou' });
+  await addContact(s.db, s.client, yesterday(), { status: 'aberto' });
+  await addContact(s.db, s.client, yesterday(), { status: 'vendeu' });
+  await addContact(s.db, s.client, addDays(today(), -2), { status: 'nao_comprou' });
+  // An older contact marked yesterday counts by the mark, not by the first message.
+  const old = await addContact(s.db, s.client, addDays(today(), -20), { status: 'nao_comprou' });
+  await s.db.update(contacts).set({ statusAt: at(yesterday(), '16:00') }).where(eq(contacts.id, old));
+  assert.equal(tile(await s.get('?atalho=ontem'), 'Não comprou'), '3');
+  assert.equal(tile(await s.get('?atalho=hoje'), 'Não comprou'), '0');
+});
+
+test('ALRT C53: Esperas acima do prazo conta as que estouraram no período, mesmo respondidas depois, só em loja com alerta', async () => {
+  const s = await screen();
+  const ten = at(yesterday(), '10:00');
+  await addLead(s.db, s.client, [['c', ten], ['l', ten + 90 * MIN]]);
+  await addLead(s.db, s.client, [['c', ten]]);
+  await addLead(s.db, s.client, [['c', ten], ['l', ten + 5 * MIN]]);
+  assert.equal(tile(await s.get('?atalho=ontem'), 'Esperas acima do prazo'), '2');
+  // Cloud API still shows the attendance block, but the store has no alert.
+  await alertStore(s.db, s.client, { whatsappMode: 'cloud' });
+  const cloud = await s.get('?atalho=ontem');
+  assert.equal(tile(cloud, 'Conversas atendidas') !== null, true);
+  assert.equal(tile(cloud, 'Esperas acima do prazo'), null);
+});
+
+test('ALRT C57: período sem conversa nova mas com espera estourada mostra os cartões de Atendimento', async () => {
+  const s = await screen();
+  // The chat began 5 days ago and was answered then; the lead wrote again yesterday and nobody answered.
+  const first = at(addDays(today(), -5), '10:00');
+  await addLead(s.db, s.client, [['c', first], ['l', first + 5 * MIN], ['c', at(yesterday(), '10:00')]]);
+  const page = await s.get('?atalho=ontem');
+  assert.doesNotMatch(page, /Nenhuma conversa registrada neste período\./);
+  assert.equal(tile(page, 'Esperas acima do prazo'), '1');
+  assert.equal(tile(page, 'Conversas atendidas'), '0');
+  const quiet = await s.get('?atalho=hoje');
+  assert.match(quiet, /Nenhuma conversa registrada neste período\./);
+  assert.equal(tile(quiet, 'Esperas acima do prazo'), null);
 });

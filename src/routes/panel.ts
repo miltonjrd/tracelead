@@ -38,7 +38,7 @@ import { funnelPage } from '../views/funnel.js';
 import { connectionHealth } from '../services/connectionHealth.js';
 import { whatsappPage, whatsappStatus } from '../views/whatsapp.js';
 import { isHtmx, requireRole } from './auth.js';
-import { dismissWait, hasAlert, overdueLeads } from '../services/waits.js';
+import { countOverdueWaits, dismissWait, hasAlert, overdueLeads } from '../services/waits.js';
 import { alertBadge, alertBlock, alertFeed } from '../views/alerts.js';
 
 type ContactReq = FastifyRequest<{ Params: { id: string }; Body: Record<string, string | undefined> }>;
@@ -103,12 +103,11 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const client = await currentClient(req);
     const period = resolveResultsPeriod((req.query ?? {}) as Record<string, string | undefined>, localDate(Date.now(), client.timezone));
     const report = await resultsReport(db, client, period);
+    const range = { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) };
     // Attendance only for stores that record conversations; with the analysis off there is nothing to show.
-    const attendance =
-      client.conversationMode === 'off'
-        ? null
-        : await attendanceReport(db, client, { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) });
-    return reply.type('text/html').send(page({ title: 'Resultados', user: req.user, nav: await nav(client, 'resultados'), body: resultsPage(report, client, period, attendance) }));
+    const attendance = client.conversationMode === 'off' ? null : await attendanceReport(db, client, range);
+    const overdue = await countOverdueWaits(db, client, range);
+    return reply.type('text/html').send(page({ title: 'Resultados', user: req.user, nav: await nav(client, 'resultados'), body: resultsPage(report, client, period, attendance, overdue) }));
   });
 
   // Funnel management: plain form posts that redirect back, so it works without JS.
