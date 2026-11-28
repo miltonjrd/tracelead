@@ -317,7 +317,7 @@ export async function adminRoutes(
       db,
       contentStore,
       client,
-      { mode: b.modo, consent: Boolean(b.aceite), confirmWipe: Boolean(b.apagar), hours },
+      { mode: b.modo, consent: Boolean(b.aceite), confirmWipe: Boolean(b.apagar), alertMinutes: b.prazo, hours },
       { username: req.user!.username },
     );
     if (!result.ok) {

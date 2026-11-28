@@ -498,6 +498,11 @@ function conversationCard(base: string, client: Client, c: Parameters<typeof sys
           </tr>`;
         })}</tbody>
       </table></div>
+
+      <h4 class="section-title">Alerta de lead sem resposta</h4>
+      ${client.conversationMode === 'off' ? html`<p class="small">Sem alerta de lead sem resposta: ligue “Só horários” ou “Conteúdo”.</p>` : ''}
+      ${client.whatsappMode === 'cloud' ? html`<p class="small">Sem alerta de lead sem resposta no modo Cloud API.</p>` : ''}
+      <label>Prazo do alerta (minutos do horário comercial)<input type="number" name="prazo" min="5" max="480" step="1" inputmode="numeric" value="${sent?.prazo ?? client.alertMinutes}" required></label>
       <div class="row"><button class="btn btn-primary" type="submit">Salvar</button></div>
     </form>
 
