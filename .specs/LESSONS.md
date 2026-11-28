@@ -62,6 +62,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C42 LER-01 AC05 (tests)
 - last seen: 2026-11-23T16:47:38Z
 
+### L-009 - Delete test data through the service the product uses, so the test also covers the side effects of the real delete.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: client-results
+- evidence: C34 (tests)
+- last seen: 2026-11-28T10:46:31Z
+
+### L-010 - Define the count behind every named card or column in the criterion, not only its label.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: client-results
+- evidence: C38 (spec)
+- last seen: 2026-11-28T10:46:31Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

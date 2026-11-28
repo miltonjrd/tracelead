@@ -1,9 +1,9 @@
 # client-results proofs
 
-**HEAD**: 60ee5c3
-**Tree**: dirty - .claude/skills/tlc-spec-driven/scripts/__pycache__/
+**HEAD**: 2213187
+**Tree**: clean
 **Shell**: /bin/sh
-**Result**: 39 pass, 0 fail
+**Result**: 40 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -44,6 +44,7 @@
 | C35 | `run results / ✔ RES-04 edge: anúncio sem campanha nem UTM vai para Anúncio (campanha não identificada)` | pass |
 | C36 | `run results / ✔ RES-01 edge: atalho desconhecido ou data inválida abrem os 7 dias sem aviso` | pass |
 | C37 | `run results / ✔ RES-02 edge: loja sem contatos mostra zeros e a mensagem de período vazio` | pass |
+| C38 | `run results / ✔ RES-08 AC6: Conversas atendidas conta as conversas respondidas, sem as sem resposta` | pass |
 | Build | `npm run build` | pass |
 | Build | `npm run typecheck` | pass |
 
@@ -52,19 +53,19 @@
 `Run results` - exit 0
 
 ```
-✔ RES-04 AC20: loja sem etapas não mostra o quadro Por etapa (6.190394ms)
-✔ RES-06 AC5: cada tabela fica dentro de table-wrap (7.15682ms)
-✔ RES-07 AC1: loja com análise ligada vê os quatro cartões do atendimento (13.341606ms)
-✔ RES-07 AC2: loja com análise ligada vê as cinco faixas com número e porcentagem (8.688163ms)
-✔ tela: sem relatório de atendimento o bloco fica de fora (6.128885ms)
-✔ RES-07 AC4: sem conversa registrada aparece a mensagem no lugar dos cartões e da tabela (6.648698ms)
-✔ menu: Resultados fica entre Contatos e Funil e marca a página atual (2.598843ms)
-ℹ tests 62
+✔ RES-07 AC1: loja com análise ligada vê os quatro cartões do atendimento (8.845327ms)
+✔ RES-07 AC2: loja com análise ligada vê as cinco faixas com número e porcentagem (9.286085ms)
+✔ tela: sem relatório de atendimento o bloco fica de fora (6.63262ms)
+✔ RES-07 AC4: sem conversa registrada aparece a mensagem no lugar dos cartões e da tabela (6.566696ms)
+✔ menu: Resultados fica entre Contatos e Funil e marca a página atual (8.490805ms)
+✔ tela: o gráfico usa classes e nenhum estilo inline, que a política de segurança do app bloqueia (7.754711ms)
+✔ RES-08 AC6: Conversas atendidas conta as conversas respondidas, sem as sem resposta (13.573817ms)
+ℹ tests 64
 ℹ suites 0
-ℹ pass 62
+ℹ pass 64
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2895.799971
+ℹ duration_ms 2915.954142
 ```

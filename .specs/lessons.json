@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 9,
+  "next_id": 11,
   "lessons": [
     {
       "id": "L-001",
@@ -148,6 +148,42 @@
       ],
       "created": "2026-11-23T16:47:38Z",
       "last_seen": "2026-11-23T16:47:38Z"
+    },
+    {
+      "id": "L-009",
+      "key": "weak_test::delete test data through the service the product uses so the test also covers the side effects of the real delete",
+      "text": "Delete test data through the service the product uses, so the test also covers the side effects of the real delete.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "client-results"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C34 (tests)"
+      ],
+      "created": "2026-11-28T10:46:31Z",
+      "last_seen": "2026-11-28T10:46:31Z"
+    },
+    {
+      "id": "L-010",
+      "key": "spec_precision_gap::define the count behind every named card or column in the criterion not only its label",
+      "text": "Define the count behind every named card or column in the criterion, not only its label.",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "client-results"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C38 (spec)"
+      ],
+      "created": "2026-11-28T10:46:31Z",
+      "last_seen": "2026-11-28T10:46:31Z"
     }
   ]
 }
