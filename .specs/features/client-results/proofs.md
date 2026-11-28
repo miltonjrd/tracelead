@@ -1,6 +1,6 @@
 # client-results proofs
 
-**HEAD**: 2213187
+**HEAD**: e479995
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 40 pass, 0 fail
@@ -53,13 +53,13 @@
 `Run results` - exit 0
 
 ```
-✔ RES-07 AC1: loja com análise ligada vê os quatro cartões do atendimento (8.845327ms)
-✔ RES-07 AC2: loja com análise ligada vê as cinco faixas com número e porcentagem (9.286085ms)
-✔ tela: sem relatório de atendimento o bloco fica de fora (6.63262ms)
-✔ RES-07 AC4: sem conversa registrada aparece a mensagem no lugar dos cartões e da tabela (6.566696ms)
-✔ menu: Resultados fica entre Contatos e Funil e marca a página atual (8.490805ms)
-✔ tela: o gráfico usa classes e nenhum estilo inline, que a política de segurança do app bloqueia (7.754711ms)
-✔ RES-08 AC6: Conversas atendidas conta as conversas respondidas, sem as sem resposta (13.573817ms)
+✔ RES-07 AC1: loja com análise ligada vê os quatro cartões do atendimento (13.300693ms)
+✔ RES-07 AC2: loja com análise ligada vê as cinco faixas com número e porcentagem (9.1546ms)
+✔ tela: sem relatório de atendimento o bloco fica de fora (7.470545ms)
+✔ RES-07 AC4: sem conversa registrada aparece a mensagem no lugar dos cartões e da tabela (7.587497ms)
+✔ menu: Resultados fica entre Contatos e Funil e marca a página atual (7.726454ms)
+✔ tela: o gráfico usa classes e nenhum estilo inline, que a política de segurança do app bloqueia (14.892584ms)
+✔ RES-08 AC6: Conversas atendidas conta as conversas respondidas, sem as sem resposta (16.800024ms)
 ℹ tests 64
 ℹ suites 0
 ℹ pass 64
@@ -67,5 +67,5 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2915.954142
+ℹ duration_ms 3147.590926
 ```
