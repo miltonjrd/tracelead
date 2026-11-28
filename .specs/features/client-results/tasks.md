@@ -181,11 +181,11 @@ T8 → T9
 
 **Done when**:
 
-- [ ] Gráfico com duas barras por ponto, cada uma com `<title>` do tipo "12/11: 5 conversas".
-- [ ] Sem conversas nem vendas: "Nenhuma conversa nem venda neste período." no lugar do gráfico e dos quadros.
-- [ ] Quadros "Por origem", "Por campanha" e "Por etapa do funil" (omitido sem etapas), cada tabela dentro de `.table-wrap`.
-- [ ] Nenhum texto de gasto, custo, cliques, impressões, retorno, nome, telefone ou conversa.
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts`
+- [x] Gráfico com duas barras por ponto, cada uma com `<title>` do tipo "12/11: 5 conversas".
+- [x] Sem conversas nem vendas: "Nenhuma conversa nem venda neste período." no lugar do gráfico e dos quadros.
+- [x] Quadros "Por origem", "Por campanha" e "Por etapa do funil" (omitido sem etapas), cada tabela dentro de `.table-wrap`.
+- [x] Nenhum texto de gasto, custo, cliques, impressões, retorno, nome, telefone ou conversa.
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts`
 
 **Tests**: unit
 **Gate**: quick

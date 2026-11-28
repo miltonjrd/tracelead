@@ -112,3 +112,138 @@ test('tela: os atalhos e o formulário De/Até mostram o período', async () => 
   const custom = await render(client, db, { de: '2026-11-01', ate: '2026-11-10' });
   assert.doesNotMatch(custom, /class="active"/);
 });
+
+/** The part of the page under the heading `title`, up to the next heading. */
+function section(page: string, title: string): string | null {
+  const start = page.indexOf(`<h2 class="section-title">${title}</h2>`);
+  if (start < 0) return null;
+  const next = page.indexOf('<h2', start + 1);
+  return page.slice(start, next < 0 ? undefined : next);
+}
+
+/** Text of each cell, row by row, of the first table in `html`. */
+function rows(fragment: string): string[][] {
+  return [...fragment.matchAll(/<tr><td>(.*?)<\/tr>/g)].map((m) => [...`<td>${m[1]}`.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((c) => c[1]!));
+}
+
+const titles = (page: string) => [...page.matchAll(/<title>([^<]*)<\/title>/g)].map((m) => m[1]!);
+
+test('RES-03 AC12: até 31 dias o gráfico traz uma barra de conversas e uma de vendas por dia', async () => {
+  const { db, client } = await store();
+  const page = await render(client, db);
+  assert.equal(page.match(/class="bar bar-conversas"/g)?.length, 7);
+  assert.equal(page.match(/class="bar bar-vendas"/g)?.length, 7);
+  assert.match(page, /<h2 class="section-title">Por dia<\/h2>/);
+});
+
+test('RES-03 AC13: acima de 31 dias o gráfico traz uma barra por semana, cortada nas pontas', async () => {
+  const { db, client } = await store();
+  const page = await render(client, db, { atalho: '90' });
+  // 90 dias até sábado 2026-11-28: de segunda 31/08 a sábado 28/11, 13 semanas.
+  assert.equal(page.match(/class="bar bar-conversas"/g)?.length, 13);
+  assert.equal(page.match(/class="bar bar-vendas"/g)?.length, 13);
+  assert.match(page, /<h2 class="section-title">Por semana<\/h2>/);
+  const t = titles(page);
+  assert.ok(t.includes('31/08 a 06/09: 0 conversas'));
+  assert.ok(t.includes('23/11 a 28/11: 4 conversas'));
+  assert.ok(t.includes('23/11 a 28/11: 2 vendas'));
+});
+
+test('RES-03 AC14: cada barra tem texto acessível com a data e a quantidade', async () => {
+  const { db, client } = await store();
+  const t = titles(await render(client, db));
+  assert.equal(t.length, 14);
+  assert.ok(t.includes('22/11: 0 conversas'));
+  assert.ok(t.includes('23/11: 1 conversa'));
+  assert.ok(t.includes('23/11: 1 venda'));
+  assert.ok(t.includes('27/11: 0 vendas'));
+});
+
+test('RES-02 AC15: sem conversas nem vendas aparece a mensagem no lugar do gráfico e dos quadros', async () => {
+  const db = newDb();
+  const client = await newClient(db);
+  const page = await render(client, db);
+  assert.match(page, /Nenhuma conversa nem venda neste período\./);
+  assert.doesNotMatch(page, /<svg/);
+  assert.equal(section(page, 'Por origem'), null);
+  assert.equal(section(page, 'Por campanha'), null);
+  assert.equal(section(page, 'Por etapa do funil'), null);
+  assert.equal(tile(page, 'Conversas'), '0');
+  assert.equal(tile(page, 'Valor vendido'), 'R$ 0,00');
+});
+
+test('RES-02 edge: loja sem contatos mostra zeros e a mensagem de período vazio', async () => {
+  const db = newDb();
+  const client = await newClient(db);
+  const page = await render(client, db);
+  for (const label of ['Conversas', 'Vendas']) assert.equal(tile(page, label), '0');
+  assert.equal(tile(page, 'Taxa de conversão'), '—');
+  assert.match(page, /Nenhuma conversa nem venda neste período\./);
+});
+
+test('RES-04 AC17: o quadro Por origem lista as origens com conversas ou vendas, da maior para a menor', async () => {
+  const db = newDb();
+  const client = await newClient(db);
+  await addContact(db, client, '2026-11-23', { origem: 'site' });
+  const a = await addContact(db, client, '2026-11-24', { origem: 'anuncio', status: 'vendeu' });
+  await addContact(db, client, '2026-11-25', { origem: 'anuncio' });
+  await addSale(db, client, a, '2026-11-24', 30_000);
+  const page = await render(client, db);
+  assert.deepEqual(rows(section(page, 'Por origem')!), [
+    ['Anúncio', '2', '1', 'R$ 300,00'],
+    ['Site', '1', '0', 'R$ 0,00'],
+  ]);
+});
+
+test('RES-04 AC18: o quadro Por campanha só considera contatos de anúncio e ordena por conversas', async () => {
+  const db = newDb();
+  const client = await newClient(db);
+  await addContact(db, client, '2026-11-23', { origem: 'site', campanha: 'Black Friday' });
+  await addContact(db, client, '2026-11-24', { origem: 'anuncio', campanha: 'Black Friday' });
+  await addContact(db, client, '2026-11-25', { origem: 'anuncio', campanha: 'Black Friday' });
+  await addContact(db, client, '2026-11-25', { origem: 'anuncio', campanha: 'Natal' });
+  const page = await render(client, db);
+  assert.deepEqual(rows(section(page, 'Por campanha')!), [
+    ['Black Friday', '2', '0', 'R$ 0,00'],
+    ['Natal', '1', '0', 'R$ 0,00'],
+  ]);
+
+  const none = newDb();
+  const other = await newClient(none);
+  await addContact(none, other, '2026-11-23', { origem: 'site' });
+  assert.match(section(await render(other, none), 'Por campanha')!, /Nenhum contato de anúncio neste período\./);
+});
+
+test('RES-04 AC19: o quadro Por etapa lista as etapas na ordem do funil e Sem etapa quando há', async () => {
+  const db = newDb();
+  const client = await newClient(db);
+  const { funnelStages } = await import('../src/db/schema.js');
+  const { eq } = await import('drizzle-orm');
+  const [stage] = await db.select().from(funnelStages).where(eq(funnelStages.clientId, client.id));
+  await addContact(db, client, '2026-11-23', { stageId: stage!.id });
+  await addContact(db, client, '2026-11-24', { stageId: stage!.id });
+  await addContact(db, client, '2026-11-25');
+  const page = await render(client, db);
+  assert.deepEqual(rows(section(page, 'Por etapa do funil')!), [[stage!.name, '2'], ['Sem etapa', '1']]);
+});
+
+test('RES-04 AC20: loja sem etapas não mostra o quadro Por etapa', async () => {
+  const db = newDb();
+  const client = await newClient(db);
+  const { funnelStages } = await import('../src/db/schema.js');
+  await db.delete(funnelStages);
+  await addContact(db, client, '2026-11-23');
+  const page = await render(client, db);
+  assert.equal(section(page, 'Por etapa do funil'), null);
+  assert.ok(section(page, 'Por origem'));
+});
+
+test('RES-06 AC5: cada tabela fica dentro de table-wrap', async () => {
+  const { db, client } = await store();
+  for (const query of [{}, { atalho: '90' }]) {
+    const page = await render(client, db, query);
+    const tables = page.match(/<table/g)?.length ?? 0;
+    assert.ok(tables >= 4, 'tabela do gráfico, origem, campanha e etapa');
+    assert.equal(page.match(/<div class="table-wrap"><table/g)?.length, tables);
+  }
+});
