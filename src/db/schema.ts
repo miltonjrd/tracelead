@@ -18,6 +18,8 @@ export const clients = sqliteTable('clients', {
   googleAdsLoginCustomerId: text('google_ads_login_customer_id'),
   conversionNameLead: text('conversion_name_lead'),
   conversionNameVenda: text('conversion_name_venda'),
+  /** Business minutes a lead may wait before the unanswered-lead alert. */
+  alertMinutes: integer('alert_minutes').notNull().default(30),
   whatsappPhoneNumberId: text('whatsapp_phone_number_id').unique(),
   whatsappMode: text('whatsapp_mode', { enum: ['baileys', 'cloud'] }).notNull().default('baileys'),
   // What is recorded of the store's chats: nothing, only who spoke and when, or also the text and audio.
@@ -308,6 +310,20 @@ export const conversationBlocks = sqliteTable(
     createdAt: integer('created_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.clientId, t.phone] })],
+);
+
+/** "Não precisa responder": the wait of a lead is dismissed up to the last message the screen showed. */
+export const leadWaitDismissals = sqliteTable(
+  'lead_wait_dismissals',
+  {
+    clientId: integer('client_id')
+      .notNull()
+      .references(() => clients.id, { onDelete: 'cascade' }),
+    phone: text('phone').notNull(),
+    upToAt: integer('up_to_at').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.clientId, t.phone, t.upToAt] })],
 );
 
 export const OPTION_KINDS = ['motivo', 'objecao', 'criterio'] as const;

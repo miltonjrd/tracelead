@@ -1,6 +1,6 @@
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
-import { conversationBlocks, conversationMessages, conversations } from '../../db/schema.js';
+import { conversationBlocks, conversationMessages, conversations, leadWaitDismissals } from '../../db/schema.js';
 import type { ContentStore, Removed } from './contentStore.js';
 
 export interface LifecycleDeps {
@@ -54,6 +54,7 @@ export async function ignoreContact(deps: LifecycleDeps, clientId: number, phone
     .values({ clientId, phone: p, kind: 'ignorada', createdAt: Date.now() })
     .onConflictDoUpdate({ target: [conversationBlocks.clientId, conversationBlocks.phone], set: { kind: 'ignorada' } })
     .run();
+  deps.db.delete(leadWaitDismissals).where(and(eq(leadWaitDismissals.clientId, clientId), eq(leadWaitDismissals.phone, p))).run();
   const conv = deps.db.select().from(conversations).where(and(eq(conversations.clientId, clientId), eq(conversations.phone, p))).get();
   if (!conv) return NOTHING;
   const removed = deps.store?.deleteMessages(messageIds(deps.db, conv.id)) ?? NOTHING;

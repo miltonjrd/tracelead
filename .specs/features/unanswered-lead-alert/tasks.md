@@ -101,8 +101,8 @@ T12 → T13
 
 **Done when**:
 
-- [ ] README e PRODUCT.md descrevem o alerta, o prazo e seus limites
-- [ ] Gate full passa
+- [x] README e PRODUCT.md descrevem o alerta, o prazo e seus limites
+- [x] Gate full passa
 
 **Tests**: integration
 **Gate**: full
