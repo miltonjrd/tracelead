@@ -82,8 +82,8 @@ T12 → T13
 
 **Done when**:
 
-- [ ] Testes de C58, C59 escritos com o nome da linha do check e passando
-- [ ] Gate quick passa
+- [x] Testes de C58, C59 escritos com o nome da linha do check e passando
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick
