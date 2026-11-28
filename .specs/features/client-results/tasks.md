@@ -141,10 +141,10 @@ T8 → T9
 
 **Done when**:
 
-- [ ] Origem e campanha: só linhas com conversas ou vendas, ordenadas por conversas, da maior para a menor.
-- [ ] Anúncio sem campanha nem UTM vira "Anúncio (campanha não identificada)".
-- [ ] Etapas na ordem do funil, mais "Sem etapa" quando há contato sem etapa; sem etapas na loja, a lista vem vazia.
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts`
+- [x] Origem e campanha: só linhas com conversas ou vendas, ordenadas por conversas, da maior para a menor.
+- [x] Anúncio sem campanha nem UTM vira "Anúncio (campanha não identificada)".
+- [x] Etapas na ordem do funil, mais "Sem etapa" quando há contato sem etapa; sem etapas na loja, a lista vem vazia.
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts`
 
 **Tests**: unit
 **Gate**: quick

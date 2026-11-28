@@ -1,6 +1,6 @@
-import { and, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, eq, gte, lt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { contacts, sales, type Client } from '../db/schema.js';
+import { adSpend, clicks, contacts, funnelStages, sales, type Client, type Click, type Contact, type Origem } from '../db/schema.js';
 import { addDays, fromLocal, isIsoDate, localDate, weekStart } from '../lib/time.js';
 
 export const MAX_PERIOD_DAYS = 366;
@@ -71,6 +71,59 @@ function buildSeries(period: ResultsPeriod, contactDays: string[], saleDays: str
   return { granularity: daily ? 'dia' : 'semana', points: [...points.values()] };
 }
 
+export interface BreakdownRow {
+  conversas: number;
+  vendas: number;
+  valorCentavos: number;
+}
+
+export interface OrigemRow extends BreakdownRow {
+  origem: Origem;
+}
+
+export interface CampanhaRow extends BreakdownRow {
+  name: string;
+}
+
+export interface EtapaRow {
+  name: string;
+  contatos: number;
+}
+
+const NO_CAMPAIGN = '__sem_campanha__';
+
+/** Google Ads campaign names the store has spend rows for. Names only: no cost is read. */
+async function campaignNames(db: Db, clientId: number): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ id: adSpend.campaignId, name: adSpend.campaignName })
+    .from(adSpend)
+    .where(eq(adSpend.clientId, clientId));
+  return new Map(rows.map((r) => [r.id, r.name]));
+}
+
+/** Same campaign rules as the admin's weekly report; null for contacts that did not come from an ad. */
+function campaignKeyOf(contact: Contact, click: Click | null, names: Map<string, string>): string | null {
+  if (contact.origem !== 'anuncio') return null;
+  if (click?.campaignId) return click.campaignId;
+  const utm = click?.utmCampaign ?? contact.campanha;
+  if (!utm) return NO_CAMPAIGN;
+  if (names.has(utm)) return utm;
+  const lower = utm.toLowerCase();
+  for (const [id, name] of names) if (name.toLowerCase() === lower) return id;
+  return `utm:${utm}`;
+}
+
+function campaignName(key: string, names: Map<string, string>): string {
+  if (key === NO_CAMPAIGN) return 'Anúncio (campanha não identificada)';
+  if (key.startsWith('utm:')) return key.slice(4);
+  return names.get(key) ?? `Campanha ${key}`;
+}
+
+/** Most conversations first; ties by value, then by name, so the order never flickers. */
+function byConversas<T extends BreakdownRow>(label: (row: T) => string) {
+  return (a: T, b: T) => b.conversas - a.conversas || b.valorCentavos - a.valorCentavos || label(a).localeCompare(label(b), 'pt-BR');
+}
+
 export interface ResultsReport {
   conversas: number;
   vendas: number;
@@ -83,6 +136,11 @@ export interface ResultsReport {
   /** Contacts of the period still open, with no "Vendeu" or "Não comprou". */
   pendentes: number;
   series: ResultsSeries;
+  origens: OrigemRow[];
+  /** Contacts that came from an ad, by campaign. */
+  campanhas: CampanhaRow[];
+  /** The store's funnel stages in order, then "Sem etapa" when some contact has none; empty when the store has no stages. */
+  etapas: EtapaRow[];
 }
 
 /**
@@ -94,28 +152,63 @@ export async function resultsReport(db: Db, client: Client, period: ResultsPerio
   const to = fromLocal(addDays(period.ate, 1), client.timezone);
 
   const periodContacts = await db
-    .select()
+    .select({ contact: contacts, click: clicks })
     .from(contacts)
+    .leftJoin(clicks, eq(clicks.id, contacts.clickId))
     .where(and(eq(contacts.clientId, client.id), gte(contacts.firstMessageAt, from), lt(contacts.firstMessageAt, to)));
   const periodSales = await db
-    .select()
+    .select({ sale: sales, contact: contacts, click: clicks })
     .from(sales)
+    .innerJoin(contacts, eq(contacts.id, sales.contactId))
+    .leftJoin(clicks, eq(clicks.id, contacts.clickId))
     .where(and(eq(sales.clientId, client.id), gte(sales.soldAt, from), lt(sales.soldAt, to)));
 
-  const valorCentavos = periodSales.reduce((sum, s) => sum + s.valorCentavos, 0);
-  const vendeu = periodContacts.filter((c) => c.status === 'vendeu').length;
+  const valorCentavos = periodSales.reduce((sum, { sale }) => sum + sale.valorCentavos, 0);
+  const vendeu = periodContacts.filter(({ contact }) => contact.status === 'vendeu').length;
+
+  const names = await campaignNames(db, client.id);
+  const origens = new Map<Origem, OrigemRow>();
+  const campanhas = new Map<string, CampanhaRow>();
+  const origemRow = (origem: Origem) => origens.get(origem) ?? origens.set(origem, { origem, conversas: 0, vendas: 0, valorCentavos: 0 }).get(origem)!;
+  const campanhaRow = (key: string) =>
+    campanhas.get(key) ?? campanhas.set(key, { name: campaignName(key, names), conversas: 0, vendas: 0, valorCentavos: 0 }).get(key)!;
+  for (const { contact, click } of periodContacts) {
+    origemRow(contact.origem).conversas++;
+    const key = campaignKeyOf(contact, click, names);
+    if (key) campanhaRow(key).conversas++;
+  }
+  for (const { sale, contact, click } of periodSales) {
+    const o = origemRow(contact.origem);
+    o.vendas++;
+    o.valorCentavos += sale.valorCentavos;
+    const key = campaignKeyOf(contact, click, names);
+    if (key) {
+      const c = campanhaRow(key);
+      c.vendas++;
+      c.valorCentavos += sale.valorCentavos;
+    }
+  }
+
+  const stages = await db.select().from(funnelStages).where(eq(funnelStages.clientId, client.id)).orderBy(asc(funnelStages.position), asc(funnelStages.id));
+  const etapas: EtapaRow[] = stages.map((st) => ({ name: st.name, contatos: periodContacts.filter(({ contact }) => contact.stageId === st.id).length }));
+  const semEtapa = periodContacts.filter(({ contact }) => contact.stageId === null).length;
+  if (etapas.length && semEtapa) etapas.push({ name: 'Sem etapa', contatos: semEtapa });
+
   return {
     conversas: periodContacts.length,
     vendas: periodSales.length,
     valorCentavos,
     ticketMedioCentavos: periodSales.length ? Math.round(valorCentavos / periodSales.length) : null,
-    maiorVendaCentavos: periodSales.length ? Math.max(...periodSales.map((s) => s.valorCentavos)) : null,
+    maiorVendaCentavos: periodSales.length ? Math.max(...periodSales.map(({ sale }) => sale.valorCentavos)) : null,
     taxaConversao: periodContacts.length ? vendeu / periodContacts.length : null,
-    pendentes: periodContacts.filter((c) => c.status === 'aberto').length,
+    pendentes: periodContacts.filter(({ contact }) => contact.status === 'aberto').length,
     series: buildSeries(
       period,
-      periodContacts.map((c) => localDate(c.firstMessageAt, client.timezone)),
-      periodSales.map((s) => localDate(s.soldAt, client.timezone)),
+      periodContacts.map(({ contact }) => localDate(contact.firstMessageAt, client.timezone)),
+      periodSales.map(({ sale }) => localDate(sale.soldAt, client.timezone)),
     ),
+    origens: [...origens.values()].sort(byConversas((r) => r.origem)),
+    campanhas: [...campanhas.values()].sort(byConversas((r) => r.name)),
+    etapas,
   };
 }
