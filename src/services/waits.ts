@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, gte, inArray, lt, max } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { contacts, conversationBlocks, conversationMessages, conversations, leadWaitDismissals, type Client, type Sender } from '../db/schema.js';
+import { contactPastMarks, contacts, conversationBlocks, conversationMessages, conversations, leadWaitDismissals, type Client, type Sender } from '../db/schema.js';
 import { deadlineAt, hoursFromColumn } from '../lib/businessHours.js';
 import { DAY_MS } from '../lib/time.js';
 
@@ -165,12 +165,14 @@ const DUE_LOOKBACK_MS = 90 * DAY_MS;
 export async function countOverdueWaits(db: Db, client: Client, range: { from: number; to: number }, now = Date.now()): Promise<number | null> {
   if (!hasAlert(client)) return null;
   const convs = await db
-    .select({ id: conversations.id, phone: conversations.phone, status: contacts.status, statusAt: contacts.statusAt })
+    .select({ id: conversations.id, phone: conversations.phone, contactId: contacts.id, status: contacts.status, statusAt: contacts.statusAt })
     .from(conversations)
     .innerJoin(contacts, and(eq(contacts.clientId, conversations.clientId), eq(contacts.phone, conversations.phone)))
     .where(and(eq(conversations.clientId, client.id), gte(conversations.lastMessageAt, range.from - DUE_LOOKBACK_MS), lt(conversations.startedAt, range.to)));
   const waits = await loadWaits(db, client.id, convs);
   const blocked = await blockedPhones(db, client.id);
+  const past = await db.select().from(contactPastMarks).where(eq(contactPastMarks.clientId, client.id));
+  const wasMarked = (contactId: number, at: number) => past.some((m) => m.contactId === contactId && m.markedAt <= at && at < m.endedAt);
   const hours = hoursFromColumn(client.businessHours);
   let total = 0;
   for (const c of convs) {
@@ -179,7 +181,7 @@ export async function countOverdueWaits(db: Db, client: Client, range: { from: n
       const due = deadlineAt(w.startAt, client.alertMinutes, client.timezone, hours);
       if (due === null || due > now || due < range.from || due >= range.to) continue;
       if (w.endedAt !== null && w.endedAt <= due) continue;
-      if (c.status !== 'aberto' && c.statusAt <= due) continue;
+      if ((c.status !== 'aberto' && c.statusAt <= due) || wasMarked(c.contactId, due)) continue;
       total++;
     }
   }

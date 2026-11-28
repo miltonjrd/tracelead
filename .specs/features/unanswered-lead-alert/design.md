@@ -101,6 +101,13 @@ alertMinutes: integer('alert_minutes').notNull().default(30)
 { clientId: number /* FK clients, cascade */; phone: string; upToAt: number; createdAt: number }
 ```
 
+```typescript
+// nova tabela contact_past_marks, índice (client_id, contact_id)
+{ contactId: number /* FK contacts, cascade */; clientId: number; markedAt: number; endedAt: number }
+```
+
+`contacts` guarda só a última `status_at`. Toda mudança de status passa por `keepMark` (`src/services/marks.ts`) para o critério 6 de Resultados continuar valendo depois de reabrir ou marcar de novo. Marcações sobrescritas antes desta versão não são recuperáveis. Achado da verificação.
+
 Uma linha por dispensa: o histórico é necessário para "Esperas acima do prazo" excluir as dispensadas. "Ignorar contato" apaga as linhas do número.
 
 ---

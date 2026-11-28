@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { contacts } from '../src/db/schema.js';
+import { contacts, sales } from '../src/db/schema.js';
+import { createClient, createUser } from '../src/services/accounts.js';
+import { markNotBought, markSold, reopen } from '../src/services/panel.js';
+import { deleteSale, updateSale } from '../src/services/sales.js';
 import { fromLocal } from '../src/lib/time.js';
 import { clearConversation } from '../src/services/conversations/lifecycle.js';
 import { resolveResultsPeriod } from '../src/services/results.js';
@@ -54,6 +57,56 @@ test('ALRT C55: contato já marcado quando o prazo venceria não conta', async (
   // Marked only after the deadline had passed: the lead did wait too long.
   await addLead(db, client, [['c', TEN]], { status: 'nao_comprou', statusAt: TEN + 90 * MIN });
   assert.equal(await countOverdueWaits(db, client, YESTERDAY, NOW), 1);
+
+  // A second store, so the cases above do not mix with these.
+  const other = await store();
+  {
+  const { db, client } = other;
+  const user = await createUser(db, { username: 'vendedora', password: 'senha-123456', role: 'client', clientId: client.id });
+  const mark = TEN + 10 * MIN; // before the deadline of 10:30
+  const nextDay = at('2026-11-28', '09:00');
+  const lead = async () => (await addLead(db, client, [['c', TEN]])).contactId;
+  const count = () => countOverdueWaits(db, client, YESTERDAY, NOW);
+
+  const reopened = await lead();
+  await markNotBought(db, client.id, reopened, mark);
+  assert.equal(await count(), 0);
+  await reopen(db, client.id, reopened, nextDay);
+  assert.equal(await count(), 0, 'reaberto');
+
+  const remarked = await lead();
+  await markNotBought(db, client.id, remarked, mark);
+  await markNotBought(db, client.id, remarked, nextDay);
+  assert.equal(await count(), 0, 'marcado de novo');
+
+  const resold = await lead();
+  await markNotBought(db, client.id, resold, mark);
+  await markSold(db, client.id, resold, 1000, user.id, nextDay);
+  assert.equal(await count(), 0, 'vendeu depois');
+  await reopen(db, client.id, resold, nextDay + MIN);
+  assert.equal(await count(), 0, 'venda desfeita');
+
+  const deleted = await lead();
+  await markSold(db, client.id, deleted, 1000, user.id, mark);
+  const [sale] = await db.select().from(sales).where(eq(sales.contactId, deleted));
+  await deleteSale(db, client.id, sale!.id, nextDay);
+  assert.equal(await count(), 0, 'venda excluída pelo gestor');
+
+  // A sale moved by the admin onto a lead that was already marked overwrites that mark too.
+  const source = (await addLead(db, client, [['c', TEN], ['l', TEN + MIN]])).contactId;
+  const target = await addLead(db, client, [['c', TEN]]);
+  await markNotBought(db, client.id, target.contactId, mark);
+  await markSold(db, client.id, source, 1000, user.id, mark);
+  const [moving] = await db.select().from(sales).where(eq(sales.contactId, source));
+  await updateSale(db, client, moving!.id, { valorCentavos: 1000, soldAt: mark, phone: target.phone }, nextDay);
+  assert.equal(await count(), 0, 'venda movida pelo gestor');
+
+  // Marked and reopened before the deadline: the lead was open when it fell due.
+  const quick = await lead();
+  await markNotBought(db, client.id, quick, mark);
+  await reopen(db, client.id, quick, TEN + 20 * MIN);
+  assert.equal(await count(), 1);
+  }
 });
 
 test('ALRT C56: conversa limpa com espera sem resposta não conta', async () => {
@@ -77,6 +130,15 @@ async function screen() {
   return { ...ctx, client, get };
 }
 
+/** A zone whose date is not Sao Paulo's right now: one of these two always differs. */
+const FAR_ZONE = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'].find((tz) => localDate(Date.now(), tz) !== today())!;
+
+async function farScreen() {
+  const s = await screen();
+  const client = await alertStore(s.db, s.client, { timezone: FAR_ZONE });
+  return { ...s, client, farToday: localDate(Date.now(), FAR_ZONE) };
+}
+
 /** The page shows exactly that one day, with only that shortcut marked. */
 function assertDay(page: string, day: string, shortcut: string, label: string) {
   assert.match(page, new RegExp(`<a class="active" href="/painel/resultados\\?atalho=${shortcut}">${label}</a>`));
@@ -93,6 +155,8 @@ test('ALRT C50: Hoje mostra o dia atual no fuso da loja com o atalho marcado', a
   const page = await s.get('?atalho=hoje');
   assertDay(page, today(), 'hoje', 'Hoje');
   assert.equal(tile(page, 'Conversas'), '1');
+  const far = await farScreen();
+  assertDay(await far.get('?atalho=hoje'), far.farToday, 'hoje', 'Hoje');
 });
 
 test('ALRT C51: Ontem mostra o dia anterior com o atalho marcado', async () => {
@@ -103,6 +167,8 @@ test('ALRT C51: Ontem mostra o dia anterior com o atalho marcado', async () => {
   const page = await s.get('?atalho=ontem');
   assertDay(page, yesterday(), 'ontem', 'Ontem');
   assert.equal(tile(page, 'Conversas'), '2');
+  const far = await farScreen();
+  assertDay(await far.get('?atalho=ontem'), addDays(far.farToday, -1), 'ontem', 'Ontem');
 });
 
 test('ALRT C52: o cartão Não comprou conta os contatos hoje Não comprou marcados no período', async () => {
@@ -116,8 +182,15 @@ test('ALRT C52: o cartão Não comprou conta os contatos hoje Não comprou marca
   // An older contact marked yesterday counts by the mark, not by the first message.
   const old = await addContact(s.db, s.client, addDays(today(), -20), { status: 'nao_comprou' });
   await s.db.update(contacts).set({ statusAt: at(yesterday(), '16:00') }).where(eq(contacts.id, old));
+  const otherStore = await createClient(s.db, { name: 'Loja B' });
+  await addContact(s.db, otherStore, yesterday(), { status: 'nao_comprou' });
   assert.equal(tile(await s.get('?atalho=ontem'), 'Não comprou'), '3');
   assert.equal(tile(await s.get('?atalho=hoje'), 'Não comprou'), '0');
+  // Marked today: after the end of "Ontem".
+  const late = await addContact(s.db, s.client, yesterday(), { status: 'nao_comprou' });
+  await s.db.update(contacts).set({ statusAt: at(today(), '00:00') }).where(eq(contacts.id, late));
+  assert.equal(tile(await s.get('?atalho=ontem'), 'Não comprou'), '3');
+  assert.equal(tile(await s.get('?atalho=hoje'), 'Não comprou'), '1');
 });
 
 test('ALRT C53: Esperas acima do prazo conta as que estouraram no período, mesmo respondidas depois, só em loja com alerta', async () => {
@@ -127,6 +200,9 @@ test('ALRT C53: Esperas acima do prazo conta as que estouraram no período, mesm
   await addLead(s.db, s.client, [['c', ten]]);
   await addLead(s.db, s.client, [['c', ten], ['l', ten + 5 * MIN]]);
   assert.equal(tile(await s.get('?atalho=ontem'), 'Esperas acima do prazo'), '2');
+  // Still inside the deadline: not counted today.
+  await addLead(s.db, s.client, [['c', Date.now() - MIN]]);
+  assert.equal(tile(await s.get('?atalho=hoje'), 'Esperas acima do prazo'), '0');
   // Cloud API still shows the attendance block, but the store has no alert.
   await alertStore(s.db, s.client, { whatsappMode: 'cloud' });
   const cloud = await s.get('?atalho=ontem');

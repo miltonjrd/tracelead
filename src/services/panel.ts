@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gte, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, funnelStages, ORIGENS, sales, type Client, type Contact, type Origem, type Sale } from '../db/schema.js';
+import { keepMark } from './marks.js';
 import { addDays, DAY_MS, fromLocal, isIsoDate, localDate } from '../lib/time.js';
 
 export class PanelError extends Error {}
@@ -167,13 +168,17 @@ export async function markSold(
     tx.insert(sales)
       .values({ clientId, contactId, valorCentavos, soldAt: now, marcadoPor: userId, createdAt: now, updatedAt: now })
       .run();
+    keepMark(tx, contactId, now);
     tx.update(contacts).set({ status: 'vendeu', statusAt: now }).where(eq(contacts.id, contactId)).run();
   });
 }
 
 export async function markNotBought(db: Db, clientId: number, contactId: number, now = Date.now()): Promise<void> {
   await requireContact(db, clientId, contactId);
-  await db.update(contacts).set({ status: 'nao_comprou', statusAt: now }).where(eq(contacts.id, contactId));
+  db.transaction((tx) => {
+    keepMark(tx, contactId, now);
+    tx.update(contacts).set({ status: 'nao_comprou', statusAt: now }).where(eq(contacts.id, contactId)).run();
+  });
 }
 
 /** Undoes "vendeu" / "não comprou". A sale already sent to Google Ads can only be fixed by the admin. */
@@ -190,11 +195,15 @@ export async function reopen(db: Db, clientId: number, contactId: number, now = 
     if (sale?.exportadaEm) throw new PanelError('Essa venda já foi enviada ao Google Ads. Peça a correção ao gestor.');
     db.transaction((tx) => {
       if (sale) tx.delete(sales).where(eq(sales.id, sale.id)).run();
+      keepMark(tx, contactId, now);
       tx.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId)).run();
     });
     return;
   }
-  await db.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId));
+  db.transaction((tx) => {
+    keepMark(tx, contactId, now);
+    tx.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId)).run();
+  });
 }
 
 export function isOrigem(v: unknown): v is Origem {

@@ -326,6 +326,23 @@ export const leadWaitDismissals = sqliteTable(
   (t) => [primaryKey({ columns: [t.clientId, t.phone, t.upToAt] })],
 );
 
+/**
+ * A "Vendeu" or "Não comprou" that was later undone or marked again: the contact keeps only the last
+ * `status_at`, and "Esperas acima do prazo" needs to know whether a lead was marked at an earlier instant.
+ */
+export const contactPastMarks = sqliteTable(
+  'contact_past_marks',
+  {
+    contactId: integer('contact_id')
+      .notNull()
+      .references(() => contacts.id, { onDelete: 'cascade' }),
+    clientId: integer('client_id').notNull(),
+    markedAt: integer('marked_at').notNull(),
+    endedAt: integer('ended_at').notNull(),
+  },
+  (t) => [index('contact_past_marks_client_idx').on(t.clientId, t.contactId)],
+);
+
 export const OPTION_KINDS = ['motivo', 'objecao', 'criterio'] as const;
 export type OptionKind = (typeof OPTION_KINDS)[number];
 export const RATINGS = ['fez', 'parcial', 'nao_fez', 'na'] as const;
