@@ -222,9 +222,9 @@ T8 → T9
 
 **Done when**:
 
-- [ ] O tipo de `active` aceita `'resultados'` e o link leva a `/painel/resultados`.
-- [ ] As outras telas do painel mostram o item, na ordem Contatos, Resultados, Funil, WhatsApp.
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts test/funnel.test.ts test/whatsappPanel.test.ts test/flow.test.ts test/convScreen.test.ts`
+- [x] O tipo de `active` aceita `'resultados'` e o link leva a `/painel/resultados`.
+- [x] As outras telas do painel mostram o item, na ordem Contatos, Resultados, Funil, WhatsApp.
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts test/funnel.test.ts test/whatsappPanel.test.ts test/flow.test.ts test/convScreen.test.ts`
 
 **Tests**: unit
 **Gate**: full

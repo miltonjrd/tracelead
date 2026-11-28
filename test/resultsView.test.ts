@@ -309,3 +309,13 @@ test('RES-07 AC4: sem conversa registrada aparece a mensagem no lugar dos cartõ
   assert.equal(tile(block, 'Sem resposta'), null);
   assert.doesNotMatch(block, /<table/);
 });
+
+test('menu: Resultados fica entre Contatos e Funil e marca a página atual', async () => {
+  const { panelNav } = await import('../src/views/panel.js');
+  const labels = (nav: string) => [...nav.matchAll(/<a class="side-link[^"]*"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+  const results = String(panelNav('resultados'));
+  assert.deepEqual(labels(results), ['Contatos', 'Resultados', 'Funil', 'WhatsApp']);
+  assert.match(results, /<a class="side-link active" href="\/painel\/resultados" aria-current="page">Resultados<\/a>/);
+  assert.equal(results.match(/aria-current/g)?.length, 1);
+  assert.doesNotMatch(String(panelNav('contatos')), /side-link active" href="\/painel\/resultados"/);
+});

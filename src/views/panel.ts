@@ -37,11 +37,12 @@ function expiry(lastMessageAt: number, now: number): SafeHtml | '' {
 }
 
 /** Sidebar of the store panel. */
-export function panelNav(active: 'contatos' | 'funil' | 'whatsapp'): SafeHtml {
+export function panelNav(active: 'contatos' | 'resultados' | 'funil' | 'whatsapp'): SafeHtml {
   const link = (key: typeof active, href: string, label: string) =>
     html`<a class="side-link${key === active ? ' active' : ''}" href="${href}"${key === active ? html` aria-current="page"` : ''}>${label}</a>`;
   return html`<nav class="side-nav" aria-label="Painel">
     ${link('contatos', '/painel', 'Contatos')}
+    ${link('resultados', '/painel/resultados', 'Resultados')}
     ${link('funil', '/painel/funil', 'Funil')}
     ${link('whatsapp', '/painel/whatsapp', 'WhatsApp')}
   </nav>`;
