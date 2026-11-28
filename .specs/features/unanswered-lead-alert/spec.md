@@ -199,12 +199,12 @@ Dimensões: validação (prazo), falha parcial (consulta que falha, WhatsApp des
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| ALRT-01 | P1 Lista na loja: entrada e saída (critérios 1-12, 18-19) | T1, T3, T6, T13 | Implementing |
-| ALRT-02 | P1 Lista na loja: contador e atualização (critérios 13-17) | T6, T7 | Implementing |
-| ALRT-03 | P1 Som e notificação (critérios 1-13) | T8, T9, T13 | Implementing |
-| ALRT-04 | P1 Dispensar (critérios 1-5) | T2, T4, T6 | Implementing |
-| ALRT-05 | P1 Prazo e gestor (critérios 1-12) | T2, T5, T10 | Implementing |
-| ALRT-06 | P2 Resumo em Resultados (critérios 1-8) | T11, T12 | Implementing |
+| ALRT-01 | P1 Lista na loja: entrada e saída (critérios 1-12, 18-19) | T1, T3, T6, T13 | Verified |
+| ALRT-02 | P1 Lista na loja: contador e atualização (critérios 13-17) | T6, T7 | Verified |
+| ALRT-03 | P1 Som e notificação (critérios 1-13) | T8, T9, T13 | Verified |
+| ALRT-04 | P1 Dispensar (critérios 1-5) | T2, T4, T6 | Verified |
+| ALRT-05 | P1 Prazo e gestor (critérios 1-12) | T2, T5, T10 | Verified |
+| ALRT-06 | P2 Resumo em Resultados (critérios 1-8) | T11, T12 | Verified |
 
 **Coverage:** 6 total, 6 mapped to tasks, 0 unmapped
 
