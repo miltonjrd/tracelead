@@ -9,8 +9,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: inline below (sem `design.md`: sem decisão de arquitetura nova; segue serviço + view + rota como `attendance`/`conversations`)
-**Status**: Draft
-**Approved**: [written when the user approves - YYYY-MM-DD - user: "their words"]
+**Status**: Approved
+**Approved**: 2026-11-28 - user: "Aprovo"
 **Build**: `npm run build; npm run typecheck`
 **Run results**: `npx tsx --test --test-reporter=spec test/results*.test.ts`
 
@@ -80,11 +80,11 @@ T8 → T9
 
 **Done when**:
 
-- [ ] Sem parâmetros, ou com atalho desconhecido, ou com data inválida: 7 dias até hoje, atalho `7`, sem aviso.
-- [ ] `atalho=30` e `atalho=90` terminam hoje.
-- [ ] `de` e `ate` válidos viram o período, `atalho` nulo; `de` depois de `ate` volta aos 7 dias com aviso `invertido`.
-- [ ] Período acima de 366 dias vira 366 dias terminando em `ate`, com aviso `limite`.
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts`
+- [x] Sem parâmetros, ou com atalho desconhecido, ou com data inválida: 7 dias até hoje, atalho `7`, sem aviso.
+- [x] `atalho=30` e `atalho=90` terminam hoje.
+- [x] `de` e `ate` válidos viram o período, `atalho` nulo; `de` depois de `ate` volta aos 7 dias com aviso `invertido`.
+- [x] Período acima de 366 dias vira 366 dias terminando em `ate`, com aviso `limite`.
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
