@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, max } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, conversationBlocks, conversationMessages, conversations, leadWaitDismissals, type Client, type Sender } from '../db/schema.js';
 import { deadlineAt, hoursFromColumn } from '../lib/businessHours.js';
@@ -115,4 +115,24 @@ export async function overdueLeads(db: Db, client: Client, now = Date.now()): Pr
     out.push({ contactId: c.contactId, name: c.name, phone: c.phone, startAt: wait.startAt, lastClientAt: wait.lastClientAt });
   }
   return out.sort((a, b) => a.startAt - b.startAt);
+}
+
+/**
+ * "Não precisa responder": dismisses the lead up to `upToAt`, the last message the screen showed, and never
+ * past the last one recorded. False when the contact is not of this store.
+ */
+export async function dismissWait(db: Db, clientId: number, contactId: number, upToAt: number, now = Date.now()): Promise<boolean> {
+  const contact = await db.query.contacts.findFirst({ where: and(eq(contacts.id, contactId), eq(contacts.clientId, clientId)) });
+  if (!contact) return false;
+  const [last] = await db
+    .select({ at: max(conversationMessages.sentAt) })
+    .from(conversationMessages)
+    .innerJoin(conversations, eq(conversations.id, conversationMessages.conversationId))
+    .where(and(eq(conversations.clientId, clientId), eq(conversations.phone, contact.phone), eq(conversationMessages.sender, 'cliente')));
+  if (last?.at == null || !Number.isInteger(upToAt) || upToAt <= 0) return true;
+  await db
+    .insert(leadWaitDismissals)
+    .values({ clientId, phone: contact.phone, upToAt: Math.min(upToAt, last.at), createdAt: now })
+    .onConflictDoNothing();
+  return true;
 }
