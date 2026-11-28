@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/unanswered-lead-alert/design.md`
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-28 - user: "Aprovo, execute aqui"
 **Build**: `npm run typecheck; npm run build`
 **Run unit**: `npx tsx --test --test-reporter=spec test/alert*.test.ts test/results*.test.ts`
@@ -511,4 +511,4 @@ Proof: run unit | ✔ ALRT C61: conversa sem nenhuma resposta começa a espera n
 
 **Settled mid-build:** execução inline, sem batch workers - user: "Aprovo, execute aqui"; trocar `ontem` por `anteontem` no exemplo de atalho desconhecido de dois testes antigos - user: "sim" (à pergunta "Posso fazer essa troca e continuar?")
 **Dispatched:** none
-**Walked:** none
+**Walked:** Chromium headless 1280x800, app real em banco descartável no scratchpad (não em data/tracker.db), WhatsApp simulado como conectado; login loja e admin. Lista: só o lead de 45 min aparece, o de 10 min não; contador 1. Ativar alertas: som uma vez, depois um aviso para a espera já estourada (notificação "Marina Souza espera há 45 min"). Lead novo apareceu em 31 s com som e notificação, sem apagar a busca; recarregar não avisou de novo. Resposta da loja e "Não precisa responder" tiraram os leads. Resultados "Hoje": Esperas acima do prazo 2, Não comprou 0. 360 px sem rolagem lateral; aviso de som bloqueado visível sem toque. Admin: lista por loja e contador, permissão continua default; prazo 60 salvo e a lista esvazia. Console sem erros. Não conferido: som audível, notificação no Windows e clique nela (headless).
