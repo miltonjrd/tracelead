@@ -10,7 +10,7 @@ test('período: sem parâmetros são os 7 dias até hoje, sem aviso', () => {
 
 test('período: atalho desconhecido ou data inválida voltam aos 7 dias sem aviso', () => {
   const seven = { de: '2026-11-22', ate: '2026-11-28', atalho: '7', notice: null };
-  assert.deepEqual(resolveResultsPeriod({ atalho: 'ontem' }, TODAY), seven);
+  assert.deepEqual(resolveResultsPeriod({ atalho: 'anteontem' }, TODAY), seven);
   assert.deepEqual(resolveResultsPeriod({ de: '2026-13-40', ate: '2026-11-10' }, TODAY), seven);
   assert.deepEqual(resolveResultsPeriod({ de: '2026-11-01' }, TODAY), seven);
 });

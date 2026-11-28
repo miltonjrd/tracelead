@@ -80,7 +80,7 @@ test('RES-01 AC5: acima de 366 dias mostra 366 dias até a data Até com o aviso
 
 test('RES-01 edge: atalho desconhecido ou data inválida abrem os 7 dias sem aviso', async () => {
   const { get } = await screen();
-  for (const url of ['/painel/resultados?atalho=ontem', '/painel/resultados?de=abc&ate=2026-13-45', '/painel/resultados?de=2026-01-01', '/painel/resultados?de=a&de=b&ate=c']) {
+  for (const url of ['/painel/resultados?atalho=anteontem', '/painel/resultados?de=abc&ate=2026-13-45', '/painel/resultados?de=2026-01-01', '/painel/resultados?de=a&de=b&ate=c']) {
     const res = await get(url);
     assert.equal(res.statusCode, 200, url);
     assert.match(res.text, new RegExp(`name="de" value="${day(6)}"`), url);

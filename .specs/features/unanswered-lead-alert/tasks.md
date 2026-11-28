@@ -272,8 +272,8 @@ T12 → T13
 
 **Done when**:
 
-- [ ] Testes de C52, C53, C54, C55, C56 escritos com o nome da linha do check e passando
-- [ ] Gate quick passa
+- [x] Testes de C54, C55, C56 escritos (C52 e C53 falam do cartão e são provados na tela, em T12) com o nome da linha do check e passando
+- [x] Gate quick passa
 
 **Tests**: unit
 **Gate**: quick
@@ -291,7 +291,7 @@ T12 → T13
 
 **Done when**:
 
-- [ ] Testes de C50, C51, C57 escritos com o nome da linha do check e passando
+- [ ] Testes de C50, C51, C52, C53, C57 escritos com o nome da linha do check e passando
 - [ ] Gate full passa
 
 **Tests**: integration
@@ -509,6 +509,6 @@ Proof: run unit | ✔ ALRT C61: conversa sem nenhuma resposta começa a espera n
 
 ## Handoff
 
-**Settled mid-build:** execução inline, sem batch workers - user: "Aprovo, execute aqui"
+**Settled mid-build:** execução inline, sem batch workers - user: "Aprovo, execute aqui"; trocar `ontem` por `anteontem` no exemplo de atalho desconhecido de dois testes antigos - user: "sim" (à pergunta "Posso fazer essa troca e continuar?")
 **Dispatched:** none
 **Walked:** none

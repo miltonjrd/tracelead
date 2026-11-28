@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, max } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, lt, max } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, conversationBlocks, conversationMessages, conversations, leadWaitDismissals, type Client, type Sender } from '../db/schema.js';
 import { deadlineAt, hoursFromColumn } from '../lib/businessHours.js';
@@ -153,3 +153,35 @@ export async function overdueByStore(db: Db, stores: Client[], now = Date.now())
 }
 
 export const countLeads = (groups: StoreWaits[]) => groups.reduce((n, g) => n + g.leads.length, 0);
+
+/** How far before a period a chat may have gone quiet and still fall due inside it: 480 minutes even at 1 h a week. */
+const DUE_LOOKBACK_MS = 90 * DAY_MS;
+
+/**
+ * Waits of leads that used up the deadline in `[from, to)`, answered later or not; null for a store without
+ * the alert. Left out: dismissed waits, leads already marked when it would fall due, and cleared chats
+ * whose wait has no recorded reply.
+ */
+export async function countOverdueWaits(db: Db, client: Client, range: { from: number; to: number }, now = Date.now()): Promise<number | null> {
+  if (!hasAlert(client)) return null;
+  const convs = await db
+    .select({ id: conversations.id, phone: conversations.phone, status: contacts.status, statusAt: contacts.statusAt })
+    .from(conversations)
+    .innerJoin(contacts, and(eq(contacts.clientId, conversations.clientId), eq(contacts.phone, conversations.phone)))
+    .where(and(eq(conversations.clientId, client.id), gte(conversations.lastMessageAt, range.from - DUE_LOOKBACK_MS), lt(conversations.startedAt, range.to)));
+  const waits = await loadWaits(db, client.id, convs);
+  const blocked = await blockedPhones(db, client.id);
+  const hours = hoursFromColumn(client.businessHours);
+  let total = 0;
+  for (const c of convs) {
+    for (const w of waits.get(c.id)!) {
+      if (w.dismissed || (w.endedAt === null && blocked.has(c.phone))) continue;
+      const due = deadlineAt(w.startAt, client.alertMinutes, client.timezone, hours);
+      if (due === null || due > now || due < range.from || due >= range.to) continue;
+      if (w.endedAt !== null && w.endedAt <= due) continue;
+      if (c.status !== 'aberto' && c.statusAt <= due) continue;
+      total++;
+    }
+  }
+  return total;
+}

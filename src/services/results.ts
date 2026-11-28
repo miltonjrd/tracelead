@@ -1,10 +1,11 @@
-import { and, asc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, count, eq, gte, lt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { adSpend, clicks, contacts, funnelStages, sales, type Client, type Click, type Contact, type Origem } from '../db/schema.js';
 import { addDays, fromLocal, isIsoDate, localDate, weekStart } from '../lib/time.js';
 
 export const MAX_PERIOD_DAYS = 366;
-const ATALHOS = { '7': 7, '30': 30, '90': 90 } as const;
+/** Each shortcut: how many days it covers and how many days before today it ends. */
+const ATALHOS = { hoje: [1, 0], ontem: [1, 1], '7': [7, 0], '30': [30, 0], '90': [90, 0] } as const;
 export type Atalho = keyof typeof ATALHOS;
 export type PeriodNotice = 'invertido' | 'limite';
 
@@ -17,7 +18,9 @@ export interface ResultsPeriod {
 }
 
 function preset(atalho: Atalho, today: string, notice: PeriodNotice | null = null): ResultsPeriod {
-  return { de: addDays(today, 1 - ATALHOS[atalho]), ate: today, atalho, notice };
+  const [days, ago] = ATALHOS[atalho];
+  const ate = addDays(today, -ago);
+  return { de: addDays(ate, 1 - days), ate, atalho, notice };
 }
 
 function daysBetween(de: string, ate: string): number {
@@ -27,7 +30,7 @@ function daysBetween(de: string, ate: string): number {
 /** The period asked in the URL: a shortcut, or "de" and "ate"; anything else is the last 7 days. */
 export function resolveResultsPeriod(query: Record<string, string | undefined>, today: string): ResultsPeriod {
   const atalho = query.atalho;
-  if (atalho === '7' || atalho === '30' || atalho === '90') return preset(atalho, today);
+  if (atalho && Object.hasOwn(ATALHOS, atalho)) return preset(atalho as Atalho, today);
   const { de, ate } = query;
   if (!isIsoDate(de) || !isIsoDate(ate)) return preset('7', today);
   if (de > ate) return preset('7', today, 'invertido');
@@ -133,6 +136,8 @@ export interface ResultsReport {
   maiorVendaCentavos: number | null;
   /** Share (0 to 1) of the period's contacts now marked "Vendeu"; null when the period has no contacts. */
   taxaConversao: number | null;
+  /** Contacts now marked "Não comprou" whose mark fell in the period. */
+  naoComprou: number;
   /** Contacts of the period still open, with no "Vendeu" or "Não comprou". */
   pendentes: number;
   series: ResultsSeries;
@@ -162,6 +167,11 @@ export async function resultsReport(db: Db, client: Client, period: ResultsPerio
     .innerJoin(contacts, eq(contacts.id, sales.contactId))
     .leftJoin(clicks, eq(clicks.id, contacts.clickId))
     .where(and(eq(sales.clientId, client.id), gte(sales.soldAt, from), lt(sales.soldAt, to)));
+
+  const [lost] = await db
+    .select({ total: count() })
+    .from(contacts)
+    .where(and(eq(contacts.clientId, client.id), eq(contacts.status, 'nao_comprou'), gte(contacts.statusAt, from), lt(contacts.statusAt, to)));
 
   const valorCentavos = periodSales.reduce((sum, { sale }) => sum + sale.valorCentavos, 0);
   const vendeu = periodContacts.filter(({ contact }) => contact.status === 'vendeu').length;
@@ -201,6 +211,7 @@ export async function resultsReport(db: Db, client: Client, period: ResultsPerio
     ticketMedioCentavos: periodSales.length ? Math.round(valorCentavos / periodSales.length) : null,
     maiorVendaCentavos: periodSales.length ? Math.max(...periodSales.map(({ sale }) => sale.valorCentavos)) : null,
     taxaConversao: periodContacts.length ? vendeu / periodContacts.length : null,
+    naoComprou: lost!.total,
     pendentes: periodContacts.filter(({ contact }) => contact.status === 'aberto').length,
     series: buildSeries(
       period,
