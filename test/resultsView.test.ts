@@ -330,3 +330,14 @@ test('tela: o gráfico usa classes e nenhum estilo inline, que a política de se
     assert.match(page, /<i class="swatch swatch-vendas"/);
   }
 });
+
+test('RES-08 AC6: Conversas atendidas conta as conversas respondidas, sem as sem resposta', async () => {
+  const { db, client } = await attendanceStore(); // 3 conversas: 2 respondidas, 1 sem resposta
+  const block = section(await renderWithAttendance(db, client), 'Atendimento')!;
+  assert.equal(tile(block, 'Conversas atendidas'), '2');
+  assert.equal(tile(block, 'Sem resposta'), '1');
+  const none = newDb();
+  const other = await setConversationMode(none, await newClient(none), 'metrics');
+  await addConversation(none, other, '2026-11-25', [['c', 0]]); // só sem resposta
+  assert.equal(tile(section(await renderWithAttendance(none, other), 'Atendimento')!, 'Conversas atendidas'), '0');
+});

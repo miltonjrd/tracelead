@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { deleteSale as deleteSaleService } from '../src/services/sales.js';
 import { openDb, type Db } from '../src/db/client.js';
 import { adSpend, clicks, clients, contacts, conversationMessages, conversations, sales, type Client, type ContactStatus, type Origem } from '../src/db/schema.js';
 import { createClient } from '../src/services/accounts.js';
@@ -75,8 +76,9 @@ export async function addSpend(db: Db, client: Client, day: string, campaignId: 
     .values({ clientId: client.id, date: day, campaignId, campaignName, costMicros: 12_340_000, clicks: 57, impressions: 4321, updatedAt: NOW });
 }
 
-export async function deleteSale(db: Db, id: number): Promise<void> {
-  await db.delete(sales).where(eq(sales.id, id));
+/** Deletes a sale the way the admin's "Excluir" does, which also reopens a contact left with no sale. */
+export async function deleteSale(db: Db, client: Client, id: number): Promise<void> {
+  await deleteSaleService(db, client.id, id);
 }
 
 /** Turns the conversation recorder on for the store and returns the updated row. */

@@ -87,7 +87,7 @@ test('RES-02 edge: venda apagada fica fora de vendas e valor', async () => {
   const { db, client, a } = await seeded();
   const extra = await addSale(db, client, a, '2026-11-27', 10_000);
   assert.equal((await resultsReport(db, client, period)).vendas, 3);
-  await deleteSale(db, extra);
+  await deleteSale(db, client, extra);
   const r = await resultsReport(db, client, period);
   assert.equal(r.vendas, 2);
   assert.equal(r.valorCentavos, 55_050);

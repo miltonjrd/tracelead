@@ -120,6 +120,8 @@ O cliente (dono ou atendente da loja) só vê no `/painel` a lista de contatos, 
 4. IF a loja tem a análise ligada e nenhuma conversa do período foi registrada THEN the system SHALL mostrar "Nenhuma conversa registrada neste período." no lugar dos cartões e da tabela.
 5. The system SHALL contar o atendimento pelo mesmo período e fuso dos outros blocos.
 
+6. The system SHALL contar em "Conversas atendidas" as conversas do período em que a loja mandou ao menos uma mensagem, isto é, o total de conversas menos as "Sem resposta".  <!-- added after verification: the card name alone left the count undefined -->
+
 **Independent Test**: Loja em "Só horários" com uma conversa respondida em 3 minutos: o bloco aparece com a faixa "Até 5 min" em 1; a mesma loja em "Desligado" não mostra o bloco.
 
 ---
@@ -139,15 +141,16 @@ O cliente (dono ou atendente da loja) só vê no `/painel` a lista de contatos, 
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| RES-01 | P1 Resumo: período (critérios 1-5) | - | Pending |
-| RES-02 | P1 Resumo: cartões (critérios 6-11, 15-16) | - | Pending |
-| RES-03 | P1 Resumo: gráfico (critérios 12-14) | - | Pending |
-| RES-04 | P1 Resumo: quebras (critérios 17-20) | - | Pending |
-| RES-05 | P1 Resumo: privacidade (critérios 21-22) | - | Pending |
-| RES-06 | P1 Acesso: menu e isolamento (critérios 1-5) | - | Pending |
-| RES-07 | P2 Atendimento (critérios 1-5) | - | Pending |
+| RES-01 | P1 Resumo: período (critérios 1-5) | T1, T5, T9 | Verified |
+| RES-02 | P1 Resumo: cartões (critérios 6-11, 15-16) | T2, T5, T6 | Verified |
+| RES-03 | P1 Resumo: gráfico (critérios 12-14) | T3, T6 | Verified |
+| RES-04 | P1 Resumo: quebras (critérios 17-20) | T4, T6 | Verified |
+| RES-05 | P1 Resumo: privacidade (critérios 21-22) | T6, T9 | Verified |
+| RES-06 | P1 Acesso: menu e isolamento (critérios 1-5) | T6, T8, T9 | Verified |
+| RES-07 | P2 Atendimento (critérios 1-5) | T7, T9 | Verified |
+| RES-08 | P2 Atendimento (critério 6) | T7 | Verified |
 
-**Coverage:** 7 total, 0 mapped to tasks, 7 unmapped ⚠️
+**Coverage:** 8 total, 8 mapped to tasks, 0 unmapped
 
 ---
 

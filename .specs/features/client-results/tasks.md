@@ -365,6 +365,9 @@ Proof: run results | ✔ RES-01 edge: atalho desconhecido ou data inválida abre
 **C37** - Loja que nunca recebeu contato mostra os cartões em zero e a mensagem de período vazio (RES-02, borda)
 Proof: run results | ✔ RES-02 edge: loja sem contatos mostra zeros e a mensagem de período vazio
 
+**C38** - "Conversas atendidas" conta as conversas do período em que a loja respondeu: o total menos as "Sem resposta" (RES-08, AC 6)
+Proof: run results | ✔ RES-08 AC6: Conversas atendidas conta as conversas respondidas, sem as sem resposta
+
 ---
 
 ## Handoff
