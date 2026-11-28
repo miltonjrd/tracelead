@@ -101,11 +101,11 @@ T8 → T9
 
 **Done when**:
 
-- [ ] Conversas = contatos com primeira mensagem no período; vendas e valor = vendas com `soldAt` no período.
-- [ ] Ticket médio e maior venda são nulos sem vendas; taxa = contatos do período com status `vendeu` ÷ contatos do período, nula sem conversas.
-- [ ] Pendentes = contatos do período com status `aberto`.
-- [ ] Venda de contato de antes do período conta a venda e não a conversa; venda apagada fica fora.
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts`
+- [x] Conversas = contatos com primeira mensagem no período; vendas e valor = vendas com `soldAt` no período.
+- [x] Ticket médio e maior venda são nulos sem vendas; taxa = contatos do período com status `vendeu` ÷ contatos do período, nula sem conversas.
+- [x] Pendentes = contatos do período com status `aberto`.
+- [x] Venda de contato de antes do período conta a venda e não a conversa; venda apagada fica fora.
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
