@@ -1,7 +1,7 @@
 import { and, eq, gte, lt } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, sales, type Client } from '../db/schema.js';
-import { addDays, fromLocal, isIsoDate } from '../lib/time.js';
+import { addDays, fromLocal, isIsoDate, localDate, weekStart } from '../lib/time.js';
 
 export const MAX_PERIOD_DAYS = 366;
 const ATALHOS = { '7': 7, '30': 30, '90': 90 } as const;
@@ -35,6 +35,42 @@ export function resolveResultsPeriod(query: Record<string, string | undefined>, 
   return { de, ate, atalho: null, notice: null };
 }
 
+/** One bar pair of the chart: a day (`de` = `ate`) or a week clipped by the period. */
+export interface SeriesPoint {
+  de: string;
+  ate: string;
+  conversas: number;
+  vendas: number;
+}
+
+export interface ResultsSeries {
+  granularity: 'dia' | 'semana';
+  points: SeriesPoint[];
+}
+
+/** Up to this many days the chart has a pair of bars per day; above it, per week. */
+export const DAILY_MAX_DAYS = 31;
+
+function buildSeries(period: ResultsPeriod, contactDays: string[], saleDays: string[]): ResultsSeries {
+  const daily = daysBetween(period.de, period.ate) <= DAILY_MAX_DAYS;
+  const bucketStart = (day: string) => (daily ? day : weekStart(day));
+  const points = new Map<string, SeriesPoint>();
+  for (let day = period.de; day <= period.ate; day = addDays(day, 1)) {
+    const start = bucketStart(day);
+    if (points.has(start)) continue;
+    const end = daily ? day : addDays(start, 6);
+    points.set(start, {
+      de: start < period.de ? period.de : start,
+      ate: end > period.ate ? period.ate : end,
+      conversas: 0,
+      vendas: 0,
+    });
+  }
+  for (const day of contactDays) points.get(bucketStart(day))!.conversas++;
+  for (const day of saleDays) points.get(bucketStart(day))!.vendas++;
+  return { granularity: daily ? 'dia' : 'semana', points: [...points.values()] };
+}
+
 export interface ResultsReport {
   conversas: number;
   vendas: number;
@@ -46,6 +82,7 @@ export interface ResultsReport {
   taxaConversao: number | null;
   /** Contacts of the period still open, with no "Vendeu" or "Não comprou". */
   pendentes: number;
+  series: ResultsSeries;
 }
 
 /**
@@ -75,5 +112,10 @@ export async function resultsReport(db: Db, client: Client, period: ResultsPerio
     maiorVendaCentavos: periodSales.length ? Math.max(...periodSales.map((s) => s.valorCentavos)) : null,
     taxaConversao: periodContacts.length ? vendeu / periodContacts.length : null,
     pendentes: periodContacts.filter((c) => c.status === 'aberto').length,
+    series: buildSeries(
+      period,
+      periodContacts.map((c) => localDate(c.firstMessageAt, client.timezone)),
+      periodSales.map((s) => localDate(s.soldAt, client.timezone)),
+    ),
   };
 }

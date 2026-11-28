@@ -122,9 +122,9 @@ T8 → T9
 
 **Done when**:
 
-- [ ] Período de 31 dias ou menos: um ponto por dia, inclusive os dias zerados.
-- [ ] Período acima de 31 dias: um ponto por semana, com a primeira e a última cortadas pelo período.
-- [ ] Gate check passes: `npx tsx --test test/results*.test.ts`
+- [x] Período de 31 dias ou menos: um ponto por dia, inclusive os dias zerados.
+- [x] Período acima de 31 dias: um ponto por semana, com a primeira e a última cortadas pelo período.
+- [x] Gate check passes: `npx tsx --test test/results*.test.ts`
 
 **Tests**: unit
 **Gate**: quick
