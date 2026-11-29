@@ -191,13 +191,13 @@ Falha e limite do worker, sessão inválida, modo `cloud`, origem estranha e API
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NEXT-01 | P1: Banco e serviços atuais no Next | Execute | Implementing |
-| NEXT-02 | P1: Login atual vale no Next | Execute | Implementing |
-| NEXT-03 | P1: Estado e QR vindos do worker | Execute | Implementing |
-| NEXT-04 | P1: Caddy divide as rotas | Execute | Implementing |
-| NEXT-05 | P1: CSP com nonce | Execute | Implementing |
-| NEXT-06 | P1: Resultado do teste | Execute | Implementing |
-| NEXT-07 | P1: Recuperação depois de falha do worker | Execute | Implementing |
+| NEXT-01 | P1: Banco e serviços atuais no Next | Execute | Verified |
+| NEXT-02 | P1: Login atual vale no Next | Execute | Verified |
+| NEXT-03 | P1: Estado e QR vindos do worker | Execute | Verified |
+| NEXT-04 | P1: Caddy divide as rotas | Execute | Verified |
+| NEXT-05 | P1: CSP com nonce | Execute | Verified |
+| NEXT-06 | P1: Resultado do teste | Execute | Verified |
+| NEXT-07 | P1: Recuperação depois de falha do worker | Execute | Verified |
 
 ---
 

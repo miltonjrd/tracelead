@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 21,
+  "next_id": 26,
   "lessons": [
     {
       "id": "L-001",
@@ -364,6 +364,96 @@
       ],
       "created": "2026-11-28T23:04:01Z",
       "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-021",
+      "key": "ac_gap::exclude folders from a path matcher with the trailing slash and test a sibling path that only shares the prefix",
+      "text": "Exclude folders from a path matcher with the trailing slash and test a sibling path that only shares the prefix",
+      "signal": "ac_gap",
+      "scope": "web/proxy",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "web/proxy.ts matcher; C28 (web/proxy)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-022",
+      "key": "weak_test::test every branch of a rule shown on screen including the ones fed by values from another process",
+      "text": "Test every branch of a rule shown on screen, including the ones fed by values from another process",
+      "signal": "weak_test",
+      "scope": "web/tests",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C1 (web/tests)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-023",
+      "key": "ac_gap::give every polling screen a criterion for how it recovers after a failed request",
+      "text": "Give every polling screen a criterion for how it recovers after a failed request",
+      "signal": "ac_gap",
+      "scope": "web/ui",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "web/lib/view.ts; NEXT-07 (web/ui)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-024",
+      "key": "weak_test::prove browser behaviour such as timers and confirmations with an automated browser test",
+      "text": "Prove browser behaviour such as timers and confirmations with an automated browser test",
+      "signal": "weak_test",
+      "scope": "web/tests",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C14-C16, C30 (web/tests)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-025",
+      "key": "ac_gap::use case sensitive route matchers in the proxy and test an uppercase path",
+      "text": "Use case-sensitive route matchers in the proxy and test an uppercase path",
+      "signal": "ac_gap",
+      "scope": "proxy",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Caddyfile.spike; C25 (proxy)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
     }
   ]
 }

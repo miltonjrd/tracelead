@@ -134,6 +134,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md finding 10 (browser)
 - last seen: 2026-11-28T23:04:01Z
 
+### L-021 - Exclude folders from a path matcher with the trailing slash and test a sibling path that only shares the prefix
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `web/proxy` · harmful: 0
+- features: nextjs-spike
+- evidence: web/proxy.ts matcher; C28 (web/proxy)
+- last seen: 2026-11-29T02:56:26Z
+
+### L-022 - Test every branch of a rule shown on screen, including the ones fed by values from another process
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web/tests` · harmful: 0
+- features: nextjs-spike
+- evidence: C1 (web/tests)
+- last seen: 2026-11-29T02:56:26Z
+
+### L-023 - Give every polling screen a criterion for how it recovers after a failed request
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `web/ui` · harmful: 0
+- features: nextjs-spike
+- evidence: web/lib/view.ts; NEXT-07 (web/ui)
+- last seen: 2026-11-29T02:56:26Z
+
+### L-024 - Prove browser behaviour such as timers and confirmations with an automated browser test
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web/tests` · harmful: 0
+- features: nextjs-spike
+- evidence: C14-C16, C30 (web/tests)
+- last seen: 2026-11-29T02:56:26Z
+
+### L-025 - Use case-sensitive route matchers in the proxy and test an uppercase path
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `proxy` · harmful: 0
+- features: nextjs-spike
+- evidence: Caddyfile.spike; C25 (proxy)
+- last seen: 2026-11-29T02:56:26Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
