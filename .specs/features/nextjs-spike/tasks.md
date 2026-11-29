@@ -113,13 +113,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-01 cobertos por esta tarefa passam
-- [ ] Gate `quick` passa
+- [x] Os checks de NEXT-01 cobertos por esta tarefa passam
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
 **Commit**: `feat(db): open the database without migrating`
 
+
+**Status**: Done
 ---
 
 ### T3: API interna do WhatsApp com token, ligada pelo servidor atual
