@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: sem `design.md`; a arquitetura está na spec e nas notas abaixo
-**Status**: In Progress
+**Status**: Done
 **Approved**: 2026-11-28 - user: "aprovo, execute e use revisor"
 **Build**: `npm run typecheck; npm run build; npm run web:build --if-present`
 **Run unit**: `npx tsx --test --test-reporter=spec test/*.test.ts`
@@ -273,13 +273,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-06 cobertos por esta tarefa passam
-- [ ] Gate `build` passa
+- [x] Os checks de NEXT-06 cobertos por esta tarefa passam
+- [x] Gate `build` passa
 
 **Tests**: none
 **Gate**: build
 **Commit**: `docs(specs): record next spike result`
 
+
+**Status**: Done
 ---
 
 ## Checks
@@ -389,4 +391,11 @@ Proof: walk - verificado no navegador ou na leitura do relatório, com o resulta
 
 **Settled mid-build:** none
 **Dispatched:** none
-**Walked:** none
+**Walked:** 2026-11-28, Chromium sem janela (Playwright instalado fora do projeto).
+1. Compose com Caddy e Baileys real: login em `https://localhost:18443/login` (loja criada pela CLI), `/painel/whatsapp`, "Conectar WhatsApp"; o QR real apareceu sem recarregar, zero violação de CSP na tela. Nenhum número pareado.
+2. Next + API interna + WhatsApp falso (`seed` e `startNext` de `test/web/harness.ts`, cookie do login do Fastify):
+   - C14: consultas em 6,5 s: conectando 3, aguardando_qr 4, reconectando 3; desconectado, qr_expirado, conectado e substituida 0. O QR trocou sozinho, sem recarregar.
+   - C15: "Conectar WhatsApp", "Gerar novo QR" e "Reconectar WhatsApp" mostraram "Conectando…" sem recarregar.
+   - C16: a confirmação "Desconectar o WhatsApp? Novos contatos deixam de chegar."; cancelar não mandou pedido; aceitar desconectou no worker e mostrou "O WhatsApp ainda não está conectado.", sem recarregar.
+   - C30: abrir, conectar, ver o QR e desconectar: zero violação de CSP e zero erro no console.
+3. C32 e C33: `result.md` traz veredito e evidência das cinco dúvidas, ajustes, problemas e a estimativa com sua base.

@@ -175,12 +175,12 @@ Falha e limite do worker, sessão inválida, modo `cloud`, origem estranha e API
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NEXT-01 | P1: Banco e serviços atuais no Next | Specify | Pending |
-| NEXT-02 | P1: Login atual vale no Next | Specify | Pending |
-| NEXT-03 | P1: Estado e QR vindos do worker | Specify | Pending |
-| NEXT-04 | P1: Caddy divide as rotas | Specify | Pending |
-| NEXT-05 | P1: CSP com nonce | Specify | Pending |
-| NEXT-06 | P1: Resultado do teste | Specify | Pending |
+| NEXT-01 | P1: Banco e serviços atuais no Next | Execute | Implementing |
+| NEXT-02 | P1: Login atual vale no Next | Execute | Implementing |
+| NEXT-03 | P1: Estado e QR vindos do worker | Execute | Implementing |
+| NEXT-04 | P1: Caddy divide as rotas | Execute | Implementing |
+| NEXT-05 | P1: CSP com nonce | Execute | Implementing |
+| NEXT-06 | P1: Resultado do teste | Execute | Implementing |
 
 ---
 
