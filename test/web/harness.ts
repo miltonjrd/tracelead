@@ -4,6 +4,26 @@ import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { buildApp } from '../../src/app.js';
+import { loadConfig } from '../../src/config.js';
+import { openDb } from '../../src/db/client.js';
+import { createClient, createUser } from '../../src/services/accounts.js';
+import { WhatsAppSessions } from '../../src/services/whatsappSessions.js';
+import { FakeTimers, fakeFactory, silentLog } from '../fakeWhatsApp.js';
+
+export async function seed() {
+  const path = tempDbPath();
+  const db = openDb(path);
+  const config = loadConfig({ BASE_URL: 'http://localhost', BACKUP_DIR: join(path, '..', 'backups') });
+  const timers = new FakeTimers();
+  const fake = fakeFactory();
+  const sessions = new WhatsAppSessions(db, { maxSessions: 5, socketFactory: fake.factory, log: silentLog(), schedule: timers.schedule });
+  const app = await buildApp({ config, db, sessions });
+  const client = await createClient(db, { name: 'Loja Teste' });
+  await createUser(db, { username: 'admin', password: 'admin-pass-123', role: 'admin' });
+  const user = await createUser(db, { username: 'loja', password: 'loja-pass-123', role: 'client', clientId: client.id });
+  return { path, db, config, app, sessions, fake, timers, client, user };
+}
 
 const root = resolve(import.meta.dirname, '../..');
 

@@ -173,13 +173,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-02 cobertos por esta tarefa passam
-- [ ] Gate `full` passa
+- [x] Os checks de NEXT-02 cobertos por esta tarefa passam
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
 **Commit**: `feat(web): reuse the current login session`
 
+
+**Status**: Done
 ---
 
 ### T6: CSP com nonce e cabeçalhos de segurança

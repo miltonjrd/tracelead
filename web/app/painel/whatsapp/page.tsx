@@ -1,8 +1,12 @@
 import { connection } from 'next/server.js';
-import { db } from '../../../lib/db.js';
+import { requireStore } from '../../../lib/session.js';
 
 export default async function WhatsAppPage() {
   await connection();
-  const rows = await db().query.clients.findMany();
-  return <main>{rows.length}</main>;
+  const client = await requireStore();
+  return (
+    <main data-store={client.id}>
+      <h1>WhatsApp</h1>
+    </main>
+  );
 }

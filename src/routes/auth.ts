@@ -3,19 +3,11 @@ import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { html } from '../lib/html.js';
 import { changeOwnPassword } from '../services/accounts.js';
-import { authenticate, createSession, deleteSession, resolveSession, SESSION_TTL_MS } from '../services/auth.js';
+import { authenticate, createSession, deleteSession, resolveSession, SESSION_COOKIE, sessionCookieOptions } from '../services/auth.js';
 import { flash, page } from '../views/layout.js';
 
-export const SESSION_COOKIE = 'sid';
-
 export function setSessionCookie(reply: FastifyReply, token: string, config: Config): void {
-  reply.setCookie(SESSION_COOKIE, token, {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: config.baseUrl.startsWith('https://'),
-    maxAge: SESSION_TTL_MS / 1000,
-  });
+  reply.setCookie(SESSION_COOKIE, token, sessionCookieOptions(config.baseUrl));
 }
 
 export function isHtmx(req: FastifyRequest): boolean {
