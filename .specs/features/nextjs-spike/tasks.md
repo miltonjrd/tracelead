@@ -213,13 +213,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-03 cobertos por esta tarefa passam
-- [ ] Gate `full` passa
+- [x] Os checks de NEXT-03 cobertos por esta tarefa passam
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
 **Commit**: `feat(web): add worker client`
 
+
+**Status**: Done
 ---
 
 ### T8: Tela de WhatsApp com estado, QR, conectar e desconectar

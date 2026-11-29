@@ -17,7 +17,7 @@ export interface Config {
   meta: { appSecret: string; verifyToken: string };
   whatsapp: { maxSessions: number };
   /** API the Next app uses to reach the WhatsApp sessions; off while `token` is empty. */
-  internalApi: { token: string; port: number };
+  internalApi: { token: string; port: number; url: string };
   /** Where chat text and audio are kept; `key` is null when CONVERSATION_KEY is missing or not 64 hex characters. */
   conversation: { key: Buffer | null; dbPath: string; audioDir: string; backfill: { from: string; until: string } | null };
   googleAds: {
@@ -96,7 +96,11 @@ export function loadConfig(env: Env = process.env): Config {
     },
     whatsapp: { maxSessions: positiveInt(get('BAILEYS_MAX_SESSIONS'), 5) },
     conversation,
-    internalApi: { token: get('INTERNAL_API_TOKEN'), port: positiveInt(get('INTERNAL_PORT'), 3001) },
+    internalApi: {
+      token: get('INTERNAL_API_TOKEN'),
+      port: positiveInt(get('INTERNAL_PORT'), 3001),
+      url: get('INTERNAL_API_URL', `http://127.0.0.1:${positiveInt(get('INTERNAL_PORT'), 3001)}`).replace(/\/$/, ''),
+    },
     meta: {
       appSecret: get('META_APP_SECRET'),
       verifyToken: get('META_VERIFY_TOKEN'),
