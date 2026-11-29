@@ -19,3 +19,7 @@ test('a tela só consulta de novo com a conexão em andamento, e o QR não vai n
   );
   assert.doesNotMatch(JSON.stringify(models), /QR-X/);
 });
+
+test('sem resposta do worker a tela continua consultando', () => {
+  assert.deepEqual(screenModel('baileys', { kind: 'unavailable' }), { kind: 'unavailable', poll: true });
+});

@@ -3,7 +3,6 @@
 import { refresh } from 'next/cache.js';
 import { config } from '../../../lib/db.js';
 import { requireStore } from '../../../lib/session.js';
-import { UNAVAILABLE_MESSAGE } from '../../../lib/view.js';
 import { askWorker, type WorkerCommand } from '../../../lib/worker.js';
 
 export interface ActionState {
@@ -16,8 +15,8 @@ async function command(name: WorkerCommand): Promise<ActionState> {
   if (client.whatsappMode !== 'baileys') return {};
   const reply = await askWorker(config().internalApi, client.id, name);
   refresh();
-  if (reply.kind === 'limit') return { error: reply.message };
-  return reply.kind === 'unavailable' ? { error: UNAVAILABLE_MESSAGE } : {};
+  // A worker that is down shows in the refreshed screen itself, and leaves no message behind when it returns.
+  return reply.kind === 'limit' ? { error: reply.message } : {};
 }
 
 export async function connect(): Promise<ActionState> {

@@ -18,7 +18,7 @@ export function WhatsAppStatus({ model, qrSvg, health }: Props) {
   const [refreshing, startRefresh] = useTransition();
   const [connected, connectAction, connecting] = useActionState<ActionState>(connect, {});
   const [disconnected, disconnectAction, disconnecting] = useActionState<ActionState>(disconnect, {});
-  const poll = model.kind === 'status' && model.poll;
+  const poll = model.kind !== 'cloud' && model.poll;
 
   // The next question is only scheduled after the previous answer arrived, so slow ones don't pile up.
   useEffect(() => {

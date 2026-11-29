@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, before, beforeEach, mock, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import QRCode from 'qrcode';
 import { clicks, clients } from '../../src/db/schema.js';
@@ -85,6 +85,24 @@ test('C1: a tela mostra o aviso de conexão do connectionHealth para a loja da s
     const body = await page();
     assert.match(body, /Confira a conexão/);
     assert.match(body, /5 cliques no WhatsApp nas últimas 24 h e nenhuma mensagem recebida\./);
+  } finally {
+    await ctx.db.delete(clicks);
+  }
+  // The other reason depends on when WhatsApp last spoke, which only the worker knows.
+  await ctx.sessions.disconnect(ctx.client.id);
+  await ctx.sessions.connect(ctx.client.id);
+  const realNow = Date.now.bind(Date);
+  const clock = mock.method(Date, 'now', () => realNow() - 13 * 60 * 60 * 1000);
+  try {
+    ctx.fake.last().open();
+  } finally {
+    clock.mock.restore();
+  }
+  await ctx.db.insert(clicks).values({ clientId: ctx.client.id, ref: 'MUDO1', createdAt: Date.now() });
+  try {
+    assert.match(await page(), /Nenhuma mensagem chegou há 13 h, mas houve 1 clique no WhatsApp nesse período\./);
+    await ctx.db.insert(clicks).values({ clientId: ctx.client.id, ref: 'MUDO2', createdAt: Date.now() });
+    assert.match(await page(), /há 13 h, mas houve 2 cliques no WhatsApp/);
   } finally {
     await ctx.db.delete(clicks);
   }

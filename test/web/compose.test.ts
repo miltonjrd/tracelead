@@ -68,6 +68,35 @@ test('C24: /painel/whatsapp e /_next chegam ao Next pelo Caddy', async () => {
   assert.equal(anonymous.headers.location, '/login', 'o redirecionamento mantém o endereço público');
 });
 
+test('uma ação da tela passa pela conferência de origem atrás do Caddy', async () => {
+  const html = (await call('/painel/whatsapp', { headers: { cookie } })).body;
+  const form = (html.match(/<form\b[\s\S]*?<\/form>/g) ?? []).find((f) => f.includes('>Conectar WhatsApp</button>'))!;
+  // In cloud mode the action never reaches the worker, so nothing here talks to WhatsApp.
+  compose('exec', '-T', 'app', 'node', 'dist/cli.js', 'update-client', '--id', '1', '--whatsapp-mode', 'cloud');
+  try {
+    const send = (origin: string) => {
+      const boundary = 'limite-do-teste';
+      const body = [...form.matchAll(/<input\b[^>]*>/g)]
+        .map(([input]) => {
+          const name = input.match(/name="([^"]*)"/)![1]!;
+          const value = (input.match(/value="([^"]*)"/)?.[1] ?? '').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+          return `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
+        })
+        .join('') + `--${boundary}--\r\n`;
+      return call('/painel/whatsapp', {
+        method: 'POST', body,
+        headers: { cookie, origin, 'content-type': `multipart/form-data; boundary=${boundary}`, 'content-length': String(Buffer.byteLength(body)) },
+      });
+    };
+    const ours = await send(BASE);
+    assert.equal(ours.status, 200);
+    assert.match(ours.body, /Não há nada para conectar aqui/);
+    assert.ok((await send('https://outro.exemplo')).status >= 400);
+  } finally {
+    compose('exec', '-T', 'app', 'node', 'dist/cli.js', 'update-client', '--id', '1', '--whatsapp-mode', 'baileys');
+  }
+});
+
 test('C25: os outros caminhos chegam ao Fastify', async () => {
   for (const path of ['/painel', '/painel/whatsapp/estado', '/painel/resultados', '/login']) {
     const r = await call(path, { headers: path === '/login' ? {} : { cookie } });
@@ -80,6 +109,9 @@ test('C25: os outros caminhos chegam ao Fastify', async () => {
   const tracker = await call('/t.js');
   assert.equal(tracker.status, 200);
   assert.equal(tracker.headers['access-control-allow-origin'], '*');
+  for (const path of ['/PAINEL/WHATSAPP', '/_NEXT/x', '/painel/Whatsapp']) {
+    assert.ok(!fromNext(await call(path, { headers: { cookie } })), path);
+  }
   const webhook = await call('/webhook?hub.mode=subscribe&hub.verify_token=errado&hub.challenge=1');
   assert.equal(webhook.status, 403);
 });

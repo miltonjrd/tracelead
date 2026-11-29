@@ -25,7 +25,8 @@ const nonceOf = (csp: string) => csp.match(/'nonce-([^']+)'/)?.[1];
 
 test('C28: a CSP traz as diretivas do Fastify com nonce só no script-src', async () => {
   const fastify = String((await ctx.app.inject({ method: 'GET', url: '/login' })).headers['content-security-policy']);
-  for (const path of ['/painel/whatsapp', '/pagina-que-nao-existe']) {
+  // Paths that merely start like the static folder are pages too.
+  for (const path of ['/painel/whatsapp', '/pagina-que-nao-existe', '/_next/staticx', '/_next/static']) {
     const { csp, body } = await get(path);
     const nonce = nonceOf(csp);
     assert.ok(nonce, path);
@@ -45,9 +46,14 @@ test('C29: cada resposta da mesma página tem um nonce diferente', async () => {
 });
 
 test('C31: o HTML vem com nosniff, Referrer-Policy e no-store', async () => {
-  const { res } = await get();
-  assert.match(res.headers.get('content-type')!, /^text\/html/);
-  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(res.headers.get('referrer-policy'), 'same-origin');
-  assert.equal(res.headers.get('cache-control'), 'no-store');
+  for (const path of ['/painel/whatsapp', '/pagina-que-nao-existe', '/_next/staticx', '/_next/static']) {
+    const { res } = await get(path);
+    assert.match(res.headers.get('content-type')!, /^text\/html/, path);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
+    assert.equal(res.headers.get('referrer-policy'), 'same-origin', path);
+    const cache = res.headers.get('cache-control')!;
+    // The screen sends exactly Fastify's value. On its own 404 Next replaces it with a longer list.
+    if (path === '/painel/whatsapp') assert.equal(cache, 'no-store');
+    else assert.ok(cache.split(/,\s*/).includes('no-store') && !/public|s-maxage/.test(cache), `${path}: ${cache}`);
+  }
 });

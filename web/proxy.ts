@@ -32,4 +32,4 @@ function pass(request: NextRequest, headers: Record<string, string>): NextRespon
 }
 
 // Every page gets the headers; the static build files need none.
-export const config = { matcher: ['/((?!_next/static).*)'] };
+export const config = { matcher: ['/((?!_next/static/).*)'] };

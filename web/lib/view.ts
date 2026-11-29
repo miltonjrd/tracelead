@@ -18,7 +18,8 @@ const CONNECT_LABEL: Partial<Record<State, string>> = {
 
 export type ScreenModel =
   | { kind: 'cloud' }
-  | { kind: 'unavailable' }
+  /** The worker gave no answer; the screen keeps asking until it does. */
+  | { kind: 'unavailable'; poll: true }
   | {
       kind: 'status';
       state: State;
@@ -32,7 +33,7 @@ export type ScreenModel =
 /** What the screen shows. The QR string stays out: only its drawing reaches the browser. */
 export function screenModel(mode: 'baileys' | 'cloud', reply: WorkerReply | null): ScreenModel {
   if (mode === 'cloud') return { kind: 'cloud' };
-  if (reply?.kind !== 'ok') return { kind: 'unavailable' };
+  if (reply?.kind !== 'ok') return { kind: 'unavailable', poll: true };
   const { status } = reply;
   return {
     kind: 'status',

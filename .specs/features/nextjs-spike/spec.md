@@ -165,6 +165,22 @@ Dimensões: acesso, validação da origem, falha do worker, concorrência no ban
 
 ---
 
+### P1: Recuperação depois de falha do worker
+
+Acrescentada pela verificação independente: sem isso, uma falha única parava a atualização até a página ser recarregada, o que a tela atual não faz.
+
+**User Story**: Como loja, quero que a tela volte sozinha quando o worker voltar.
+
+**Why P1**: Um deploy do worker no meio da leitura do QR deixaria a tela parada.
+
+**Acceptance Criteria**:
+
+1. WHILE a tela mostra a mensagem de falha na consulta ao worker a tela SHALL consultar a cada 2 segundos e, quando o worker responder, mostrar o estado sem a mensagem e sem recarregar a página.
+
+**Independent Test**: Derrubar o worker com a tela aberta, subir de novo e ver o estado voltar.
+
+---
+
 ## Edge Cases
 
 Falha e limite do worker, sessão inválida, modo `cloud`, origem estranha e API sem token estão nos critérios das histórias acima.
@@ -181,6 +197,7 @@ Falha e limite do worker, sessão inválida, modo `cloud`, origem estranha e API
 | NEXT-04 | P1: Caddy divide as rotas | Execute | Implementing |
 | NEXT-05 | P1: CSP com nonce | Execute | Implementing |
 | NEXT-06 | P1: Resultado do teste | Execute | Implementing |
+| NEXT-07 | P1: Recuperação depois de falha do worker | Execute | Implementing |
 
 ---
 
