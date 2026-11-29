@@ -93,13 +93,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-01 cobertos por esta tarefa passam
-- [ ] Gate `quick` passa
+- [x] Os checks de NEXT-01 cobertos por esta tarefa passam
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
 **Commit**: `test(conversations): build filter dates in the store timezone`
 
+
+**Status**: Done
 ---
 
 ### T2: Permitir abrir o banco sem migrar

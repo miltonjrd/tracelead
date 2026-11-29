@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { clients, contacts, conversationMessages, conversations, readingNoteCriteria, readingNotes, readingOptions, type ConversationMode } from '../src/db/schema.js';
+import { localDate } from '../src/lib/time.js';
 import { login, setup } from './helpers.js';
 
 const MIN = 60_000;
@@ -67,7 +68,7 @@ test('LER-01 AC02/AC03/AC04 na tela: filtros, busca e sorteio usam o serviço', 
   assert.deepEqual(linkedIds((await s.get('?situacao=sem_resposta')).body), [c.id]);
   assert.deepEqual(linkedIds((await s.get('?q=joão')).body), [b.id]);
   assert.deepEqual(linkedIds((await s.get('?q=0001')).body), [a.id]);
-  const iso = (d: number) => new Date(Date.now() - d * DAY).toISOString().slice(0, 10);
+  const iso = (d: number) => localDate(Date.now() - d * DAY, s.client.timezone);
   assert.deepEqual(linkedIds((await s.get(`?de=${iso(4)}&ate=${iso(2)}`)).body), [b.id]);
   assert.match((await s.get('?origem=anuncio&q=maria&situacao=parada')).body, /Nenhuma conversa com estes filtros/);
   // valores inventados na URL são ignorados em vez de quebrar
