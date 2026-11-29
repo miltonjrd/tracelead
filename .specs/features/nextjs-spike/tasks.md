@@ -153,13 +153,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-01 cobertos por esta tarefa passam
-- [ ] Gate `full` passa
+- [x] Os checks de NEXT-01 cobertos por esta tarefa passam
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
 **Commit**: `feat(web): add next app using current services`
 
+
+**Status**: Done
 ---
 
 ### T5: Sessão atual no proxy: redirecionamentos e renovação do cookie
