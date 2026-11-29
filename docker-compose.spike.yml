@@ -1,0 +1,59 @@
+# Local test of the Next.js spike. It reads no .env and publishes only to this machine:
+#   docker compose --env-file /dev/null -f docker-compose.spike.yml up -d --build
+#   https://localhost:18443
+name: tracelead-spike
+
+x-env: &env
+  NODE_ENV: production
+  DATABASE_PATH: /app/data/tracker.db
+  BACKUP_DIR: /app/data/backups
+  BASE_URL: https://localhost:18443
+  TRUST_PROXY: "true"
+  IP_HASH_SECRET: apenas-para-o-teste-local
+  INTERNAL_API_TOKEN: ${SPIKE_INTERNAL_TOKEN:-token-apenas-para-o-teste-local}
+
+services:
+  # The worker: today's Fastify app, with WhatsApp, jobs, migrations and the screens not yet moved.
+  app:
+    build: &build
+      context: .
+      dockerfile: Dockerfile.spike
+    image: tracelead-spike
+    environment:
+      <<: *env
+      ENABLE_JOBS: "false"
+    volumes:
+      - data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      retries: 30
+
+  web:
+    build: *build
+    image: tracelead-spike
+    command: ["node_modules/.bin/next", "start", "web", "-H", "0.0.0.0", "-p", "3000"]
+    environment:
+      <<: *env
+      INTERNAL_API_URL: http://app:3001
+    volumes:
+      - data:/app/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2.10
+    ports:
+      - "127.0.0.1:18080:80"
+      - "127.0.0.1:18443:443"
+    environment:
+      TRACK_DOMAIN: localhost
+    volumes:
+      - ./Caddyfile.spike:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - app
+      - web
+
+volumes:
+  data:

@@ -253,13 +253,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-04 cobertos por esta tarefa passam
-- [ ] Gate `full` passa
+- [x] Os checks de NEXT-04 cobertos por esta tarefa passam
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
 **Commit**: `feat(spike): split routes between next and fastify`
 
+
+**Status**: Done
 ---
 
 ### T10: Relatório do teste com a nova estimativa

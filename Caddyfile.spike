@@ -1,0 +1,7 @@
+{$TRACK_DOMAIN} {
+	encode zstd gzip
+	# Screens already moved to Next. Everything else stays on Fastify.
+	@next path /painel/whatsapp /_next/*
+	reverse_proxy @next web:3000
+	reverse_proxy app:3000
+}

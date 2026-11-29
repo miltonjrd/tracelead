@@ -1,0 +1,17 @@
+# Local test image for the Next.js spike; production keeps using Dockerfile.
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+# Same as Dockerfile: better-sqlite3 ships prebuilt binaries.
+RUN npm ci --ignore-scripts
+COPY tsconfig.json ./
+COPY src ./src
+COPY web ./web
+COPY drizzle ./drizzle
+COPY public ./public
+RUN npm run build && npm run web:build
+ENV NODE_ENV=production
+RUN mkdir -p /app/data && chown node:node /app/data && chown -R node:node /app/web/.next
+USER node
+CMD ["node", "dist/server.js"]
