@@ -15,6 +15,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 **Run unit**: `npx tsx --test --test-reporter=spec test/*.test.ts`
 **Run web**: `npm run web:build && npx tsx --test --test-concurrency=1 --test-reporter=spec test/web/*.test.ts`
 
+Os testes do navegador pedem `npx playwright install chromium` uma vez.
+
 `web:build` passa a existir na T4. Antes dela, o gate usa só `typecheck`, `build` e `npm test`.
 
 ---
@@ -326,13 +328,13 @@ Proof: run web | ✔ C12:
 Proof: run web | ✔ C13:
 
 **C14** - A tela consulta a cada 2 s só em `conectando`, `aguardando_qr` e `reconectando`, sem recarregar (NEXT-03, AC 3)
-Proof: walk - verificado no navegador ou na leitura do relatório, com o resultado anotado no Handoff
+Proof: run web | ✔ C14:
 
 **C15** - Os três botões de conexão pedem a conexão ao worker e mostram o estado sem recarregar (NEXT-03, AC 4)
-Proof: walk - verificado no navegador ou na leitura do relatório, com o resultado anotado no Handoff
+Proof: run web | ✔ C15:
 
 **C16** - "Desconectar" pede confirmação, chama o worker e mostra "Desconectado" sem recarregar (NEXT-03, AC 5)
-Proof: walk - verificado no navegador ou na leitura do relatório, com o resultado anotado no Handoff
+Proof: run web | ✔ C16:
 
 **C17** - Com o limite atingido aparece "Limite de conexões atingido" (NEXT-03, AC 6)
 Proof: run web | ✔ C17:
@@ -374,7 +376,7 @@ Proof: run web | ✔ C28:
 Proof: run web | ✔ C29:
 
 **C30** - Abrir, conectar, ver o QR e desconectar no navegador gera zero violações de CSP (NEXT-05, AC 3)
-Proof: walk - verificado no navegador ou na leitura do relatório, com o resultado anotado no Handoff
+Proof: run web | ✔ C30:
 
 **C31** - O HTML vem com `nosniff`, `Referrer-Policy: same-origin` e `Cache-Control: no-store` (NEXT-05, AC 4)
 Proof: run web | ✔ C31:
@@ -385,12 +387,15 @@ Proof: walk - verificado no navegador ou na leitura do relatório, com o resulta
 **C33** - `result.md` lista ajustes, problemas e a nova estimativa com sua base (NEXT-06, AC 2)
 Proof: walk - verificado no navegador ou na leitura do relatório, com o resultado anotado no Handoff
 
+**C34** - Depois de uma falha na consulta, a tela continua consultando e volta a mostrar o estado, sem a mensagem e sem recarregar (NEXT-07, AC 1)
+Proof: run web | ✔ C34:
+
 ---
 
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** Verifier em HEAD 8900e2a, enviado e retornado (FAIL, 5 achados)
 **Walked:** 2026-11-28, Chromium sem janela (Playwright instalado fora do projeto).
 1. Compose com Caddy e Baileys real: login em `https://localhost:18443/login` (loja criada pela CLI), `/painel/whatsapp`, "Conectar WhatsApp"; o QR real apareceu sem recarregar, zero violação de CSP na tela. Nenhum número pareado.
 2. Next + API interna + WhatsApp falso (`seed` e `startNext` de `test/web/harness.ts`, cookie do login do Fastify):

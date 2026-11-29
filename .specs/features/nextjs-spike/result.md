@@ -12,6 +12,18 @@
 | O Caddy divide as rotas | funciona | Compose local: rotas do Next e do Fastify, API interna fechada por fora e Next recriado sem reiniciar o worker (C24 a C27) |
 | A CSP funciona com nonce | funciona | Nonce novo por resposta, em todos os scripts, sem `unsafe-inline` nem `unsafe-eval`. `style-src` continua `'self'`. Zero violações no navegador (C28 a C31) |
 
+## O que a verificação independente achou
+
+A primeira versão foi reprovada, com cinco achados, todos corrigidos depois:
+
+| Achado | Correção |
+| ------ | -------- |
+| `/_next/staticx` entregava HTML sem CSP, `nosniff` e `Referrer-Policy` | O proxy exclui só a pasta `_next/static/` |
+| Uma única falha do worker parava a atualização da tela | A tela continua consultando (NEXT-07, critério novo) |
+| O aviso de silêncio da conexão não tinha teste | Incluído no C1 |
+| O comportamento no navegador só tinha conferência manual | Testes com Playwright (C14 a C16, C30, C34) e uma ação atrás do Caddy |
+| O Caddy mandava `/PAINEL/WHATSAPP` ao Next | Expressão que diferencia maiúsculas |
+
 ## Não provado
 
 - **Parear um número de verdade.** Só o QR foi exibido. "Conectado" e "Desconectar" foram testados com o WhatsApp falso.
@@ -29,7 +41,7 @@
 | Nome e atributos do cookie movidos para o serviço de login | `src/services/auth.ts`, `src/routes/auth.ts` |
 | CSP em um módulo usado pelos dois apps | `src/lib/csp.ts`, `src/app.ts` |
 | Teste de filtro por data corrigido para o fuso da loja | `test/convListScreen.test.ts` |
-| Dependências do Next e do React, scripts `web:*` e `test:web` | `package.json` |
+| Dependências do Next, do React e do Playwright (só desenvolvimento), scripts `web:*` e `test:web` | `package.json` |
 
 ## Problemas encontrados
 
@@ -42,6 +54,7 @@
 | A 404 padrão do Next usa estilo embutido, que a CSP bloqueia | Página 404 própria |
 | O relógio do WSL2 salta cerca de 3,6 s | Testes medem duração com `performance.now()` |
 | Um teste antigo falhava à noite (data em UTC) | Corrigido |
+| Na 404, o Next troca `Cache-Control: no-store` por `private, no-cache, no-store, max-age=0, must-revalidate` | Aceito: mantém `no-store`. A tela envia o valor exato |
 
 ## Antes de levar a produção
 
