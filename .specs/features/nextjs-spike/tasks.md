@@ -193,13 +193,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-05 cobertos por esta tarefa passam
-- [ ] Gate `full` passa
+- [x] Os checks de NEXT-05 cobertos por esta tarefa passam
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
 **Commit**: `feat(web): send csp with nonce`
 
+
+**Status**: Done
 ---
 
 ### T7: Cliente da API interna com limite de 3 segundos

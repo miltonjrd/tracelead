@@ -5,6 +5,7 @@ import Fastify, { type FastifyServerOptions } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import type { FetchLike } from './jobs/googleAds.js';
+import { contentSecurityPolicy } from './lib/csp.js';
 import { html } from './lib/html.js';
 import { adminRoutes } from './routes/admin.js';
 import { conversationRoutes } from './routes/conversations.js';
@@ -23,16 +24,7 @@ declare module 'fastify' {
   }
 }
 
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'none'",
-].join('; ');
+const CSP = contentSecurityPolicy();
 
 export interface AppDeps {
   config: Config;
