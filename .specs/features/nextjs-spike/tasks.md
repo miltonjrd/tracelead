@@ -133,13 +133,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-03 cobertos por esta tarefa passam
-- [ ] Gate `quick` passa
+- [x] Os checks de NEXT-03 cobertos por esta tarefa passam
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
 **Commit**: `feat(worker): add internal whatsapp api`
 
+
+**Status**: Done
 ---
 
 ### T4: Esqueleto do Next importando banco e serviços de src, com build de produção
