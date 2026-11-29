@@ -12,7 +12,7 @@
     "build": "tsc -p tsconfig.json",
     "web:build": "NEXT_TELEMETRY_DISABLED=1 next build web",
     "web:start": "NEXT_TELEMETRY_DISABLED=1 next start web",
-    "test:web": "npm run web:build && tsx --test --test-concurrency=1 --test-reporter=spec test/web/*.test.ts",
+    "test:web": "npm run web:build && tsx --test --test-concurrency=1 --test-timeout=60000 --test-reporter=spec test/web/*.test.ts",
     "start": "node dist/server.js",
     "cli": "tsx --env-file-if-exists=.env src/cli.ts",
     "db:generate": "drizzle-kit generate",

@@ -11,18 +11,19 @@ import { createClient, createUser } from '../../src/services/accounts.js';
 import { WhatsAppSessions } from '../../src/services/whatsappSessions.js';
 import { FakeTimers, fakeFactory, silentLog } from '../fakeWhatsApp.js';
 
-export async function seed() {
+export async function seed(opts: { maxSessions?: number } = {}) {
   const path = tempDbPath();
   const db = openDb(path);
   const config = loadConfig({ BASE_URL: 'http://localhost', BACKUP_DIR: join(path, '..', 'backups') });
   const timers = new FakeTimers();
   const fake = fakeFactory();
-  const sessions = new WhatsAppSessions(db, { maxSessions: 5, socketFactory: fake.factory, log: silentLog(), schedule: timers.schedule });
+  const log = silentLog();
+  const sessions = new WhatsAppSessions(db, { maxSessions: opts.maxSessions ?? 5, socketFactory: fake.factory, log, schedule: timers.schedule });
   const app = await buildApp({ config, db, sessions });
   const client = await createClient(db, { name: 'Loja Teste' });
   await createUser(db, { username: 'admin', password: 'admin-pass-123', role: 'admin' });
   const user = await createUser(db, { username: 'loja', password: 'loja-pass-123', role: 'client', clientId: client.id });
-  return { path, db, config, app, sessions, fake, timers, client, user };
+  return { path, db, config, app, sessions, fake, timers, log, client, user };
 }
 
 const root = resolve(import.meta.dirname, '../..');

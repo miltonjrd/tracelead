@@ -13,9 +13,10 @@ async function serve(handler: RequestListener) {
 test('cliente da API interna desiste em 3 segundos', async () => {
   const s = await serve(() => {});
   try {
-    const start = Date.now();
+    // Monotonic: the wall clock can jump (WSL2 time sync does).
+    const start = performance.now();
     assert.deepEqual(await askWorker(s.target, 1), { kind: 'unavailable' });
-    const took = Date.now() - start;
+    const took = performance.now() - start;
     assert.equal(WORKER_TIMEOUT_MS, 3000);
     assert.ok(took >= 2900 && took < 4000, `${took} ms`);
   } finally {

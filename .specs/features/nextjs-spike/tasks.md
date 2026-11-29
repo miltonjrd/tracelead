@@ -233,13 +233,15 @@ T8 → T9 → T10
 
 **Done when**:
 
-- [ ] Os checks de NEXT-03 cobertos por esta tarefa passam
-- [ ] Gate `full` passa
+- [x] Os checks de NEXT-03 cobertos por esta tarefa passam
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
 **Commit**: `feat(web): add whatsapp screen`
 
+
+**Status**: Done
 ---
 
 ### T9: Compose local com Next, worker e Caddy dividindo as rotas
