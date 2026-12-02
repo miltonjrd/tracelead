@@ -19,15 +19,21 @@ const cookieOf = (req: Request, name: string) =>
     ?.slice(name.length + 1);
 
 /**
- * The store of the session, and the only source of a store id in the api. Without a valid store session
- * the answer is a 401 in JSON: an api call is never redirected, and nothing of the store goes out.
- * Renewing the cookie is the proxy's job.
+ * The store and the user of the session, and the only source of a store id in the api. Without a valid
+ * store session the answer is a 401 in JSON: an api call is never redirected, and nothing of the store
+ * goes out. Renewing the cookie is the proxy's job.
  */
-export async function storeFromRequest(req: Request, database: Db = db()): Promise<Client | Response> {
+export async function sessionFromRequest(req: Request, database: Db = db()): Promise<{ client: Client; userId: number } | Response> {
   const token = cookieOf(req, SESSION_COOKIE);
   const user = token ? ((await resolveSession(database, token))?.user ?? null) : null;
   const client = user && !storeRedirect(user) ? await database.query.clients.findFirst({ where: eq(clients.id, user.clientId!) }) : undefined;
-  return client ?? json({ erro: 'Sessão inválida.' }, 401);
+  return user && client ? { client, userId: user.id } : json({ erro: 'Sessão inválida.' }, 401);
+}
+
+/** The store of the session, for the routes that only read. */
+export async function storeFromRequest(req: Request, database: Db = db()): Promise<Client | Response> {
+  const session = await sessionFromRequest(req, database);
+  return session instanceof Response ? session : session.client;
 }
 
 /**

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { clients, contacts, sessions as sessionRows, users } from '../../src/db/schema.js';
+import { clients, contacts, sales, sessions as sessionRows, users } from '../../src/db/schema.js';
 import { createClient } from '../../src/services/accounts.js';
 import { createSession, hashToken } from '../../src/services/auth.js';
+import { createStage } from '../../src/services/funnel.js';
 import { listPanel, parsePanelQuery } from '../../src/services/panel.js';
 import type { PanelDto } from '../../src/services/panelView.js';
 import { login } from '../helpers.js';
@@ -185,4 +186,108 @@ test('NPC-04 AC8: a consulta de contatos novos responde só a contagem, com os f
     assert.deepEqual(await (await get(`/painel/api/contatos/novos${query}`, cookie)).json(), { novos: 0 }, query);
   }
   assert.equal((await get(`/painel/api/contatos/novos?desde=${since}`, '')).status, 401);
+});
+
+// ---- the actions ----
+
+// One login for all of them: /login limits the attempts, and the tests above already spend most.
+let shared: Promise<string> | undefined;
+const actionCookie = () => (shared ??= createSession(ctx.db, ctx.user.id).then((token) => `sid=${token}`));
+
+const post = (contactId: number | string, acao: string, cookie: string, body: unknown = {}, headers: Record<string, string> = {}) =>
+  fetch(`${next.url}/painel/api/contatos/${contactId}/${acao}`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { cookie, origin: next.url, 'content-type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+const answer = async (res: Response) => [res.status, await res.json()];
+const contactRow = async (id: number) => (await ctx.db.select().from(contacts).where(eq(contacts.id, id)))[0]!;
+const salesOf = (id: number) => ctx.db.select().from(sales).where(eq(sales.contactId, id));
+
+test('NPC-02 AC2: as ações gravam pelos serviços e devolvem a mensagem e o contato a desfazer', async () => {
+  const cookie = await actionCookie();
+  const { id } = await addContact(ctx.client.id, { name: 'Compradora' });
+
+  const sold = await post(id, 'venda', cookie, { valor: '1.250,90' });
+  assert.equal(sold.headers.get('cache-control'), 'no-store');
+  const [status, body] = await answer(sold);
+  assert.equal(status, 200);
+  assert.deepEqual({ ...(body as object), mensagem: (body as { mensagem: string }).mensagem.replace(/\s/g, ' ') }, { mensagem: 'Venda de R$ 1.250,90 registrada.', desfazer: id });
+  assert.deepEqual((await salesOf(id)).map((s) => [s.valorCentavos, s.marcadoPor, s.clientId]), [[125090, ctx.user.id, ctx.client.id]]);
+  assert.equal((await contactRow(id)).status, 'vendeu');
+
+  assert.deepEqual(await answer(await post(id, 'reabrir', cookie)), [200, { mensagem: 'Contato voltou para "Contatos".' }]);
+  assert.equal((await contactRow(id)).status, 'aberto');
+  assert.equal((await salesOf(id)).length, 0);
+
+  assert.deepEqual(await answer(await post(id, 'nao-comprou', cookie)), [200, { mensagem: 'Contato marcado como não comprou.', desfazer: id }]);
+  assert.equal((await contactRow(id)).status, 'nao_comprou');
+
+  const stage = await createStage(ctx.db, ctx.client.id, 'Etapa da Ação');
+  assert.deepEqual(await answer(await post(id, 'etapa', cookie, { etapa: String(stage.id) })), [200, {}]);
+  assert.equal((await contactRow(id)).stageId, stage.id);
+  assert.deepEqual(await answer(await post(id, 'etapa', cookie, { etapa: '' })), [200, {}]);
+  assert.equal((await contactRow(id)).stageId, null);
+
+  assert.deepEqual(await answer(await post(id, 'origem', cookie, { origem: 'maps' })), [200, { mensagem: 'Origem atualizada.' }]);
+  assert.equal((await contactRow(id)).origem, 'maps');
+});
+
+test('NPC-02 AC3: valor inválido, origem inválida e venda já exportada viram 422 com a mensagem, sem gravar', async () => {
+  const cookie = await actionCookie();
+  const { id } = await addContact(ctx.client.id);
+  const invalid = [422, { erro: 'Digite o valor da venda, por exemplo 150 ou 1.250,90.' }];
+  for (const valor of ['', 'abc', undefined]) assert.deepEqual(await answer(await post(id, 'venda', cookie, { valor })), invalid);
+  assert.equal((await salesOf(id)).length, 0);
+  assert.deepEqual(await answer(await post(id, 'origem', cookie, { origem: 'anuncio' })), [422, { erro: 'Origem inválida' }]);
+  assert.equal((await contactRow(id)).origem, 'anuncio');
+
+  await post(id, 'venda', cookie, { valor: '10' });
+  await ctx.db.update(sales).set({ exportadaEm: Date.now() }).where(eq(sales.contactId, id));
+  assert.deepEqual(await answer(await post(id, 'reabrir', cookie)), [422, { erro: 'Essa venda já foi enviada ao Google Ads. Peça a correção ao gestor.' }]);
+  assert.equal((await contactRow(id)).status, 'vendeu');
+});
+
+test('NPC-02 AC12: ação sobre contato de outra loja é recusada sem alterar nada', async () => {
+  const cookie = await actionCookie();
+  const other = await createClient(ctx.db, { name: 'Loja Alvo' });
+  const target = await addContact(other.id, { name: 'Intocável' });
+  for (const [acao, body] of [['venda', { valor: '10' }], ['nao-comprou', {}], ['reabrir', {}], ['etapa', { etapa: '' }], ['origem', { origem: 'maps' }]] as const) {
+    assert.equal((await post(target.id, acao, cookie, body)).status, 422, acao);
+  }
+  assert.deepEqual(await contactRow(target.id), target);
+  assert.equal((await salesOf(target.id)).length, 0);
+});
+
+test('NPC-02 AC13: sem Origin, com Origin de outro host ou sem corpo JSON a gravação leva 403', async () => {
+  const cookie = await actionCookie();
+  const row = await addContact(ctx.client.id);
+  const refused = [
+    await post(row.id, 'nao-comprou', cookie, {}, { origin: 'http://evil.example' }),
+    await fetch(`${next.url}/painel/api/contatos/${row.id}/nao-comprou`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{}' }),
+    await post(row.id, 'nao-comprou', cookie, '', { 'content-type': 'application/x-www-form-urlencoded' }),
+    await post(row.id, 'nao-comprou', cookie, ''),
+    await post(row.id, 'nao-comprou', cookie, 'null'),
+  ];
+  assert.deepEqual(refused.map((r) => r.status), [403, 403, 403, 403, 403]);
+  assert.deepEqual(await contactRow(row.id), row);
+  assert.equal((await post(row.id, 'nao-comprou', '')).status, 401);
+  assert.equal((await post(row.id, 'apagar', cookie)).status, 404);
+});
+
+test('NPC-02 AC15: falha inesperada vai ao log só com loja e contato', async () => {
+  const cookie = await actionCookie();
+  const row = await addContact(ctx.client.id, { name: 'Nome Sigiloso' });
+  ctx.db.run(sql`CREATE TRIGGER falha_venda BEFORE INSERT ON sales BEGIN SELECT RAISE(ABORT, 'falha forcada'); END`);
+  const before = next.logs().length;
+  try {
+    assert.deepEqual(await answer(await post(row.id, 'venda', cookie, { valor: '987,65' })), [500, { erro: 'Não foi possível salvar. Tente de novo.' }]);
+  } finally {
+    ctx.db.run(sql`DROP TRIGGER falha_venda`);
+  }
+  await new Promise((r) => setTimeout(r, 200));
+  const logged = next.logs().slice(before);
+  assert.equal(logged.trim(), `Falha na ação do painel: loja ${ctx.client.id}, contato ${row.id}`);
+  assert.equal((await contactRow(row.id)).status, 'aberto');
 });

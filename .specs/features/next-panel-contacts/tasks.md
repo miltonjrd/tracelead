@@ -425,13 +425,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `POST` de `venda`, `nao-comprou`, `reabrir`, `etapa` e `origem` grava pelos serviços e devolve `{ mensagem, desfazer }`
-- [ ] `PanelError` vira 422 `{ erro }`; contato de outra loja é recusado; `Origin` inválido leva 403
-- [ ] Falha inesperada vai ao log só com loja e contato
-- [ ] Gate `full` passa
+- [x] `POST` de `venda`, `nao-comprou`, `reabrir`, `etapa` e `origem` grava pelos serviços e devolve `{ mensagem, desfazer }`
+- [x] `PanelError` vira 422 `{ erro }`; contato de outra loja é recusado; `Origin` inválido leva 403
+- [x] Falha inesperada vai ao log só com loja e contato
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): add the contact action api`
 
 ---
@@ -1126,5 +1127,5 @@ Proof: run web | ✔ NPC-EDGE 4:
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - returned; Batch 3 (Phase 3, T14-T16) at 33cef55 - interrupted after T14; T14 and T15 done inline
+**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - returned; Batch 3 (Phase 3, T14-T16) at 33cef55 - interrupted after T14; T14, T15 and T16 done inline
 **Walked:** none
