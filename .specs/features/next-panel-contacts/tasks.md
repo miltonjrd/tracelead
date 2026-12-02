@@ -276,13 +276,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `storeFromRequest` devolve a loja da sessão ou uma resposta 401 em JSON
-- [ ] `guardWrite` devolve 403 sem `Origin`, com `Origin` de outro host (conferido contra `x-forwarded-host` ou `host`) ou sem corpo `application/json`
-- [ ] `json()` põe `Cache-Control: no-store`
-- [ ] Gate `quick` passa
+- [x] `storeFromRequest` devolve a loja da sessão ou uma resposta 401 em JSON
+- [x] `guardWrite` devolve 403 sem `Origin`, com `Origin` de outro host (conferido contra `x-forwarded-host` ou `host`) ou sem corpo `application/json`
+- [x] `json()` põe `Cache-Control: no-store`
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(web): add the shared entry for the json routes`
 
 ---
