@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 import { FilterBar } from './filter-bar.js';
+import { OriginDialog } from './origin-dialog.js';
 import { Pager } from './pager.js';
 import { ContactRow, LedgerRow } from './rows.js';
 import { SaleDialog } from './sale-dialog.js';
@@ -15,6 +16,8 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
   const contacts = useContacts(inicial);
   /** The contact of the open sale window, as it was when the window opened. */
   const [sale, setSale] = useState<RowDto | null>(null);
+  /** The same for the origin window. */
+  const [origin, setOrigin] = useState<RowDto | null>(null);
   return (
     <>
       <FilterBar {...contacts.dados} />
@@ -23,6 +26,17 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
         contacts={contacts}
         whatsappOff={whatsappOff}
         onSell={setSale}
+        onOrigin={setOrigin}
+        originWindow={(id) =>
+          origin?.id === id && (
+            <OriginDialog
+              row={origin}
+              busy={contacts.busy.has(origin.id)}
+              onChoose={(origem) => contacts.act(origin.id, 'origem', { origem }, { quiet: true, saved: () => setOrigin(null) })}
+              onClose={() => setOrigin(null)}
+            />
+          )
+        }
         saleWindow={(id) =>
           sale?.id === id && (
             <SaleDialog
@@ -43,9 +57,13 @@ function Lists({
   whatsappOff,
   onSell,
   saleWindow,
+  onOrigin,
+  originWindow,
 }: {
   onSell: (row: RowDto) => void;
   saleWindow: (id: number) => ReactNode;
+  onOrigin: (row: RowDto) => void;
+  originWindow: (id: number) => ReactNode;
   contacts: ReturnType<typeof useContacts>;
   /** True when the store connects by Baileys and the worker said it is not connected. */
   whatsappOff: boolean;
@@ -89,6 +107,8 @@ function Lists({
                   moved={moved === row.id}
                   onSell={() => onSell(row)}
                   saleWindow={saleWindow(row.id)}
+                  onOrigin={() => onOrigin(row)}
+                  originWindow={originWindow(row.id)}
                   onNotBought={() => act(row.id, 'nao-comprou')}
                   onStage={(etapa) => act(row.id, 'etapa', { etapa })}
                 />

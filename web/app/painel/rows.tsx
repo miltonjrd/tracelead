@@ -21,6 +21,8 @@ interface ContactProps extends RowProps {
   onSell?: () => void;
   /** The contact's windows go inside its row, as today: they take the type size of the table. */
   saleWindow?: ReactNode;
+  onOrigin?: () => void;
+  originWindow?: ReactNode;
   onNotBought?: () => void;
   onStage?: (etapa: string) => void;
 }
@@ -31,7 +33,7 @@ const send = (act?: () => void) => (e: FormEvent) => {
   act?.();
 };
 
-export function ContactRow({ row, etapas, busy, error, moved, onSell, saleWindow, onNotBought, onStage }: ContactProps) {
+export function ContactRow({ row, etapas, busy, error, moved, onSell, saleWindow, onOrigin, originWindow, onNotBought, onStage }: ContactProps) {
   return (
     <tr className={`contact-row${moved ? ' moved' : ''}`} id={`contato-${row.id}`}>
       <td data-label="Contato">
@@ -45,9 +47,12 @@ export function ContactRow({ row, etapas, busy, error, moved, onSell, saleWindow
       <td data-label="Origem">
         <span className={`badge badge-${row.origem.valor}`}>{row.origem.rotulo}</span>
         {row.origem.editavel && (
-          <button className="btn-link origem-open" type="button" disabled={busy}>
-            Alterar origem
-          </button>
+          <>
+            <button className="btn-link origem-open" type="button" disabled={busy} onClick={onOrigin}>
+              Alterar origem
+            </button>
+            {originWindow}
+          </>
         )}
       </td>
       {etapas.length > 0 && (

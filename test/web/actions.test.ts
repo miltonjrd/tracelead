@@ -339,3 +339,41 @@ test('NPC-02 AC11: vender o contato já vendido noutra aba deixa uma só venda e
   assert.match((await marked('Bruno Nunes').textContent())!, /Vendeu R\$\s150,00/);
   assert.deepEqual((await salesOf(bruno.id)).map((s) => s.valorCentavos), [15000]);
 });
+
+// ---- the origin window ----
+
+test('NPC-02 AC8: "Alterar origem" de um contato sem clique rastreado grava a origem sem recarregar', async () => {
+  const bruno = await addContact('Bruno Nunes', { origem: 'desconhecida' });
+  await open();
+  const opener = row('Bruno Nunes').getByRole('button', { name: 'Alterar origem' });
+  await opener.click();
+  await dialog().waitFor();
+  assert.equal(await dialog().locator('h3').textContent(), 'Alterar origem');
+  assert.equal(await dialog().locator('label').textContent(), 'Como conheceu Bruno Nunes?');
+  assert.deepEqual(await dialog().locator('option').allTextContents(), ['Site', 'Google Maps', 'Indicação', 'Passou na frente', 'Desconhecido']);
+  assert.equal(await dialog().locator('select').inputValue(), 'desconhecida');
+  await dialog().getByRole('button', { name: 'Cancelar' }).click();
+  await dialog().waitFor({ state: 'detached' });
+  assert.equal((await read(bruno.id)).origem, 'desconhecida');
+
+  await opener.click();
+  await dialog().locator('select').selectOption('maps');
+  await toastSays('Origem atualizada.');
+  await row('Bruno Nunes').locator('.badge', { hasText: 'Google Maps' }).waitFor();
+  await dialog().waitFor({ state: 'detached' });
+  assert.equal(await toast().getByRole('button').count(), 0);
+  assert.equal((await read(bruno.id)).origem, 'maps');
+  await notReloaded();
+  assert.deepEqual(problems, []);
+});
+
+test('NPC-02 AC10: a origem que não grava deixa a janela aberta com o erro, sem mudar a linha', async () => {
+  const bruno = await addContact('Bruno Nunes', { origem: 'desconhecida' });
+  await open();
+  await page.route('**/painel/api/contatos/*/origem', (route) => route.abort());
+  await row('Bruno Nunes').getByRole('button', { name: 'Alterar origem' }).click();
+  await dialog().locator('select').selectOption('site');
+  await dialog().getByRole('alert').filter({ hasText: NETWORK }).waitFor();
+  assert.equal(await row('Bruno Nunes').locator('.badge').textContent(), 'Desconhecido');
+  assert.equal((await read(bruno.id)).origem, 'desconhecida');
+});

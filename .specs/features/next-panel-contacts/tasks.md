@@ -575,11 +575,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Contato sem clique rastreado abre a janela, escolhe a origem e a grava sem recarregar
-- [ ] Gate `full` passa
+- [x] Contato sem clique rastreado abre a janela, escolhe a origem e a grava sem recarregar
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): add the origin dialog`
 
 ---
