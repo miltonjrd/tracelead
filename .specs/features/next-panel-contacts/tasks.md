@@ -1117,5 +1117,5 @@ Proof: run web | ✔ NPC-EDGE 4:
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - sent
+**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - sent
 **Walked:** none
