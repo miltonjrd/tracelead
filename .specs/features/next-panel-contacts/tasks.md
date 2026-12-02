@@ -824,11 +824,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Sem dependências de desenvolvimento, `playwright` nem `typescript`, rodando como usuário não root
-- [ ] Gate `build` passa
+- [x] Sem dependências de desenvolvimento, `playwright` nem `typescript`, rodando como usuário não root
+- [x] Gate `build` passa
 
 **Tests**: none
 **Gate**: build
+**Status**: Done
 **Commit**: `build(docker): add the web image`
 
 ---

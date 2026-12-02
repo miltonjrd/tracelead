@@ -77,3 +77,9 @@ test('NPC-08 AC2: o que o build leva para o servidor não tem playwright nem typ
     assert.ok(!existsSync(join(dir, 'node_modules', name)) && !existsSync(join(dir, 'web/node_modules', name)), name);
   }
 });
+
+test('NPC-08 AC2: o servidor leva só o que roda, sem os fontes nem os arquivos soltos do repositório', () => {
+  for (const path of ['web/app', 'web/lib', 'web/proxy.ts', 'web/next.config.ts', 'src', 'test', 'data', '.env']) {
+    assert.ok(!existsSync(join(root, 'web/.next/standalone', path)), path);
+  }
+});

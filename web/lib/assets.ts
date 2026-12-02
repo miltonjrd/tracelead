@@ -11,7 +11,7 @@ let css: string | undefined;
  */
 export function cssUrl(): string {
   if (!css) {
-    const file = ['public/app.css', '../public/app.css'].map((path) => resolve(process.cwd(), path)).find(existsSync);
+    const file = ['public/app.css', '../public/app.css'].map((path) => resolve(/*turbopackIgnore: true*/ process.cwd(), path)).find(existsSync);
     css = `/static/app.css?v=${createHash('sha256').update(readFileSync(file!)).digest('hex').slice(0, 10)}`;
   }
   return css;

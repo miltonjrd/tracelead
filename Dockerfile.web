@@ -1,0 +1,26 @@
+# The Next screens. The worker keeps its own image (Dockerfile) and owns the database migrations.
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+COPY web/package.json web/package-lock.json ./web/
+# Same as Dockerfile: better-sqlite3 ships prebuilt binaries.
+RUN npm ci --ignore-scripts && npm ci --ignore-scripts --prefix web
+COPY src ./src
+COPY web ./web
+COPY public ./public
+RUN npm run web:build
+
+# Only what the standalone server was traced to need, plus the files it reads or serves.
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+COPY --from=build /app/web/.next/standalone ./
+COPY --from=build /app/web/.next/static ./web/.next/static
+# Fastify serves the stylesheet; the Next app reads it only for the hash in its address.
+COPY --from=build /app/public/app.css ./public/app.css
+# The same volume as the worker's, so the same non-root owner.
+RUN mkdir -p /app/data && chown node:node /app/data
+USER node
+EXPOSE 3000
+CMD ["node", "web/server.js"]
