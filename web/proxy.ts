@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server.js';
 import { resolveSession, SESSION_COOKIE, sessionCookieOptions } from '../src/services/auth.js';
+import { listStages } from '../src/services/funnel.js';
 import { storeRedirect } from './lib/access.js';
 import { config as appConfig, db } from './lib/db.js';
+import { decodeFilters, filtersCookieName } from './lib/filters.js';
 import { newNonce, securityHeaders } from './lib/security.js';
 
 export async function proxy(request: NextRequest) {
@@ -15,7 +17,8 @@ export async function proxy(request: NextRequest) {
     const to = storeRedirect(session?.user ?? null);
     // A call to the api is not a page: without a store session it gets a 401, never a redirect.
     if (to && pathname.startsWith('/painel/api/')) response = NextResponse.json({ erro: 'Sessão inválida.' }, { status: 401 });
-    else response = to ? NextResponse.redirect(new URL(to, request.url), 303) : pass(request, headers);
+    else if (to) response = NextResponse.redirect(new URL(to, request.url), 303);
+    else response = (await rememberedList(request, session!.user.clientId!)) ?? pass(request, headers);
     if (token && !session) response.cookies.delete(SESSION_COOKIE);
     if (token && session?.renewed) response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(appConfig().baseUrl));
   } else {
@@ -24,6 +27,20 @@ export async function proxy(request: NextRequest) {
 
   for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
   return response;
+}
+
+/**
+ * The list opened with no address parameter at all goes back to the filters the browser remembers for
+ * this store. Any parameter, even an empty one, is the store's own choice and is left alone.
+ */
+async function rememberedList(request: NextRequest, clientId: number): Promise<NextResponse | null> {
+  if (request.method !== 'GET' || request.nextUrl.pathname !== '/painel' || request.nextUrl.search) return null;
+  const saved = request.cookies.get(filtersCookieName(clientId))?.value;
+  if (!saved) return null;
+  const stages = await listStages(db(), clientId);
+  const filters = decodeFilters(saved, stages.map((s) => s.id));
+  if (!Object.keys(filters).length) return null;
+  return NextResponse.redirect(new URL(`/painel?${new URLSearchParams(filters)}`, request.url), 307);
 }
 
 /** Next reads the nonce from the policy on the request and stamps it on the scripts it renders. */

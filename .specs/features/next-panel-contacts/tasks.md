@@ -340,12 +340,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `GET /painel` sem nenhum parâmetro e com cookie não vazio responde 307 para `/painel?<filtros>`
-- [ ] Com qualquer parâmetro, inclusive vazio, não redireciona
-- [ ] Gate `full` passa
+- [x] `GET /painel` sem nenhum parâmetro e com cookie não vazio responde 307 para `/painel?<filtros>`
+- [x] Com qualquer parâmetro, inclusive vazio, não redireciona
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): reopen the list with the remembered filters`
 
 ---
