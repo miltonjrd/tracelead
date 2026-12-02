@@ -638,12 +638,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `createAlerts(env)` consulta `/painel/sem-resposta` a cada 30 s, avisa uma vez por espera, com som e notificação, e usa as chaves `tl-alertas` e `tl-avisadas`
-- [ ] Teste com navegador falso cobre os casos do original
-- [ ] Gate `quick` passa
+- [x] `createAlerts(env)` consulta `/painel/sem-resposta` a cada 30 s, avisa uma vez por espera, com som e notificação, e usa as chaves `tl-alertas` e `tl-avisadas`
+- [x] Teste com navegador falso cobre os casos do original
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(web): port the lead alerts to typescript`
 
 ---
