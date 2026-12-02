@@ -80,6 +80,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T1: Criar e renomear etapa sem duplicata concorrente
 
+**Status**: Done
 **What**: Criar e renomear etapa sem duplicata concorrente
 **Where**: `src/services/funnel.ts`
 **Depends on**: None
@@ -87,9 +88,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Conferência de nome e limite e a inserção na mesma transação `IMMEDIATE`; o modelo sugerido também
-- [ ] Teste com criações simultâneas do mesmo nome termina com uma etapa
-- [ ] Gate `quick` passa
+- [x] Conferência de nome e limite e a inserção na mesma transação `IMMEDIATE`; o modelo sugerido também
+- [x] Teste com criações simultâneas do mesmo nome termina com uma etapa
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick

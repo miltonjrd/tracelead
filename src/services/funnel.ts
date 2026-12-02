@@ -44,28 +44,39 @@ async function requireStage(db: Db, clientId: number, stageId: number): Promise<
   return stage;
 }
 
-async function assertNameFree(db: Db, clientId: number, name: string, exceptId?: number): Promise<void> {
-  const clash = (await listStages(db, clientId)).find(
-    (s) => s.id !== exceptId && s.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'),
-  );
+function assertNameFree(stages: FunnelStage[], name: string, exceptId?: number): void {
+  const clash = stages.find((s) => s.id !== exceptId && s.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
   if (clash) throw new PanelError(`Já existe uma etapa chamada "${clash.name}".`);
+}
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** Funnel writes check and write under the database write lock, so two tabs cannot both pass the check. */
+const WRITE = { behavior: 'immediate' } as const;
+
+const stagesOf = (tx: Tx, clientId: number): FunnelStage[] =>
+  tx.select().from(funnelStages).where(eq(funnelStages.clientId, clientId)).orderBy(asc(funnelStages.position), asc(funnelStages.id)).all();
+
+function insertStage(tx: Tx, clientId: number, name: string, now: number): FunnelStage {
+  const stages = stagesOf(tx, clientId);
+  if (stages.length >= MAX_STAGES) throw new PanelError(`O funil pode ter até ${MAX_STAGES} etapas.`);
+  assertNameFree(stages, name);
+  const position = stages.length ? Math.max(...stages.map((s) => s.position)) + 1 : 0;
+  return tx.insert(funnelStages).values({ clientId, name, position, createdAt: now }).returning().get();
 }
 
 export async function createStage(db: Db, clientId: number, rawName: unknown, now = Date.now()): Promise<FunnelStage> {
   const name = cleanName(rawName);
-  const stages = await listStages(db, clientId);
-  if (stages.length >= MAX_STAGES) throw new PanelError(`O funil pode ter até ${MAX_STAGES} etapas.`);
-  await assertNameFree(db, clientId, name);
-  const position = stages.length ? Math.max(...stages.map((s) => s.position)) + 1 : 0;
-  const [stage] = await db.insert(funnelStages).values({ clientId, name, position, createdAt: now }).returning();
-  return stage!;
+  return db.transaction((tx) => insertStage(tx, clientId, name, now), WRITE);
 }
 
 export async function renameStage(db: Db, clientId: number, stageId: number, rawName: unknown): Promise<void> {
   const name = cleanName(rawName);
   await requireStage(db, clientId, stageId);
-  await assertNameFree(db, clientId, name, stageId);
-  await db.update(funnelStages).set({ name }).where(eq(funnelStages.id, stageId));
+  db.transaction((tx) => {
+    assertNameFree(stagesOf(tx, clientId), name, stageId);
+    tx.update(funnelStages).set({ name }).where(eq(funnelStages.id, stageId)).run();
+  }, WRITE);
 }
 
 /** Swaps the stage with its neighbour; moving past either end does nothing. */
@@ -131,6 +142,8 @@ export async function ensureDefaultStages(db: Db, clientId: number, now = Date.n
 
 /** One-tap starting point for a store with no funnel yet; does nothing if it already has stages. */
 export async function createTemplateStages(db: Db, clientId: number, now = Date.now()): Promise<void> {
-  if ((await listStages(db, clientId)).length) return;
-  for (const name of TEMPLATE_STAGES) await createStage(db, clientId, name, now);
+  db.transaction((tx) => {
+    if (stagesOf(tx, clientId).length) return;
+    for (const name of TEMPLATE_STAGES) insertStage(tx, clientId, name, now);
+  }, WRITE);
 }

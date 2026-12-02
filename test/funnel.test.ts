@@ -5,12 +5,14 @@ import { contacts, funnelStages } from '../src/db/schema.js';
 import { createClient } from '../src/services/accounts.js';
 import {
   createStage,
+  createTemplateStages,
   deleteStage,
   listStages,
   MAX_STAGES,
   moveStage,
   renameStage,
   setContactStage,
+  TEMPLATE_STAGES,
 } from '../src/services/funnel.js';
 import { listPanel, PanelError, parsePanelQuery } from '../src/services/panel.js';
 import { toPanelDto } from '../src/services/panelView.js';
@@ -136,4 +138,26 @@ test('funil exige login de cliente e o modelo só vale para funil vazio', async 
   assert.equal((await listStages(db, client.id)).length, 4);
   await app.inject({ method: 'POST', url: '/painel/funil/modelo', ...form(cookie, {}) });
   assert.equal((await listStages(db, client.id)).length, 4);
+});
+
+test('NPS-03 AC19: criações simultâneas do mesmo nome terminam com uma etapa só', async () => {
+  const { db, client } = await setup();
+  const results = await Promise.allSettled(Array.from({ length: 20 }, () => createStage(db, client.id, 'Visita')));
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  for (const r of results) if (r.status === 'rejected') assert.match((r.reason as Error).message, /Já existe uma etapa chamada "Visita"\./);
+  assert.deepEqual((await listStages(db, client.id)).map((s) => s.name), ['Orçamento', 'Visita']);
+});
+
+test('NPS-03 AC19: o limite de etapas vale também para criações simultâneas', async () => {
+  const { db, client } = await setup();
+  const results = await Promise.allSettled(Array.from({ length: MAX_STAGES + 5 }, (_, i) => createStage(db, client.id, `Etapa ${i}`)));
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, MAX_STAGES - 1);
+  assert.equal((await listStages(db, client.id)).length, MAX_STAGES);
+});
+
+test('NPS-03 AC19: o modelo sugerido pedido duas vezes ao mesmo tempo é criado uma vez', async () => {
+  const { db, client } = await setup();
+  await db.delete(funnelStages).where(eq(funnelStages.clientId, client.id));
+  await Promise.all([createTemplateStages(db, client.id), createTemplateStages(db, client.id)]);
+  assert.deepEqual((await listStages(db, client.id)).map((s) => s.name), [...TEMPLATE_STAGES]);
 });
