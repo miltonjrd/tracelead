@@ -319,12 +319,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `encodeFilters` guarda `q`, `origem`, `etapa`, `de`, `ate` e `por`, nunca a página; o nome do cookie leva o id da loja
-- [ ] `decodeFilters` ignora só o valor inválido e mantém o resto
-- [ ] Gate `quick` passa
+- [x] `encodeFilters` guarda `q`, `origem`, `etapa`, `de`, `ate` e `por`, nunca a página; o nome do cookie leva o id da loja
+- [x] `decodeFilters` ignora só o valor inválido e mantém o resto
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(web): encode the list filters for the cookie`
 
 ---
