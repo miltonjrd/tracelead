@@ -377,6 +377,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T16: Origem Site na janela
 
+**Status**: Done
 **What**: Origem Site na janela
 **Where**: `web/app/painel/origin-dialog.tsx`
 **Depends on**: T15
@@ -384,8 +385,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] "Anúncio" aparece selecionado e desabilitado; escolher "Site" grava
-- [ ] Gate `full` passa
+- [x] "Anúncio" aparece selecionado e desabilitado; escolher "Site" grava
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
@@ -646,7 +647,7 @@ Proof: run web | ✔ NPS EDGE2:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T9) enviado em 2026-12-02; lote 1 returned; lote 2 (T10-T15) enviado sobre d92d918
+**Dispatched:** lote 1 (T1-T9) enviado em 2026-12-02; lote 1 returned; lote 2 (T10-T15) enviado sobre d92d918; lote 2 returned; lote 3 (T16-T19) enviado sobre 8fb2ae4
 **Walked:** none
 
 ---

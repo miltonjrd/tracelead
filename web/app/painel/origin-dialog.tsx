@@ -41,6 +41,12 @@ export function OriginDialog({ row, busy, onChoose, onClose }: Props) {
         )}
         <label htmlFor={`origem-${row.id}`}>{`Como conheceu ${row.titulo}?`}</label>
         <select id={`origem-${row.id}`} name="origem" defaultValue={row.origem.valor} disabled={busy} onChange={(e) => choose(e.target.value)}>
+          {/* An ad contact without a tracked click shows what it is; choosing it back is not offered. */}
+          {row.origem.valor === 'anuncio' && (
+            <option value="anuncio" disabled>
+              {ORIGEM_LABEL.anuncio}
+            </option>
+          )}
           {ORIGENS_MANUAIS.map((o) => (
             <option key={o} value={o}>
               {ORIGEM_LABEL[o]}
