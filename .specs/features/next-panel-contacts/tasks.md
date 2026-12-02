@@ -255,12 +255,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `cssUrl()` devolve `/static/app.css?v=<hash>` com o mesmo hash que o Fastify usa, sem importar o `htmx.org`
-- [ ] Teste compara com `assetUrl("app.css")`
-- [ ] Gate `quick` passa
+- [x] `cssUrl()` devolve `/static/app.css?v=<hash>` com o mesmo hash que o Fastify usa, sem importar o `htmx.org`
+- [x] Teste compara com `assetUrl("app.css")`
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(web): link the shared stylesheet by its hash`
 
 ---
