@@ -179,6 +179,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T6: Tela Resultados
 
+**Status**: Done
 **What**: Tela Resultados
 **Where**: `web/app/painel/resultados/page.tsx`
 **Depends on**: T5
@@ -186,9 +187,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Primeira leitura no HTML, com o conteúdo de `.specs/features/next-panel-store/captures/resultados-desktop.png` e `.specs/features/next-panel-store/captures/resultados-mobile.png`
-- [ ] Estados vazios, avisos e privacidade de `client-results`
-- [ ] Gate `full` passa
+- [x] Primeira leitura no HTML, com o conteúdo de `.specs/features/next-panel-store/captures/resultados-desktop.png` e `.specs/features/next-panel-store/captures/resultados-mobile.png`
+- [x] Estados vazios, avisos e privacidade de `client-results`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
