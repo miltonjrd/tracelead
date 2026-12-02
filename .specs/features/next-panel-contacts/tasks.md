@@ -866,12 +866,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `/painel`, `/painel/api/`, `/painel/whatsapp` e `/_next/` ao `web`; o resto ao `app`
-- [ ] `test/web/compose.test.ts` cobre NPC-08 AC4
-- [ ] Gate `full` passa
+- [x] `/painel`, `/painel/api/`, `/painel/whatsapp` e `/_next/` ao `web`; o resto ao `app`
+- [x] `test/web/compose.test.ts` cobre NPC-08 AC4
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `build(caddy): route the panel to the web service`
 
 ---

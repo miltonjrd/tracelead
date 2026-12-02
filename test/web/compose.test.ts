@@ -18,9 +18,9 @@ const compose = (...args: string[]) =>
 interface Reply { status: number; headers: Record<string, string | string[] | undefined>; body: string }
 
 /** Caddy signs `localhost` with its own local authority, so the certificate is not checked here. */
-function call(path: string, opts: { method?: string; headers?: Record<string, string>; body?: string } = {}) {
+function call(path: string, opts: { method?: string; headers?: Record<string, string>; body?: string } = {}, base = BASE) {
   return new Promise<Reply>((done, fail) => {
-    const req = request(`${BASE}${path}`, { method: opts.method ?? 'GET', headers: opts.headers, rejectUnauthorized: false }, (res) => {
+    const req = request(`${base}${path}`, { method: opts.method ?? 'GET', headers: opts.headers, rejectUnauthorized: false }, (res) => {
       let body = '';
       res.on('data', (d) => (body += d));
       res.on('end', () => done({ status: res.statusCode!, headers: res.headers, body }));
@@ -225,6 +225,26 @@ describe('produção: docker-compose.yml', () => {
     prod('up', '-d', '--no-deps', '--build', '--force-recreate', 'web');
     assert.notEqual(inspect('web'), web);
     assert.equal(inspect('app'), app);
+  });
+
+  test('NPC-08 AC4: o Caddyfile de produção leva /painel, /painel/api/, /painel/whatsapp e /_next/ ao Next e o resto ao Fastify', async () => {
+    const through = (path: string, init?: Parameters<typeof call>[1]) => call(path, init, 'https://localhost:28443');
+    const login = await through('/login', {
+      method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'username=loja&password=loja-pass-123',
+    });
+    assert.equal(login.status, 303);
+    const headers = { cookie: [login.headers['set-cookie']].flat()[0]!.split(';')[0]! };
+    for (const path of ['/painel', '/painel?q=', '/painel/api/contatos', '/painel/whatsapp', '/_next/inexistente']) {
+      const r = await through(path, { headers });
+      assert.equal(r.status, path === '/_next/inexistente' ? 404 : 200, path);
+      assert.ok(fromNext(r), path);
+    }
+    for (const path of ['/painel/funil', '/painel/resultados', '/painel/sem-resposta', '/login', '/health', '/t.js']) {
+      const r = await through(path, { headers: path === '/login' ? {} : headers });
+      assert.equal(r.status, 200, path);
+      assert.ok(!fromNext(r), path);
+    }
+    for (const path of ['/PAINEL/WHATSAPP', '/PAINEL', '/painel/']) assert.ok(!fromNext(await through(path, { headers })), path);
   });
 
   test('NPC-08 AC5: sem INTERNAL_API_TOKEN o Compose de produção recusa subir o Next', () => {

@@ -1,4 +1,8 @@
 {$TRACK_DOMAIN} {
 	encode zstd gzip
+	# Screens already moved to Next. Everything else stays on Fastify.
+	# `path` ignores case and Fastify doesn't, so the match is a case-sensitive expression.
+	@next path_regexp ^/(painel$|painel/api/|painel/whatsapp$|_next/)
+	reverse_proxy @next web:3000
 	reverse_proxy app:3000
 }
