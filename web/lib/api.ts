@@ -14,8 +14,9 @@ const cookieOf = (req: Request, name: string) =>
   req.headers
     .get('cookie')
     ?.split(';')
-    .map((part) => part.trim().split(/=(.*)/s))
-    .find(([key]) => key === name)?.[1];
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
 
 /**
  * The store of the session, and the only source of a store id in the api. Without a valid store session
