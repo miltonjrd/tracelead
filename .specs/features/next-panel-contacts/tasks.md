@@ -298,12 +298,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `/painel/api/` sem sessão válida responde 401 em JSON, sem redirecionar
-- [ ] `/painel` e demais caminhos seguem como no spike
-- [ ] Gate `full` passa
+- [x] `/painel/api/` sem sessão válida responde 401 em JSON, sem redirecionar
+- [x] `/painel` e demais caminhos seguem como no spike
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): answer 401 to api calls without a session`
 
 ---
