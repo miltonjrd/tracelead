@@ -447,11 +447,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `ContactRow` e `LedgerRow` com as classes e a estrutura de `src/views/panel.ts`, sem `style`
-- [ ] Gate `full` passa
+- [x] `ContactRow` e `LedgerRow` com as classes e a estrutura de `src/views/panel.ts`, sem `style`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): render the contact and ledger rows`
 
 ---
