@@ -163,3 +163,26 @@ test('NPC-07 AC11: a lista da API leva Cache-Control no-store', async () => {
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
   assert.equal((await get('/painel/api/contatos', cookie)).headers.get('cache-control'), 'no-store');
 });
+
+// ---- the count of new contacts ----
+
+test('NPC-04 AC8: a consulta de contatos novos responde só a contagem, com os filtros e a loja da sessão', async () => {
+  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
+  const other = await createClient(ctx.db, { name: 'Loja Vizinha' });
+  const since = Date.now() - 30_000;
+  await addContact(ctx.client.id, { name: 'Novidade Antiga', ago: 60_000 });
+  await addContact(ctx.client.id, { name: 'Novidade Um', ago: 10_000, origem: 'site' });
+  await addContact(ctx.client.id, { name: 'Novidade Dois', ago: 5_000, origem: 'maps' });
+  await addContact(other.id, { name: 'Novidade Alheia', ago: 5_000 });
+
+  const res = await get(`/painel/api/contatos/novos?q=novidade&desde=${since}&clientId=${other.id}`, cookie);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await res.json(), { novos: 2 });
+  assert.deepEqual(await (await get(`/painel/api/contatos/novos?q=novidade&origem=site&desde=${since}`, cookie)).json(), { novos: 1 });
+  // Without a usable `desde` nothing is new: counting from zero would announce the whole list.
+  for (const query of ['', '?desde=', '?desde=ontem', '?desde=-1']) {
+    assert.deepEqual(await (await get(`/painel/api/contatos/novos${query}`, cookie)).json(), { novos: 0 }, query);
+  }
+  assert.equal((await get(`/painel/api/contatos/novos?desde=${since}`, '')).status, 401);
+});

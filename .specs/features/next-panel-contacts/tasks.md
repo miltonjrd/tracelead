@@ -405,11 +405,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `GET /painel/api/contatos/novos` devolve só `{ novos }`, sem nome nem telefone
-- [ ] Gate `full` passa
+- [x] `GET /painel/api/contatos/novos` devolve só `{ novos }`, sem nome nem telefone
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): add the new contacts count api`
 
 ---
@@ -1125,5 +1126,5 @@ Proof: run web | ✔ NPC-EDGE 4:
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** none
-**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - returned; Batch 3 (Phase 3, T14-T16) at 33cef55 - sent
+**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - returned; Batch 3 (Phase 3, T14-T16) at 33cef55 - interrupted after T14; T14 and T15 done inline
 **Walked:** none
