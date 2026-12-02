@@ -174,3 +174,29 @@ test('NPC-07 AC6: o estilo vem só de arquivo do próprio domínio, o do Fastify
     await context.close();
   }
 });
+
+test('NPC-05 AC6: Resultados e Funil abrem as telas do Fastify e Contatos volta ao Next', async () => {
+  const context = await browser.newContext();
+  try {
+    const { page, problems } = await openWhatsapp(context);
+    // A page of Next loads its own files; a screen of Fastify has none of them.
+    const fromNext = async () => (await page.locator('script[src^="/_next/"]').count()) > 0;
+    const go = async (label: string, path: string) => {
+      await page.locator('.side-link', { hasText: label }).click();
+      await page.waitForURL((url) => url.pathname === path);
+      await page.waitForLoadState('networkidle');
+      assert.equal((await page.locator('.side-link.active').textContent())!.replace(/\d+$/, '').trim(), label);
+    };
+    await go('Resultados', '/painel/resultados');
+    assert.equal(await fromNext(), false);
+    await go('Contatos', '/painel');
+    assert.equal(await fromNext(), true);
+    await go('Funil', '/painel/funil');
+    assert.equal(await fromNext(), false);
+    await go('Contatos', '/painel');
+    assert.equal(await fromNext(), true);
+    assert.deepEqual(problems, []);
+  } finally {
+    await context.close();
+  }
+});

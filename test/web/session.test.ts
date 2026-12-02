@@ -117,3 +117,29 @@ test('C3: 100 pedidos que gravam, com o worker gravando junto, não dão banco o
   }
   assert.doesNotMatch(next.logs(), /SQLITE_BUSY|database is locked/);
 });
+
+const list = (cookie?: string, query = '') => fetch(`${next.url}/painel${query}`, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+
+test('NPC-07 AC1: /painel sem sessão válida manda para /login sem dados da loja', async () => {
+  for (const query of ['', '?q=ana']) {
+    await assertSentTo(await list(undefined, query), '/login');
+    await assertSentTo(await list('sid=desconhecido', query), '/login');
+  }
+  const expired = await createSession(ctx.db, ctx.user.id);
+  await ctx.db.update(sessionRows).set({ expiresAt: Date.now() - 1 }).where(eq(sessionRows.tokenHash, hashToken(expired)));
+  await assertSentTo(await list(`sid=${expired}`), '/login');
+});
+
+test('NPC-07 AC2: admin em /painel é mandado para /admin', async () => {
+  await assertSentTo(await list(await login(ctx.app, 'admin', 'admin-pass-123')), '/admin');
+});
+
+test('NPC-07 AC3: quem precisa trocar a senha é mandado de /painel para /senha', async () => {
+  const cookie = `sid=${await createSession(ctx.db, ctx.user.id)}`;
+  await ctx.db.update(users).set({ mustChangePassword: true }).where(eq(users.id, ctx.user.id));
+  try {
+    await assertSentTo(await list(cookie), '/senha');
+  } finally {
+    await ctx.db.update(users).set({ mustChangePassword: false }).where(eq(users.id, ctx.user.id));
+  }
+});
