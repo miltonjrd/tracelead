@@ -1,8 +1,12 @@
-// Needs Docker. Brings up docker-compose.spike.yml from scratch and never connects to WhatsApp.
+// Needs Docker. Brings up docker-compose.spike.yml and the production docker-compose.yml from scratch,
+// each under a test project of its own, and never connects to WhatsApp. The user's .env is never read.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';
-import { after, before, test } from 'node:test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, test } from 'node:test';
 
 const BASE = 'https://localhost:18443';
 const TOKEN = 'token-apenas-para-o-teste-local';
@@ -157,4 +161,76 @@ test('C27: recriar o Next não recria nem reinicia o worker', { timeout: 180_000
   compose('up', '-d', '--no-deps', '--force-recreate', 'web');
   assert.notEqual(inspect('web'), web);
   assert.equal(inspect('app'), app);
+});
+
+describe('produção: docker-compose.yml', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tracelead-prodtest-'));
+  const envFile = join(dir, 'env');
+  const override = join(dir, 'override.yml');
+  const token = 'token-do-teste-de-producao';
+  // The test's own variables and ports in place of .env, 80 and 443; everything else is the file's.
+  writeFileSync(envFile, `TRACK_DOMAIN=localhost\nBASE_URL=https://localhost:28443\nIP_HASH_SECRET=apenas-teste\nENABLE_JOBS=false\nINTERNAL_API_TOKEN=${token}\n`);
+  writeFileSync(override, `services:
+  app:
+    env_file: !override ["${envFile}"]
+  web:
+    env_file: !override ["${envFile}"]
+  caddy:
+    ports: !override ["127.0.0.1:28080:80", "127.0.0.1:28443:443"]
+`);
+  const args = ['compose', '-p', 'tracelead-prodtest', '--env-file', envFile, '-f', 'docker-compose.yml', '-f', override];
+  const clean = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !['INTERNAL_API_TOKEN', 'TRACK_DOMAIN'].includes(k)));
+  const prod = (...rest: string[]) => execFileSync('docker', [...args, ...rest], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: clean() }).trim();
+  const inWeb = (script: string) => prod('exec', '-T', 'web', 'node', '-e', script);
+
+  before(() => {
+    prod('down', '-v');
+    prod('up', '-d', '--build', '--wait');
+    prod('exec', '-T', 'app', 'node', 'dist/cli.js', 'create-client', '--name', 'Loja Teste');
+    prod('exec', '-T', 'app', 'node', 'dist/cli.js', 'create-user', '--username', 'loja', '--password', 'loja-pass-123', '--role', 'client', '--client', '1');
+  }, { timeout: 900_000 });
+  after(() => {
+    prod('down', '-v');
+    rmSync(dir, { recursive: true, force: true });
+  }, { timeout: 120_000 });
+
+  test('NPC-08 AC3: sobem o worker e o Next, que lê o banco do worker e alcança a API interna', () => {
+    assert.deepEqual(prod('ps', '--services', '--status', 'running').split('\n').sort(), ['app', 'caddy', 'web']);
+    const out = inWeb(`(async () => {
+      const login = await fetch('http://app:3000/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'username=loja&password=loja-pass-123' });
+      const cookie = login.headers.getSetCookie()[0].split(';')[0];
+      const page = await fetch('http://127.0.0.1:3000/painel', { redirect: 'manual', headers: { cookie } });
+      const html = await page.text();
+      const worker = await fetch(process.env.INTERNAL_API_URL + '/internal/whatsapp/1', { headers: { authorization: 'Bearer ' + process.env.INTERNAL_API_TOKEN } });
+      console.log(JSON.stringify({ page: page.status, store: html.includes('data-store="1"'), worker: await worker.json() }));
+    })()`);
+    const seen = JSON.parse(out) as { page: number; store: boolean; worker: { status: { state: string } } };
+    assert.equal(seen.page, 200);
+    assert.ok(seen.store);
+    assert.equal(seen.worker.status.state, 'desconectado');
+  });
+
+  test('NPC-08 AC3: a API interna não tem porta publicada, e só o Caddy publica portas', () => {
+    const published = prod('ps', '--format', '{{.Service}} {{.Ports}}');
+    assert.doesNotMatch(published, /->3001/);
+    assert.doesNotMatch(published, /^(app|web) .*->/m);
+    assert.match(published, /^caddy .*->443/m);
+  });
+
+  test('NPC-08 AC3: recriar o Next não recria nem reinicia o worker', { timeout: 300_000 }, () => {
+    const inspect = (service: string) =>
+      execFileSync('docker', ['inspect', '-f', '{{.Id}} {{.State.StartedAt}} {{.RestartCount}}', prod('ps', '-q', service)], { encoding: 'utf8' }).trim();
+    const app = inspect('app');
+    const web = inspect('web');
+    prod('up', '-d', '--no-deps', '--build', '--force-recreate', 'web');
+    assert.notEqual(inspect('web'), web);
+    assert.equal(inspect('app'), app);
+  });
+
+  test('NPC-08 AC5: sem INTERNAL_API_TOKEN o Compose de produção recusa subir o Next', () => {
+    const refused = spawnSync('docker', ['compose', '-p', 'tracelead-prodtest', '--env-file', '/dev/null', '-f', 'docker-compose.yml', '-f', override, 'config', '--quiet', 'web'],
+      { encoding: 'utf8', env: { ...clean(), TRACK_DOMAIN: 'localhost', INTERNAL_API_TOKEN: '' } });
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /INTERNAL_API_TOKEN/);
+  });
 });

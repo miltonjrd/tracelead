@@ -844,13 +844,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Serviço `web` ao lado do `app`, API interna sem porta publicada, `INTERNAL_API_TOKEN` obrigatório para o `web` e `.env.example` atualizado
-- [ ] Recriar o `web` não reinicia o `app`
-- [ ] `test/web/compose.test.ts` cobre os critérios NPC-08 AC3 com o Compose de produção
-- [ ] Gate `full` passa
+- [x] Serviço `web` ao lado do `app`, API interna sem porta publicada, `INTERNAL_API_TOKEN` obrigatório para o `web` e `.env.example` atualizado
+- [x] Recriar o `web` não reinicia o `app`
+- [x] `test/web/compose.test.ts` cobre os critérios NPC-08 AC3 com o Compose de produção
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `build(compose): run the web service in production`
 
 ---
