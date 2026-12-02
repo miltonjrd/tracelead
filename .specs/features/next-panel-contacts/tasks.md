@@ -171,12 +171,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `actionMessage(acao, resultado)` devolve “Venda de R$ 150,00 registrada.”, “Contato marcado como não comprou.”, “Contato voltou para "Contatos".” e “Origem atualizada.”
-- [ ] `src/routes/panel.ts` passa a usá-la, sem mudar as respostas
-- [ ] Gate `quick` passa
+- [x] `actionMessage(acao, resultado)` devolve “Venda de R$ 150,00 registrada.”, “Contato marcado como não comprou.”, “Contato voltou para "Contatos".” e “Origem atualizada.”
+- [x] `src/routes/panel.ts` passa a usá-la, sem mudar as respostas
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `refactor(panel): share the action messages`
 
 ---

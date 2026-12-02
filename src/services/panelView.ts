@@ -169,3 +169,22 @@ export function toPanelDto(data: PanelData, client: Client, now: number, opts: {
     semContatoAinda: !(opts.hasContacts ?? true),
   };
 }
+
+export type PanelAction = 'venda' | 'nao-comprou' | 'reabrir' | 'origem';
+
+/** The sentence the store reads after an action; only a sale carries data (its value). */
+export function actionMessage(acao: 'venda', resultado: { centavos: number; currency?: string }): string;
+export function actionMessage(acao: Exclude<PanelAction, 'venda'>, resultado?: unknown): string;
+export function actionMessage(acao: PanelAction, resultado?: unknown): string {
+  switch (acao) {
+    case 'venda':
+      const sale = resultado as { centavos: number; currency?: string };
+      return `Venda de ${formatMoney(sale.centavos, sale.currency)} registrada.`;
+    case 'nao-comprou':
+      return 'Contato marcado como não comprou.';
+    case 'reabrir':
+      return 'Contato voltou para "Contatos".';
+    case 'origem':
+      return 'Origem atualizada.';
+  }
+}

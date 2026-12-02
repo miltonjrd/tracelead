@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
 import { clients, type Client } from '../db/schema.js';
-import { formatMoney, parseMoney } from '../lib/format.js';
+import { parseMoney } from '../lib/format.js';
 import {
   getPanelRow,
   hasAnyContact,
@@ -15,6 +15,7 @@ import {
   reopen,
   setOrigem,
 } from '../services/panel.js';
+import { actionMessage } from '../services/panelView.js';
 import QRCode from 'qrcode';
 import { SessionLimitError, type WhatsAppSessions } from '../services/whatsappSessions.js';
 import { attendanceReport } from '../services/attendance.js';
@@ -264,15 +265,15 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const cents = parseMoney(req.body?.valor);
     if (cents === null) throw new PanelError('Digite o valor da venda, por exemplo 150 ou 1.250,90.');
     await markSold(db, client.id, id, cents, req.user!.id);
-    return `Venda de ${formatMoney(cents, client.currency)} registrada.`;
+    return actionMessage('venda', { centavos: cents, currency: client.currency });
   }, { moves: true, undoable: true });
   action('/painel/contatos/:id/nao-comprou', async (client, id) => {
     await markNotBought(db, client.id, id);
-    return 'Contato marcado como não comprou.';
+    return actionMessage('nao-comprou');
   }, { moves: true, undoable: true });
   action('/painel/contatos/:id/reabrir', async (client, id) => {
     await reopen(db, client.id, id);
-    return 'Contato voltou para "Contatos".';
+    return actionMessage('reabrir');
   }, { moves: true });
   action('/painel/contatos/:id/etapa', async (client, id, req) => {
     await setContactStage(db, client.id, id, parseStageId(req.body?.etapa));
@@ -281,6 +282,6 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const origem = req.body?.origem;
     if (!isOrigem(origem) || origem === 'anuncio') throw new PanelError('Origem inválida');
     await setOrigem(db, client.id, id, origem, { overrideTracked: false });
-    return 'Origem atualizada.';
+    return actionMessage('origem');
   });
 }
