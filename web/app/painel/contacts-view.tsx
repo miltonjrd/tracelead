@@ -1,21 +1,39 @@
 // @jsxRuntime automatic
 'use client';
-import type { PanelDto } from '../../../src/services/panelView.js';
+import { useState, type ReactNode } from 'react';
+import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 import { FilterBar } from './filter-bar.js';
 import { Pager } from './pager.js';
 import { ContactRow, LedgerRow } from './rows.js';
+import { SaleDialog } from './sale-dialog.js';
 import { Toast } from './toast.js';
 import { useContacts } from './use-contacts.js';
 
 /** The filters, the two lists and the pager, with the texts of `panelPage` and `contactLists`. */
 export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; whatsappOff: boolean }) {
   const contacts = useContacts(inicial);
+  /** The contact of the open sale window, as it was when the window opened. */
+  const [sale, setSale] = useState<RowDto | null>(null);
   return (
     <>
       <FilterBar {...contacts.dados} />
       <Toast aviso={contacts.aviso} busy={contacts.busy} onUndo={(id) => contacts.act(id, 'reabrir')} />
-      <Lists contacts={contacts} whatsappOff={whatsappOff} />
+      <Lists
+        contacts={contacts}
+        whatsappOff={whatsappOff}
+        onSell={setSale}
+        saleWindow={(id) =>
+          sale?.id === id && (
+            <SaleDialog
+              row={sale}
+              busy={contacts.busy.has(sale.id)}
+              onConfirm={(valor) => contacts.act(sale.id, 'venda', { valor }, { quiet: true, saved: () => setSale(null) })}
+              onClose={() => setSale(null)}
+            />
+          )
+        }
+      />
     </>
   );
 }
@@ -23,7 +41,11 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
 function Lists({
   contacts: { dados, busy, errors, moved, act },
   whatsappOff,
+  onSell,
+  saleWindow,
 }: {
+  onSell: (row: RowDto) => void;
+  saleWindow: (id: number) => ReactNode;
   contacts: ReturnType<typeof useContacts>;
   /** True when the store connects by Baileys and the worker said it is not connected. */
   whatsappOff: boolean;
@@ -65,6 +87,8 @@ function Lists({
                   busy={busy.has(row.id)}
                   error={errors[row.id]}
                   moved={moved === row.id}
+                  onSell={() => onSell(row)}
+                  saleWindow={saleWindow(row.id)}
                   onNotBought={() => act(row.id, 'nao-comprou')}
                   onStage={(etapa) => act(row.id, 'etapa', { etapa })}
                 />

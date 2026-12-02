@@ -1,5 +1,5 @@
 // @jsxRuntime automatic
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 
 // The same classes and structure as `contactCard` and `ledgerRow` in `src/views/panel.ts`, so app.css
@@ -18,6 +18,9 @@ interface RowProps {
 }
 
 interface ContactProps extends RowProps {
+  onSell?: () => void;
+  /** The contact's windows go inside its row, as today: they take the type size of the table. */
+  saleWindow?: ReactNode;
   onNotBought?: () => void;
   onStage?: (etapa: string) => void;
 }
@@ -28,7 +31,7 @@ const send = (act?: () => void) => (e: FormEvent) => {
   act?.();
 };
 
-export function ContactRow({ row, etapas, busy, error, moved, onNotBought, onStage }: ContactProps) {
+export function ContactRow({ row, etapas, busy, error, moved, onSell, saleWindow, onNotBought, onStage }: ContactProps) {
   return (
     <tr className={`contact-row${moved ? ' moved' : ''}`} id={`contato-${row.id}`}>
       <td data-label="Contato">
@@ -75,9 +78,10 @@ export function ContactRow({ row, etapas, busy, error, moved, onNotBought, onSta
       </td>
       <td data-label="Ação">
         <div className="actions">
-          <button className="btn btn-primary" type="button" disabled={busy}>
+          <button className="btn btn-primary" type="button" disabled={busy} onClick={onSell}>
             Vendeu
           </button>
+          {saleWindow}
           <form onSubmit={send(onNotBought)}>
             <button className="btn btn-secondary" type="submit" disabled={busy}>
               Não comprou

@@ -251,3 +251,91 @@ test('NPC-EDGE 3: o contato marcado numa aba aparece marcado na outra quando ela
   assert.equal(await other.locator('.contact-row').count(), 0);
   assert.equal((await read(beto.id)).status, 'nao_comprou');
 });
+
+// ---- the sale window ----
+
+const INVALID = 'Digite o valor da venda, por exemplo 150 ou 1.250,90.';
+const dialog = () => page.getByRole('dialog');
+const sell = (name: string) => row(name).getByRole('button', { name: 'Vendeu' }).click();
+const salesOf = (contactId: number) => ctx.db.select().from(sales).where(eq(sales.contactId, contactId));
+
+test('NPC-02 AC1: "Vendeu" abre a janela "Registrar venda" com o nome, "R$", Cancelar e Confirmar', async () => {
+  await addContact('Bruno Nunes');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open();
+  await sell('Bruno Nunes');
+  await dialog().waitFor();
+  assert.equal(await dialog().locator('h3').textContent(), 'Registrar venda');
+  assert.equal(await dialog().locator('label').textContent(), 'Valor da venda para Bruno Nunes');
+  assert.equal(await dialog().locator('.money-sign').textContent(), 'R$');
+  assert.deepEqual(await dialog().getByRole('button').allTextContents(), ['Cancelar', 'Confirmar']);
+  assert.equal(await dialog().locator('input').getAttribute('placeholder'), '0,00');
+  assert.equal(await page.evaluate("document.activeElement.name"), 'valor');
+  assert.equal(await page.evaluate("document.querySelector('dialog').matches(':modal')"), true);
+  await dialog().getByRole('button', { name: 'Cancelar' }).click();
+  await dialog().waitFor({ state: 'detached' });
+  assert.equal((await ctx.db.select().from(sales)).length, 0);
+  assert.deepEqual(problems, []);
+});
+
+test('NPC-02 AC2: o valor confirmado registra a venda, move o contato e atualiza total e contagens', async () => {
+  const bruno = await addContact('Bruno Nunes');
+  await addContact('Beto Reis');
+  await open();
+  await sell('Bruno Nunes');
+  await dialog().locator('input').pressSequentially('15000');
+  assert.equal(await dialog().locator('input').inputValue(), '150,00');
+  await dialog().getByRole('button', { name: 'Confirmar' }).click();
+  await marked('Bruno Nunes').waitFor();
+  await dialog().waitFor({ state: 'detached' });
+  await toast().filter({ hasText: /Venda de R\$\s150,00 registrada\./ }).waitFor();
+  assert.equal(await toast().getByRole('button', { name: 'Desfazer' }).count(), 1);
+  assert.match((await marked('Bruno Nunes').textContent())!, /Vendeu R\$\s150,00/);
+  assert.match((await page.locator('.ledger-total').textContent())!, /Total do dia · 1 vendaR\$\s150,00/);
+  assert.deepEqual(await titles(), ['Contatos 1', 'Marcados hoje 1']);
+  assert.equal(await row('Bruno Nunes').count(), 0);
+  assert.deepEqual((await salesOf(bruno.id)).map((s) => s.valorCentavos), [15000]);
+  await notReloaded();
+});
+
+test('NPC-02 AC3: valor vazio ou inválido mantém a janela aberta com a mensagem e não grava venda', async () => {
+  const bruno = await addContact('Bruno Nunes');
+  await open();
+  await sell('Bruno Nunes');
+  for (const typed of ['', 'abc', '0']) {
+    await dialog().locator('input').fill(typed);
+    const answered = page.waitForResponse((r) => r.url().endsWith('/venda'));
+    await dialog().getByRole('button', { name: 'Confirmar' }).click();
+    assert.equal((await answered).status(), 422, typed);
+    await dialog().getByRole('alert').filter({ hasText: INVALID }).waitFor();
+  }
+  assert.equal((await salesOf(bruno.id)).length, 0);
+  assert.equal((await read(bruno.id)).status, 'aberto');
+  assert.equal(await marked('Bruno Nunes').count(), 0);
+});
+
+test('NPC-02 AC10: a venda que falha deixa a janela aberta com o erro, e o contato na lista', async () => {
+  const bruno = await addContact('Bruno Nunes');
+  await open();
+  await sell('Bruno Nunes');
+  await page.route('**/painel/api/contatos/*/venda', (route) => route.abort());
+  await dialog().locator('input').pressSequentially('100');
+  await dialog().getByRole('button', { name: 'Confirmar' }).click();
+  await dialog().getByRole('alert').filter({ hasText: NETWORK }).waitFor();
+  assert.equal(await dialog().locator('input').inputValue(), '1,00');
+  assert.equal(await row('Bruno Nunes').count(), 1);
+  assert.equal(await marked('Bruno Nunes').count(), 0);
+  assert.equal((await salesOf(bruno.id)).length, 0);
+});
+
+test('NPC-02 AC11: vender o contato já vendido noutra aba deixa uma só venda e mostra o estado atual', async () => {
+  const bruno = await addContact('Bruno Nunes');
+  await open();
+  await sell('Bruno Nunes');
+  await markSold(ctx.db, ctx.client.id, bruno.id, 15000, ctx.user.id);
+  await dialog().locator('input').pressSequentially('20000');
+  await dialog().getByRole('button', { name: 'Confirmar' }).click();
+  await marked('Bruno Nunes').waitFor();
+  assert.match((await marked('Bruno Nunes').textContent())!, /Vendeu R\$\s150,00/);
+  assert.deepEqual((await salesOf(bruno.id)).map((s) => s.valorCentavos), [15000]);
+});

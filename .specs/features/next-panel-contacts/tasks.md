@@ -553,13 +553,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `<dialog>` com “Registrar venda”, “Valor da venda para …”, “R$”, Cancelar e Confirmar, como em `captures/venda-mobile.png`
-- [ ] Valor inválido mantém a janela aberta com a mensagem do serviço
-- [ ] Imagem `venda-mobile.running.png` salva em `.specs/features/next-panel-contacts/captures/`
-- [ ] Gate `full` passa
+- [x] `<dialog>` com “Registrar venda”, “Valor da venda para …”, “R$”, Cancelar e Confirmar, como em `captures/venda-mobile.png`
+- [x] Valor inválido mantém a janela aberta com a mensagem do serviço
+- [x] Imagem `venda-mobile.running.png` salva em `.specs/features/next-panel-contacts/captures/`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): add the sale dialog`
 
 ---
