@@ -742,11 +742,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Saem `panelPage`, `contactLists`, `contactCard`, `ledgerRow` e `avisoRegion` e o que só eles usavam; `panelNav` fica
-- [ ] Gate `build` passa
+- [x] Saem `panelPage`, `contactLists`, `contactCard`, `ledgerRow` e `avisoRegion` e o que só eles usavam; `panelNav` fica
+- [x] Gate `build` passa
 
 **Tests**: integration
 **Gate**: build
+**Status**: Done
 **Commit**: `refactor(panel): remove the dead list views`
 
 ---

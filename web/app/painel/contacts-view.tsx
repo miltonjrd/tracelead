@@ -13,7 +13,7 @@ import { SaleDialog } from './sale-dialog.js';
 import { Toast } from './toast.js';
 import { useContacts } from './use-contacts.js';
 
-/** The filters, the two lists and the pager, with the texts of `panelPage` and `contactLists`. */
+/** The filters, the two lists and the pager, with the texts of the removed Fastify screen. */
 export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; whatsappOff: boolean }) {
   const contacts = useContacts(inicial);
   /** The contact of the open sale window, as it was when the window opened. */
@@ -155,7 +155,7 @@ function Lists({
   );
 }
 
-/** Why the open list is empty, in the order of `contactLists`. */
+/** Why the open list is empty, in the order the Fastify screen used. */
 function emptyText({ filtros, etapas, marcados, tituloMarcados, periodoRotulo, periodo, semContatoAinda }: PanelDto, whatsappOff: boolean): string {
   if (filtros.q || filtros.origem || filtros.etapa || periodo) {
     const etapa = filtros.etapa === 'sem' ? 'Sem etapa' : etapas.find((st) => String(st.id) === filtros.etapa)?.nome;

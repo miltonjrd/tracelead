@@ -2,8 +2,8 @@
 import type { FormEvent, ReactNode } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 
-// The same classes and structure as `contactCard` and `ledgerRow` in `src/views/panel.ts`, so app.css
-// styles both. The rows only draw what the DTO says.
+// The classes and structure of the contact and ledger rows of the removed Fastify screen, so app.css
+// styles them unchanged. The rows only draw what the DTO says.
 
 interface RowProps {
   row: RowDto;

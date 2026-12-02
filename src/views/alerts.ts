@@ -54,16 +54,6 @@ export function soundBlockedNote(): SafeHtml {
   return html`<p class="flash flash-erro sound-blocked" data-alert-gesture role="status" hidden>Toque na tela para liberar o som dos alertas.</p>`;
 }
 
-/** Activation and the two switches of this browser; `public/alerts.js` shows the ones that apply. */
-export function alertControls(): SafeHtml {
-  return html`<div class="alert-controls" data-alert-controls>
-    <button class="btn btn-secondary btn-small" type="button" data-alert-enable hidden>Ativar alertas</button>
-    <label class="check" data-alert-pref hidden><input type="checkbox" data-alert-sound> Som</label>
-    <label class="check" data-alert-pref hidden><input type="checkbox" data-alert-notify> Notificação no Windows</label>
-    <p class="small" data-alert-blocked role="status" hidden>Notificações bloqueadas neste navegador. Libere nas permissões do site para receber no Windows.</p>
-  </div>`;
-}
-
 /** The admin's list: counts and names only, one block per store, with nothing to act on. */
 export function adminWaitingBlock(groups: StoreWaits[], connected: (client: Client) => boolean, now: number): SafeHtml {
   if (!groups.length) return html`<p class="empty">Nenhum lead sem resposta acima do prazo.</p>`;

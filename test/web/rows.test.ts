@@ -1,4 +1,5 @@
-// The Next components drawn to markup and compared with the Fastify views they replace.
+// The Next components drawn to markup and compared with the Fastify views they replaced: `views.ts`
+// holds what `outline` read from those views, for these same inputs, before they were removed.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
@@ -7,11 +8,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Client, Contact, FunnelStage, Sale } from '../../src/db/schema.js';
 import type { PanelRow } from '../../src/services/panel.js';
 import { toPanelDto, type PanelData } from '../../src/services/panelView.js';
-import { contactCard, contactLists, ledgerRow, panelPage } from '../../src/views/panel.js';
 import { Pager } from '../../web/app/painel/pager.js';
 import { FilterBar } from '../../web/app/painel/filter-bar.js';
 import { ContactRow, LedgerRow } from '../../web/app/painel/rows.js';
 import { outline } from './outline.js';
+import { VIEWS } from './views.js';
 
 const now = Date.UTC(2026, 11, 2, 1, 30);
 const client = { id: 1, timezone: 'America/Sao_Paulo', currency: 'BRL' } as Client;
@@ -33,9 +34,9 @@ test('NPC-01 AC1: a linha de contato em aberto tem as classes, a estrutura e os 
     [{ contact: contact({ name: null, stageId: null, clickId: 4, origem: 'anuncio' }), lastSale: null }, []],
     [{ contact: contact({ firstMessageAt: now - sixDays, lastMessageAt: now - sixDays, statusAt: now - sixDays }), lastSale: null }, stages],
   ];
-  for (const [row, st] of cases) {
+  for (const [i, [row, st]] of cases.entries()) {
     const html = renderToStaticMarkup(createElement(ContactRow, dtoOf(row, st)));
-    assert.deepEqual(outline(html), outline(contactCard(row, client, now, undefined, false, st).value));
+    assert.deepEqual(outline(html), VIEWS.contactCard[i]);
     assert.doesNotMatch(html, /\sstyle=/);
   }
 });
@@ -46,9 +47,9 @@ test('NPC-01 AC1: a linha de marcados tem as classes, a estrutura e os textos de
     [{ contact: contact({ status: 'vendeu' }), lastSale: sale }, stages],
     [{ contact: contact({ status: 'nao_comprou', stageId: null }), lastSale: null }, stages],
   ];
-  for (const [row, st] of cases) {
+  for (const [i, [row, st]] of cases.entries()) {
     const html = renderToStaticMarkup(createElement(LedgerRow, dtoOf(row, st)));
-    assert.deepEqual(outline(html), outline(ledgerRow(row, client, undefined, false, st).value));
+    assert.deepEqual(outline(html), VIEWS.ledgerRow[i]);
     assert.doesNotMatch(html, /\sstyle=/);
   }
   assert.match(renderToStaticMarkup(createElement(LedgerRow, dtoOf(cases[0]![0], stages))), /Vendeu R\$\s150,00/);
@@ -59,10 +60,8 @@ const bar = (data: PanelData) => renderToStaticMarkup(createElement(FilterBar, t
 const hrefs = (html: string) => [...html.matchAll(/<a class="period-link[^"]*" href="([^"]*)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&'));
 
 test('NPC-01 AC4: busca, origem, etapa, De, até e atalhos têm a estrutura de panelPage, e "Limpar" só aparece com filtro', () => {
-  for (const data of [listData(), listData({ q: 'ana', origem: 'site', etapa: '3', de: '2026-11-01', ate: '2026-11-05', size: 30 }), listData({ stages: [], de: '2026-12-01', ate: '2026-12-01' })]) {
-    const fastify = panelPage(data, client, now).value;
-    const theirs = fastify.slice(fastify.indexOf('<form class="search"'), fastify.indexOf('</nav>', fastify.indexOf('period-shortcuts')) + 6);
-    assert.deepEqual(outline(bar(data)), outline(theirs));
+  for (const [i, data] of [listData(), listData({ q: 'ana', origem: 'site', etapa: '3', de: '2026-11-01', ate: '2026-11-05', size: 30 }), listData({ stages: [], de: '2026-12-01', ate: '2026-12-01' })].entries()) {
+    assert.deepEqual(outline(bar(data)), VIEWS.searchBar[i]);
     assert.equal(bar(data).includes('>Limpar</a>'), !!(data.q || data.origem || data.de));
     assert.doesNotMatch(bar(data), /\sstyle=/);
   }
@@ -100,10 +99,8 @@ const pagerHrefs = (html: string) => [...html.matchAll(/<(a|span) class="btn btn
 test('NPC-01 AC6: os botões de página e "Por página" têm a estrutura de hoje e mantêm os filtros nos endereços', () => {
   const row: PanelRow = { contact: contact(), lastSale: null };
   const data = listData({ pendentes: [row], total: 70, page: 2, pages: 3, size: 30, q: 'ana', origem: 'site', etapa: '3', de: '2026-11-01', ate: '2026-11-05' });
-  const fastify = contactLists(data, client, now).value;
-  const theirs = fastify.match(/<div class="pager">[\s\S]*?<\/nav>\s*<\/div>/)![0];
   const html = pager(data);
-  assert.deepEqual(outline(html), outline(theirs));
+  assert.deepEqual(outline(html), VIEWS.pager);
   const kept = 'q=ana&origem=site&etapa=3&de=2026-11-01&ate=2026-11-05';
   assert.deepEqual(pagerHrefs(html), [`/painel?${kept}&por=30`, `/painel?${kept}&por=30`, `/painel?${kept}&pagina=3&por=30`, `/painel?${kept}&pagina=3&por=30`]);
   assert.match(html, />31–60 de 70</);

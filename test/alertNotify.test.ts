@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AlertControls } from '../web/lib/alerts/alerts-block.js';
 import { initialState } from '../web/lib/alerts/alerts.js';
-import { alertControls, alertFeed } from '../src/views/alerts.js';
+import { alertFeed } from '../src/views/alerts.js';
 import { answer, browser, item, openPage, settle } from './alertBrowser.js';
 import { overdueLeads } from '../src/services/waits.js';
 import { addLead, addMessage, alertStore } from './alertSeed.js';
@@ -31,7 +31,6 @@ async function arrive(page: ReturnType<typeof openPage>, items: ReturnType<typeo
 }
 
 test('ALRT C20: sem ativação há o botão Ativar alertas e nada toca nem notifica', async () => {
-  assert.match(String(alertControls()), /<button[^>]*data-alert-enable[^>]*>Ativar alertas<\/button>/);
   const ctx = await setup();
   await alertStore(ctx.db, ctx.client);
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
@@ -71,7 +70,8 @@ test('ALRT C21: Ativar alertas pede a permissão, liga som e notificação e toc
 });
 
 test('ALRT C22: permissão negada ou ausente mantém o som e mostra o texto de notificações bloqueadas', async () => {
-  assert.match(String(alertControls()), /data-alert-blocked[^>]*>Notificações bloqueadas neste navegador\. Libere nas permissões do site para receber no Windows\.</);
+  const controls = renderToStaticMarkup(createElement(AlertControls, { state: initialState() }));
+  assert.match(controls, /data-alert-blocked[^>]*>Notificações bloqueadas neste navegador\. Libere nas permissões do site para receber no Windows\.</);
   for (const opts of [{ answerPermission: 'denied' as const }, { noNotification: true }]) {
     const { b, page } = await activated(opts);
     assert.equal(page.els['[data-alert-blocked]']!.hidden, false, JSON.stringify(opts));

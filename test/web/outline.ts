@@ -3,7 +3,7 @@ const VOID = new Set(['br', 'hr', 'img', 'input', 'link', 'meta']);
 /**
  * What of a piece of markup the stylesheet and the reader see: each element with its classes, and the
  * texts, in order. Dialogs, `noscript` fallbacks and hidden inputs are left out, as are the wiring
- * attributes (htmx on one side, React on the other).
+ * attributes (htmx in the markup of the removed views, React in Next).
  */
 export function outline(html: string): string[] {
   const visible = html
