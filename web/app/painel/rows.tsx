@@ -1,4 +1,5 @@
 // @jsxRuntime automatic
+import type { FormEvent } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 
 // The same classes and structure as `contactCard` and `ledgerRow` in `src/views/panel.ts`, so app.css
@@ -7,11 +8,29 @@ import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 interface RowProps {
   row: RowDto;
   etapas: PanelDto['etapas'];
+  /** An action of this contact is on its way: none of its controls answers. */
+  busy?: boolean;
+  /** Why the last action of this contact did not happen. */
+  error?: string;
+  /** It has just changed lists. */
+  moved?: boolean;
+  onUndo?: () => void;
 }
 
-export function ContactRow({ row, etapas }: RowProps) {
+interface ContactProps extends RowProps {
+  onNotBought?: () => void;
+  onStage?: (etapa: string) => void;
+}
+
+/** The forms keep the structure the stylesheet expects; with JavaScript the screen sends them itself. */
+const send = (act?: () => void) => (e: FormEvent) => {
+  e.preventDefault();
+  act?.();
+};
+
+export function ContactRow({ row, etapas, busy, error, moved, onNotBought, onStage }: ContactProps) {
   return (
-    <tr className="contact-row" id={`contato-${row.id}`}>
+    <tr className={`contact-row${moved ? ' moved' : ''}`} id={`contato-${row.id}`}>
       <td data-label="Contato">
         <strong>{row.titulo}</strong>
         {row.telefone && (
@@ -23,18 +42,18 @@ export function ContactRow({ row, etapas }: RowProps) {
       <td data-label="Origem">
         <span className={`badge badge-${row.origem.valor}`}>{row.origem.rotulo}</span>
         {row.origem.editavel && (
-          <button className="btn-link origem-open" type="button">
+          <button className="btn-link origem-open" type="button" disabled={busy}>
             Alterar origem
           </button>
         )}
       </td>
       {etapas.length > 0 && (
         <td data-label="Etapa">
-          <form className="stage-pick">
+          <form className="stage-pick" onSubmit={send()}>
             <label className="sr-only" htmlFor={`etapa-${row.id}`}>
               Etapa do funil de {row.titulo}
             </label>
-            <select id={`etapa-${row.id}`} name="etapa" defaultValue={row.etapaId ?? ''}>
+            <select id={`etapa-${row.id}`} name="etapa" value={row.etapaId ?? ''} disabled={busy} onChange={(e) => onStage?.(e.target.value)}>
               <option value="">Sem etapa</option>
               {etapas.map((st) => (
                 <option key={st.id} value={st.id}>
@@ -56,25 +75,30 @@ export function ContactRow({ row, etapas }: RowProps) {
       </td>
       <td data-label="Ação">
         <div className="actions">
-          <button className="btn btn-primary" type="button">
+          <button className="btn btn-primary" type="button" disabled={busy}>
             Vendeu
           </button>
-          <form>
-            <button className="btn btn-secondary" type="submit">
+          <form onSubmit={send(onNotBought)}>
+            <button className="btn btn-secondary" type="submit" disabled={busy}>
               Não comprou
             </button>
           </form>
         </div>
+        {error && (
+          <p className="flash flash-erro" role="alert">
+            {error}
+          </p>
+        )}
       </td>
     </tr>
   );
 }
 
 /** A marked contact is one ruled line of the ledger: who, what, how much, undo. */
-export function LedgerRow({ row, etapas }: RowProps) {
+export function LedgerRow({ row, etapas, busy, error, moved, onUndo }: RowProps) {
   const stage = etapas.find((st) => st.id === row.etapaId);
   return (
-    <li className={`ledger-row${stage ? ' has-stage' : ''}`} id={`contato-${row.id}`}>
+    <li className={`ledger-row${stage ? ' has-stage' : ''}${moved ? ' moved' : ''}`} id={`contato-${row.id}`}>
       <strong className="ledger-who">{row.titulo}</strong>
       {stage && <span className="badge badge-etapa">{stage.nome}</span>}
       {row.estado === 'vendeu' && row.venda ? (
@@ -82,11 +106,16 @@ export function LedgerRow({ row, etapas }: RowProps) {
       ) : (
         <span className="ledger-val status-no">Não comprou</span>
       )}
-      <form className="inline">
-        <button className="btn-link" type="submit">
+      <form className="inline" onSubmit={send(onUndo)}>
+        <button className="btn-link" type="submit" disabled={busy}>
           Desfazer
         </button>
       </form>
+      {error && (
+        <p className="flash flash-erro ledger-error" role="alert">
+          {error}
+        </p>
+      )}
     </li>
   );
 }

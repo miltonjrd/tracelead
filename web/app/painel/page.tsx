@@ -39,7 +39,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
           WhatsApp desconectado. Conecte para receber novos contatos
         </p>
       )}
-      <ContactsView dados={toPanelDto(data, client, now, { hasContacts })} whatsappOff={off} />
+      <ContactsView inicial={toPanelDto(data, client, now, { hasContacts })} whatsappOff={off} />
     </main>
   );
 }

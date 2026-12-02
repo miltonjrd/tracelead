@@ -5,24 +5,29 @@ import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 import { FilterBar } from './filter-bar.js';
 import { Pager } from './pager.js';
 import { ContactRow, LedgerRow } from './rows.js';
-
-interface Props {
-  dados: PanelDto;
-  /** True when the store connects by Baileys and the worker said it is not connected. */
-  whatsappOff: boolean;
-}
+import { Toast } from './toast.js';
+import { useContacts } from './use-contacts.js';
 
 /** The filters, the two lists and the pager, with the texts of `panelPage` and `contactLists`. */
-export function ContactsView({ dados, whatsappOff }: Props) {
+export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; whatsappOff: boolean }) {
+  const contacts = useContacts(inicial);
   return (
     <>
-      <FilterBar {...dados} />
-      <Lists dados={dados} whatsappOff={whatsappOff} />
+      <FilterBar {...contacts.dados} />
+      <Toast aviso={contacts.aviso} busy={contacts.busy} onUndo={(id) => contacts.act(id, 'reabrir')} />
+      <Lists contacts={contacts} whatsappOff={whatsappOff} />
     </>
   );
 }
 
-function Lists({ dados, whatsappOff }: Props) {
+function Lists({
+  contacts: { dados, busy, errors, moved, act },
+  whatsappOff,
+}: {
+  contacts: ReturnType<typeof useContacts>;
+  /** True when the store connects by Baileys and the worker said it is not connected. */
+  whatsappOff: boolean;
+}) {
   const { pendentes, marcados, etapas, totalMarcados, tituloMarcados, periodo, periodoRotulo } = dados;
   return (
     <div id="painel-lista">
@@ -53,7 +58,16 @@ function Lists({ dados, whatsappOff }: Props) {
             </thead>
             <tbody>
               {pendentes.map((row) => (
-                <ContactRow key={row.id} row={row} etapas={etapas} />
+                <ContactRow
+                  key={row.id}
+                  row={row}
+                  etapas={etapas}
+                  busy={busy.has(row.id)}
+                  error={errors[row.id]}
+                  moved={moved === row.id}
+                  onNotBought={() => act(row.id, 'nao-comprou')}
+                  onStage={(etapa) => act(row.id, 'etapa', { etapa })}
+                />
               ))}
             </tbody>
           </table>
@@ -69,7 +83,7 @@ function Lists({ dados, whatsappOff }: Props) {
           </h2>
           <ol className="ledger">
             {marcados.map((row) => (
-              <LedgerRow key={row.id} row={row} etapas={etapas} />
+              <LedgerRow key={row.id} row={row} etapas={etapas} busy={busy.has(row.id)} error={errors[row.id]} moved={moved === row.id} onUndo={() => act(row.id, 'reabrir')} />
             ))}
             {totalMarcados && (
               <li className="ledger-total">

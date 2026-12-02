@@ -531,13 +531,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Vendeu, Não comprou e Desfazer movem o contato entre as listas sem recarregar, só depois do servidor confirmar, relendo a lista e Marcados
-- [ ] Aviso com “Desfazer”, controles do contato desabilitados durante a ação e erro junto do contato
-- [ ] Etapa gravada sem recarregar
-- [ ] Gate `full` passa
+- [x] Vendeu, Não comprou e Desfazer movem o contato entre as listas sem recarregar, só depois do servidor confirmar, relendo a lista e Marcados
+- [x] Aviso com “Desfazer”, controles do contato desabilitados durante a ação e erro junto do contato
+- [x] Etapa gravada sem recarregar
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): mark contacts without reloading`
 
 ---

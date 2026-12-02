@@ -65,6 +65,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | `/painel?` sem nada depois | Tratado como `/painel` sem parâmetro | O Next entrega o endereço sem o `?` vazio | n |
 | Aviso de worker sem resposta | O texto aparece num chip amarelo, no lugar do chip de conexão | O critério dá o texto e o lugar, não o estilo | n |
 | Imagens das telas antes dos alertas | `contatos-*.running.png` tiradas na T20 ainda não têm "Ativar alertas", o bloco "Sem resposta" nem o contador, que chegam nas T26 a T28; o passeio final as refaz | A captura mostra a tela completa e a T20 vem antes dos alertas | n |
+| Ação sem resposta utilizável (rede ou servidor fora) | “Não deu para salvar. Confira a conexão e toque de novo.”, o texto da tela de hoje, junto do contato | A spec pede a mensagem junto do contato e não dá o texto para a falha de rede | n |
+| "Próxima leitura" com o worker fora do ar | É a próxima leitura da página (F5, filtro, paginação ou menu); as releituras da lista depois de uma ação não consultam o WhatsApp | A API da lista não traz o estado da conexão, e o design não pede que traga | n |
 
 **Open questions:** none - todas resolvidas na tabela acima; as linhas `n` são defaults para o usuário corrigir na aprovação.
 
