@@ -1113,10 +1113,10 @@ Proof: run web | ✔ NPC-07 AC10:
 Proof: run web | ✔ NPC-07 AC11:
 
 **C72** - A imagem do worker não tem os pacotes `next`, `react` nem `playwright` (NPC-08, AC 1)
-Proof: `docker build -q -f Dockerfile -t tl-worker . && docker run --rm --entrypoint sh tl-worker -c '! ls node_modules/next node_modules/react node_modules/playwright 2>/dev/null'`
+Proof: `docker build -q -f Dockerfile -t tl-worker . && docker run --rm --entrypoint sh tl-worker -c 'for p in next react playwright; do test ! -e node_modules/$p || exit 1; done'`
 
 **C73** - A imagem do Next não tem dependências de desenvolvimento, `playwright` nem `typescript` (NPC-08, AC 2)
-Proof: `docker build -q -f Dockerfile.web -t tl-web . && docker run --rm --entrypoint sh tl-web -c '! ls node_modules/playwright node_modules/typescript 2>/dev/null'`
+Proof: `docker build -q -f Dockerfile.web -t tl-web . && docker run --rm --entrypoint sh tl-web -c 'for d in node_modules web/node_modules; do for p in playwright typescript tsx drizzle-kit @types/node; do test ! -e $d/$p || exit 1; done; done'`
 
 **C74** - O Compose de produção sobe worker e Next, sem porta publicada na API interna, e recria o Next sem reiniciar o worker (NPC-08, AC 3)
 Proof: run web | ✔ NPC-08 AC3:
@@ -1125,7 +1125,7 @@ Proof: run web | ✔ NPC-08 AC3:
 Proof: run web | ✔ NPC-08 AC4:
 
 **C76** - Sem `INTERNAL_API_TOKEN` o Compose de produção recusa subir o Next (NPC-08, AC 5)
-Proof: `INTERNAL_API_TOKEN= TRACK_DOMAIN=localhost docker compose -f docker-compose.yml config web 2>&1 | grep -q INTERNAL_API_TOKEN`
+Proof: run web | ✔ NPC-08 AC5:
 
 **C77** - O README descreve a ordem: o worker, com a migração, antes do Next (NPC-08, AC 6)
 Proof: `grep -q "antes do Next" README.md`
@@ -1149,5 +1149,5 @@ Proof: run web | ✔ NPC-EDGE 4:
 The feature's live state, written as it happens - a compaction gives no warning.
 
 **Settled mid-build:** 2026-12-02, usuário (pelo orquestrador): cada tarefa roda só os testes que ela afeta (`CLAUDE.md`), em vez do gate quick/full/build; a suíte inteira roda uma vez, depois da T38.
-**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - returned; Batch 3 (Phase 3, T14-T16) at 33cef55 - interrupted after T14; T14, T15 and T16 done inline; Batch 4 (Phase 4, T17-T25) at bc9622b - returned; Batch 5 (Phases 5-6, T26-T31) at 8230165 - returned; Batch 6 (Phase 7, T32-T38) at 0946493 - returned
+**Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - returned; Batch 3 (Phase 3, T14-T16) at 33cef55 - interrupted after T14; T14, T15 and T16 done inline; Batch 4 (Phase 4, T17-T25) at bc9622b - returned; Batch 5 (Phases 5-6, T26-T31) at 8230165 - returned; Batch 6 (Phase 7, T32-T38) at 0946493 - returned; Verifier and screens (round 1) at b744bbb - sent
 **Walked:** 2026-12-02 - `npm run web:build` e `npx tsx /tmp/claude-1000/-home-milton-projetos-tracker/b9ab4583-62c2-4349-bfed-ad3d3fe7439b/scratchpad/walk.mts` na raiz: banco temporário (loja "Loja Teste" Baileys conectada com WhatsApp falso, alerta ligado, usuário loja), Next atrás do proxy do harness; abre /painel a 1280x900 e a 390x844 (página inteira) para contatos-desktop e contatos-mobile; a 390x844, clica no primeiro "Vendeu" para venda-mobile (só a janela visível)

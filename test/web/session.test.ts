@@ -128,6 +128,13 @@ test('NPC-07 AC1: /painel sem sessão válida manda para /login sem dados da loj
   const expired = await createSession(ctx.db, ctx.user.id);
   await ctx.db.update(sessionRows).set({ expiresAt: Date.now() - 1 }).where(eq(sessionRows.tokenHash, hashToken(expired)));
   await assertSentTo(await list(`sid=${expired}`), '/login');
+  const inactive = await createSession(ctx.db, ctx.user.id);
+  await ctx.db.update(clients).set({ active: false }).where(eq(clients.id, ctx.client.id));
+  try {
+    await assertSentTo(await list(`sid=${inactive}`), '/login');
+  } finally {
+    await ctx.db.update(clients).set({ active: true }).where(eq(clients.id, ctx.client.id));
+  }
 });
 
 test('NPC-07 AC2: admin em /painel é mandado para /admin', async () => {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { contacts, leadWaitDismissals } from '../src/db/schema.js';
@@ -108,4 +109,20 @@ test('NPC-06 AC12: an HTMX request that also accepts JSON keeps getting HTML', a
   await addLead(s.db, s.client, [['c', at]], { name: 'Segunda' });
   const res = await s.dismiss(a.contactId, at, { 'hx-request': 'true', accept: '*/*' });
   assert.match(String(res.headers['content-type']), /text\/html/);
+});
+
+test('NPC-06 AC12: /sw.js and /manifest.webmanifest are served as before', async () => {
+  const { app } = await screen();
+  const sw = await app.inject({ method: 'GET', url: '/sw.js' });
+  assert.equal(sw.statusCode, 200);
+  assert.equal(sw.headers['content-type'], 'text/javascript; charset=utf-8');
+  assert.equal(sw.headers['cache-control'], 'no-cache');
+  assert.equal(sw.body, readFileSync('public/sw.js', 'utf8'));
+  const manifest = await app.inject({ method: 'GET', url: '/manifest.webmanifest' });
+  assert.equal(manifest.statusCode, 200);
+  assert.match(String(manifest.headers['content-type']), /^application\/manifest\+json/);
+  const body = manifest.json();
+  assert.equal(body.name, 'TraceLead');
+  assert.equal(body.start_url, '/');
+  assert.equal(body.display, 'standalone');
 });
