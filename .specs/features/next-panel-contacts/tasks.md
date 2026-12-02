@@ -384,12 +384,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `GET /painel/api/contatos` devolve `PanelDto` para os filtros pedidos, da loja da sessão, ignorando qualquer id de loja enviado
-- [ ] Valores inválidos seguem a regra de `parsePanelQuery`
-- [ ] Gate `full` passa
+- [x] `GET /painel/api/contatos` devolve `PanelDto` para os filtros pedidos, da loja da sessão, ignorando qualquer id de loja enviado
+- [x] Valores inválidos seguem a regra de `parsePanelQuery`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): add the contact list api`
 
 ---
