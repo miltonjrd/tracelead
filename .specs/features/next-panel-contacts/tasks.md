@@ -595,12 +595,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Cada mudança de filtro grava o cookie da loja, inclusive vazio; “Limpar” o apaga
-- [ ] Sem cookies a lista funciona do mesmo jeito
-- [ ] Gate `full` passa
+- [x] Cada mudança de filtro grava o cookie da loja, inclusive vazio; “Limpar” o apaga
+- [x] Sem cookies a lista funciona do mesmo jeito
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): remember the list filters in a cookie`
 
 ---
