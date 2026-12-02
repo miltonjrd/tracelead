@@ -53,6 +53,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | Ação só muda a tela depois de gravada | Sem atualização otimista: o contato só sai da lista depois que o servidor confirma | Venda é dado que vai ao Google Ads; a tela não pode mostrar o que não gravou | n |
 | Rota do contador e do aviso de lead sem resposta | `GET /painel/sem-resposta` e `POST /painel/sem-resposta/:id/dispensar` continuam no Fastify; ganham só campos e resposta JSON a mais, sem tirar nada do contrato de hoje | As telas do Fastify ainda dependem delas; o Next precisa da lista de leads em dados e não em HTML | n |
 | Marcar duas vezes | A segunda marcação não registra outra venda | Hoje `markSold` não confere o estado do contato; com o botão duplo ou duas abas isso gravaria duas vendas | n |
+| Texto "Sai da lista em N dias" | Mantida a regra da tela de hoje: o aviso aparece só nos últimos 2 dias da janela, então N é 1 ou 2 (ou "Sai da lista hoje"); "em 3 dias" da tarefa T3 é só exemplo de formato | O pedido é a tela igual à de hoje, e mudar a regra mudaria o HTML do Fastify | n |
+| Dados extras no `PanelDto` | Além dos campos do design, o DTO traz `tituloMarcados`, `periodoRotulo`, `atalhos`, `totalMarcados.valor` e aceita `hasContacts` opcional para `semContatoAinda` | A tela do Next não repete texto nem regra; só acrescenta campos | n |
 | Execução sem o usuário | Decisões que a spec e o design não fecham são tomadas pelo agente e registradas nesta tabela, com o motivo, no mesmo commit da tarefa | Usuário: "Não pergunte nada, pois vou estar fora do PC. Só execute e deixe na spec suas assumptions" | y |
 
 **Open questions:** none - todas resolvidas na tabela acima; as linhas `n` são defaults para o usuário corrigir na aprovação.

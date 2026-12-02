@@ -148,14 +148,15 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `toPanelDto(data, client, now)` devolve linhas, marcados, totais, paginação e rótulos como a tela de hoje (“Hoje, às 22:02 · última: hoje, às 22:07”, “Sai da lista em 3 dias”, “Vendeu R$ 150,00”, “Total do dia · 1 venda”)
-- [ ] `periodShortcuts(today)` devolve Hoje, Ontem, 7 dias e 30 dias com De e até
-- [ ] `src/views/panel.ts` passa a importar os rótulos daqui, sem mudar o HTML do Fastify
-- [ ] Testes: cada rótulo, fuso da loja, lista vazia e “nunca recebeu contato”
-- [ ] Gate `quick` passa
+- [x] `toPanelDto(data, client, now)` devolve linhas, marcados, totais, paginação e rótulos como a tela de hoje (“Hoje, às 22:02 · última: hoje, às 22:07”, “Sai da lista em 3 dias”, “Vendeu R$ 150,00”, “Total do dia · 1 venda”)
+- [x] `periodShortcuts(today)` devolve Hoje, Ontem, 7 dias e 30 dias com De e até
+- [x] `src/views/panel.ts` passa a importar os rótulos daqui, sem mudar o HTML do Fastify
+- [x] Testes: cada rótulo, fuso da loja, lista vazia e “nunca recebeu contato”
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(panel): build the contact list data in a service`
 
 ---
