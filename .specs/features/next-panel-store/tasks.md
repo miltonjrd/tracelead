@@ -259,6 +259,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T10: Rotas JSON do Funil
 
+**Status**: Done
 **What**: Rotas JSON do Funil
 **Where**: `web/app/painel/api/funil/[[...acao]]/route.ts`
 **Depends on**: T9
@@ -266,9 +267,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Leitura, criação, modelo, renomear, subir, descer e excluir pelos serviços
-- [ ] `guardWrite`, 401, 422 com a mensagem e etapa de outra loja recusada
-- [ ] Gate `full` passa
+- [x] Leitura, criação, modelo, renomear, subir, descer e excluir pelos serviços
+- [x] `guardWrite`, 401, 422 com a mensagem e etapa de outra loja recusada
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
@@ -640,7 +641,7 @@ Proof: run web | ✔ NPS EDGE2:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T9) enviado em 2026-12-02
+**Dispatched:** lote 1 (T1-T9) enviado em 2026-12-02; lote 1 returned; lote 2 (T10-T15) enviado sobre d92d918
 **Walked:** none
 
 ---

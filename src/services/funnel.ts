@@ -29,6 +29,26 @@ export async function listStagesWithCounts(db: Db, clientId: number): Promise<St
   return stages.map((s) => ({ ...s, contacts: byStage.get(s.id) ?? 0 }));
 }
 
+/** A stage as the funnel screen of Next draws it. */
+export interface StageDto {
+  id: number;
+  nome: string;
+  contatos: number;
+}
+
+export async function listStageDtos(db: Db, clientId: number): Promise<StageDto[]> {
+  return (await listStagesWithCounts(db, clientId)).map((s) => ({ id: s.id, nome: s.name, contatos: s.contacts }));
+}
+
+/** What the funnel screen says after each action that has something to say. */
+export const FUNNEL_MESSAGE = {
+  created: (name: string) => `Etapa “${name}” criada.`,
+  renamed: 'Etapa renomeada.',
+  deleted: (released: number) =>
+    released ? `Etapa excluída. ${released} ${released === 1 ? 'contato ficou' : 'contatos ficaram'} sem etapa.` : 'Etapa excluída.',
+  template: 'Modelo criado. Renomeie, reordene ou exclua as etapas como quiser.',
+};
+
 function cleanName(raw: unknown): string {
   const name = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
   if (!name) throw new PanelError('Digite o nome da etapa.');
