@@ -7,7 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Client, Contact, FunnelStage, Sale } from '../../src/db/schema.js';
 import type { PanelRow } from '../../src/services/panel.js';
 import { toPanelDto, type PanelData } from '../../src/services/panelView.js';
-import { contactCard, ledgerRow, panelPage } from '../../src/views/panel.js';
+import { contactCard, contactLists, ledgerRow, panelPage } from '../../src/views/panel.js';
+import { Pager } from '../../web/app/painel/pager.js';
 import { FilterBar } from '../../web/app/painel/filter-bar.js';
 import { ContactRow, LedgerRow } from '../../web/app/painel/rows.js';
 import { outline } from './outline.js';
@@ -91,4 +92,28 @@ test('NPC-01 AC4: sem JavaScript o formulário envia por GET todos os campos, va
   } finally {
     await browser.close();
   }
+});
+
+const pager = (data: PanelData) => renderToStaticMarkup(createElement(Pager, toPanelDto(data, client, now)));
+const pagerHrefs = (html: string) => [...html.matchAll(/<(a|span) class="btn btn-secondary btn-icon"(?: href="([^"]*)")?/g)].map((m) => m[2]?.replaceAll('&amp;', '&') ?? null);
+
+test('NPC-01 AC6: os botões de página e "Por página" têm a estrutura de hoje e mantêm os filtros nos endereços', () => {
+  const row: PanelRow = { contact: contact(), lastSale: null };
+  const data = listData({ pendentes: [row], total: 70, page: 2, pages: 3, size: 30, q: 'ana', origem: 'site', etapa: '3', de: '2026-11-01', ate: '2026-11-05' });
+  const fastify = contactLists(data, client, now).value;
+  const theirs = fastify.match(/<div class="pager">[\s\S]*?<\/nav>\s*<\/div>/)![0];
+  const html = pager(data);
+  assert.deepEqual(outline(html), outline(theirs));
+  const kept = 'q=ana&origem=site&etapa=3&de=2026-11-01&ate=2026-11-05';
+  assert.deepEqual(pagerHrefs(html), [`/painel?${kept}&por=30`, `/painel?${kept}&por=30`, `/painel?${kept}&pagina=3&por=30`, `/painel?${kept}&pagina=3&por=30`]);
+  assert.match(html, />31–60 de 70</);
+  for (const field of ['name="q" value="ana"', 'name="origem" value="site"', 'name="etapa" value="3"', 'name="de" value="2026-11-01"', 'name="ate" value="2026-11-05"']) assert.ok(html.includes(field), field);
+  assert.match(html, /<option value="30" selected="">30<\/option>/);
+});
+
+test('NPC-01 AC6: nas pontas os botões ficam desativados, sem filtro a página 1 não reabre os lembrados, e até 15 não há paginação', () => {
+  const row: PanelRow = { contact: contact(), lastSale: null };
+  assert.deepEqual(pagerHrefs(pager(listData({ pendentes: [row], total: 40, page: 1, pages: 3 }))), [null, null, '/painel?pagina=2', '/painel?pagina=3']);
+  assert.deepEqual(pagerHrefs(pager(listData({ pendentes: [row], total: 40, page: 3, pages: 3 }))), ['/painel?q=', '/painel?pagina=2', null, null]);
+  assert.equal(pager(listData({ pendentes: [row], total: 15 })), '');
 });

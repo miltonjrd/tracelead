@@ -488,11 +488,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Primeira, anterior, próxima e última página e “Por página”, com os filtros mantidos nos endereços
-- [ ] Gate `full` passa
+- [x] Primeira, anterior, próxima e última página e “Por página”, com os filtros mantidos nos endereços
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): render the pager`
 
 ---
