@@ -27,3 +27,13 @@
 - **Status**: active (AD-003)
 
 ## Handoff
+
+- **Feature**: next-panel-contacts (`.specs/features/next-panel-contacts`)
+- **Phase / Task**: T1-T38 commitadas; falta o fechamento (pedido do usuário em 2026-12-02: "Marca pra lembrar depois esse fechamento")
+- **Completed**: T1-T38; suíte inteira verde após a T38, segundo o worker (513 unit, 136 web)
+- **In-progress** (file:line): none
+- **Next step**: percorrer as telas e refazer as capturas `*.running.png` (estão sem os alertas) e escrever `**Walked:**`; rodar `check_proofs.py next-panel-contacts`; despachar Verifier e screens; corrigir; `validate_verification.py`
+- **Blockers**: não publicar antes do fechamento
+- **Open points**: "Alterar origem" não grava ao escolher "Site" em contato "Anúncio" sem clique; o aviso de contatos novos recarrega a página; assumptions com confirmed = n na spec.md
+- **Uncommitted files**: none
+- **Branch**: feat/nextjs-spike
