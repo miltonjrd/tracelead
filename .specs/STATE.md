@@ -29,11 +29,11 @@
 ## Handoff
 
 - **Feature**: next-panel-contacts (`.specs/features/next-panel-contacts`)
-- **Phase / Task**: T1-T38 commitadas; falta o fechamento (pedido do usuário em 2026-12-02: "Marca pra lembrar depois esse fechamento")
-- **Completed**: T1-T38; suíte inteira verde após a T38, segundo o worker (513 unit, 136 web)
+- **Phase / Task**: fechada em 2026-12-02; `validate_verification.py next-panel-contacts` saiu com 0
+- **Completed**: T1-T38, Verifier (7 achados corrigidos), telas iguais às capturas; 84 provas verdes em 9e44d2a
 - **In-progress** (file:line): none
-- **Next step**: percorrer as telas e refazer as capturas `*.running.png` (estão sem os alertas) e escrever `**Walked:**`; rodar `check_proofs.py next-panel-contacts`; despachar Verifier e screens; corrigir; `validate_verification.py`
-- **Blockers**: não publicar antes do fechamento
-- **Open points**: "Alterar origem" não grava ao escolher "Site" em contato "Anúncio" sem clique; o aviso de contatos novos recarrega a página; assumptions com confirmed = n na spec.md
+- **Next step**: publicar só com o aval do usuário; depois, especificar a etapa 2 (Resultados e Funil)
+- **Blockers**: nenhum
+- **Open points**: "Alterar origem" não grava ao escolher "Site" em contato "Anúncio" sem clique; o aviso de contatos novos recarrega a página; assumptions com confirmed = n na spec.md; texto novo "Esse contato já foi marcado como vendido." sem confirmação do usuário; segunda venda numa aba desatualizada não grava, mas o aviso mostra o valor digitado nela com "Desfazer"
 - **Uncommitted files**: none
 - **Branch**: feat/nextjs-spike

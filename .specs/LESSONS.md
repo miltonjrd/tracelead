@@ -164,6 +164,42 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: Caddyfile.spike; C25 (proxy)
 - last seen: 2026-11-29T02:56:26Z
 
+### L-026 - Every status change of a contact must check the current status inside the write transaction, including calls from a stale screen
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `services` · harmful: 0
+- features: next-panel-contacts
+- evidence: verification.md: duas vendas; src/services/panel.ts markNotBought (services)
+- last seen: 2026-12-02T19:11:14Z
+
+### L-027 - An error of a request sent from a window must still be shown when the window is closed before the answer
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-panel-contacts
+- evidence: verification.md: falha de venda some; web/app/painel/use-contacts.ts (web)
+- last seen: 2026-12-02T19:11:14Z
+
+### L-028 - Prove the absence of several files by testing each one, never with a negated ls over all of them
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `proofs` · harmful: 0
+- features: next-panel-contacts
+- evidence: C72 (proofs) (+1 more)
+- last seen: 2026-12-02T19:11:14Z
+
+### L-029 - A proof of a refusal must require the failing exit status, not only a word in the output
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `proofs` · harmful: 0
+- features: next-panel-contacts
+- evidence: C76 (proofs)
+- last seen: 2026-12-02T19:11:14Z
+
+### L-030 - Test every invalid session case on each route that guards access, not only on one of them
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-panel-contacts
+- evidence: C61 (web)
+- last seen: 2026-12-02T19:11:14Z
+
+### L-031 - A check that names several endpoints needs a test that requests each of them
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: next-panel-contacts
+- evidence: C60 (tests)
+- last seen: 2026-12-02T19:11:14Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

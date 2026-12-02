@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 26,
+  "next_id": 32,
   "lessons": [
     {
       "id": "L-001",
@@ -454,6 +454,115 @@
       ],
       "created": "2026-11-29T02:56:26Z",
       "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-026",
+      "key": "ac_gap::every status change of a contact must check the current status inside the write transaction including calls from a stale screen",
+      "text": "Every status change of a contact must check the current status inside the write transaction, including calls from a stale screen",
+      "signal": "ac_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md: duas vendas; src/services/panel.ts markNotBought (services)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-027",
+      "key": "ac_gap::an error of a request sent from a window must still be shown when the window is closed before the answer",
+      "text": "An error of a request sent from a window must still be shown when the window is closed before the answer",
+      "signal": "ac_gap",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md: falha de venda some; web/app/painel/use-contacts.ts (web)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-028",
+      "key": "weak_test::prove the absence of several files by testing each one never with a negated ls over all of them",
+      "text": "Prove the absence of several files by testing each one, never with a negated ls over all of them",
+      "signal": "weak_test",
+      "scope": "proofs",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C72 (proofs)",
+        "C73 (proofs)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-029",
+      "key": "weak_test::a proof of a refusal must require the failing exit status not only a word in the output",
+      "text": "A proof of a refusal must require the failing exit status, not only a word in the output",
+      "signal": "weak_test",
+      "scope": "proofs",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C76 (proofs)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-030",
+      "key": "weak_test::test every invalid session case on each route that guards access not only on one of them",
+      "text": "Test every invalid session case on each route that guards access, not only on one of them",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C61 (web)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-031",
+      "key": "weak_test::a check that names several endpoints needs a test that requests each of them",
+      "text": "A check that names several endpoints needs a test that requests each of them",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C60 (tests)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
     }
   ]
 }
