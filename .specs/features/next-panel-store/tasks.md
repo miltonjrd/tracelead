@@ -100,6 +100,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T2: Recusar a segunda venda
 
+**Status**: Done
 **What**: Recusar a segunda venda
 **Where**: `src/services/panel.ts`
 **Depends on**: T1
@@ -107,10 +108,10 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] `markSold` lança “Esse contato já foi marcado como vendido.” e mantém só a venda gravada
-- [ ] 100 chamadas simultâneas terminam com uma venda e 99 recusas
-- [ ] A rota de venda responde 422 com `jaVendido: true`
-- [ ] Gate `quick` passa
+- [x] `markSold` lança “Esse contato já foi marcado como vendido.” e mantém só a venda gravada
+- [x] 100 chamadas simultâneas terminam com uma venda e 99 recusas
+- [x] A rota de venda responde 422 com `jaVendido: true`
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick

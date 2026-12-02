@@ -1,7 +1,7 @@
 import { parseMoney } from '../../../../../../../src/lib/format.js';
 import type { Client } from '../../../../../../../src/db/schema.js';
 import { parseStageId, setContactStage } from '../../../../../../../src/services/funnel.js';
-import { isOrigem, markNotBought, markSold, PanelError, reopen, setOrigem } from '../../../../../../../src/services/panel.js';
+import { AlreadySoldError, isOrigem, markNotBought, markSold, PanelError, reopen, setOrigem } from '../../../../../../../src/services/panel.js';
 import { actionMessage } from '../../../../../../../src/services/panelView.js';
 import { guardWrite, json, sessionFromRequest } from '../../../../../../lib/api.js';
 import { db } from '../../../../../../lib/db.js';
@@ -51,6 +51,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     return json(await run(session.client, contactId, body as Record<string, unknown>, session.userId));
   } catch (err) {
+    // Only the sale says so: its window has to close, since asking again can never work.
+    if (err instanceof AlreadySoldError && acao === 'venda') return json({ erro: err.message, jaVendido: true }, 422);
     if (err instanceof PanelError) return json({ erro: err.message }, 422);
     // Only the ids: the error itself may carry the name, the phone or the value.
     console.error(`Falha na ação do painel: loja ${session.client.id}, contato ${contactId}`);

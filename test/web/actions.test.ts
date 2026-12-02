@@ -336,7 +336,13 @@ test('NPC-02 AC11: vender o contato já vendido noutra aba deixa uma só venda e
   await sell('Bruno Nunes');
   await markSold(ctx.db, ctx.client.id, bruno.id, 15000, ctx.user.id);
   await dialog().locator('input').pressSequentially('20000');
+  const answer = page.waitForResponse((r) => r.url().endsWith('/venda'));
   await dialog().getByRole('button', { name: 'Confirmar' }).click();
+  const refused = await answer;
+  assert.equal(refused.status(), 422);
+  assert.deepEqual(await refused.json(), { erro: 'Esse contato já foi marcado como vendido.', jaVendido: true });
+  await dialog().getByRole('alert').filter({ hasText: 'Esse contato já foi marcado como vendido.' }).waitFor();
+  await dialog().getByRole('button', { name: 'Cancelar' }).click();
   await marked('Bruno Nunes').waitFor();
   assert.match((await marked('Bruno Nunes').textContent())!, /Vendeu R\$\s150,00/);
   assert.deepEqual((await salesOf(bruno.id)).map((s) => s.valorCentavos), [15000]);

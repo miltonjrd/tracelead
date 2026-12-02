@@ -6,6 +6,13 @@ import { addDays, DAY_MS, fromLocal, isIsoDate, localDate } from '../lib/time.js
 
 export class PanelError extends Error {}
 
+/** A sale asked for a contact that already has one: the screen is stale and has to read the list again. */
+export class AlreadySoldError extends PanelError {
+  constructor() {
+    super('Esse contato já foi marcado como vendido.');
+  }
+}
+
 export interface PanelRow {
   contact: Contact;
   lastSale: Sale | null;
@@ -189,7 +196,7 @@ export async function markSold(
   db.transaction((tx) => {
     // Read inside the write lock: a second mark (double click, two tabs) finds the sale already there.
     const current = tx.select({ status: contacts.status }).from(contacts).where(eq(contacts.id, contactId)).get();
-    if (current?.status === 'vendeu') return;
+    if (current?.status === 'vendeu') throw new AlreadySoldError();
     tx.insert(sales)
       .values({ clientId, contactId, valorCentavos, soldAt: now, marcadoPor: userId, createdAt: now, updatedAt: now })
       .run();
@@ -203,7 +210,7 @@ export async function markNotBought(db: Db, clientId: number, contactId: number,
   db.transaction((tx) => {
     // A stale tab must not mark over a sale: the reopen that follows would keep it, and a new mark would add a second.
     const current = tx.select({ status: contacts.status }).from(contacts).where(eq(contacts.id, contactId)).get();
-    if (current?.status === 'vendeu') throw new PanelError('Esse contato já foi marcado como vendido.');
+    if (current?.status === 'vendeu') throw new AlreadySoldError();
     keepMark(tx, contactId, now);
     tx.update(contacts).set({ status: 'nao_comprou', statusAt: now }).where(eq(contacts.id, contactId)).run();
   }, WRITE);
