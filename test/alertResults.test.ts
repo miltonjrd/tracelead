@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { contacts, sales } from '../src/db/schema.js';
+import { clients, contacts, sales } from '../src/db/schema.js';
 import { createClient, createUser } from '../src/services/accounts.js';
 import { markNotBought, markSold, reopen } from '../src/services/panel.js';
 import { deleteSale, updateSale } from '../src/services/sales.js';
 import { fromLocal } from '../src/lib/time.js';
 import { clearConversation } from '../src/services/conversations/lifecycle.js';
 import { resolveResultsPeriod } from '../src/services/results.js';
+import { loadResults, SHORTCUTS, type ResultsDto } from '../src/services/resultsDto.js';
 import { countOverdueWaits, dismissWait } from '../src/services/waits.js';
 import { addLead, alertStore, MIN } from './alertSeed.js';
 import { addDays, localDate } from '../src/lib/time.js';
 import { addContact, newClient, newDb, NOW, TZ } from './resultsSeed.js';
-import { login, setup } from './helpers.js';
+import { setup } from './helpers.js';
 
 const at = (date: string, time: string) => fromLocal(date, TZ, time);
 /** The day 2026-11-27, while "now" is noon of the 28th. */
@@ -120,13 +121,16 @@ test('ALRT C56: conversa limpa com espera sem resposta não conta', async () => 
 
 const today = () => localDate(Date.now(), TZ);
 const yesterday = () => addDays(today(), -1);
-const tile = (page: string, label: string) => page.match(new RegExp(`<span class="tile-label">${label}</span><span class="tile-value">([^<]*)</span>`))?.[1] ?? null;
+const tile = (page: ResultsDto, label: string) => [...page.cartoes, ...(page.atendimento?.vazio === false ? page.atendimento.cartoes : [])].find((c) => c.rotulo === label)?.valor ?? null;
 
 async function screen() {
   const ctx = await setup();
   const client = await alertStore(ctx.db, ctx.client);
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const get = async (query = '') => (await ctx.app.inject({ method: 'GET', url: `/painel/resultados${query}`, headers: { cookie } })).body;
+  // The store is read again at each call: some cases change it in between.
+  const get = async (query = '') => {
+    const now = (await ctx.db.select().from(clients).where(eq(clients.id, client.id)))[0]!;
+    return loadResults(ctx.db, now, Object.fromEntries(new URLSearchParams(query)));
+  };
   return { ...ctx, client, get };
 }
 
@@ -139,12 +143,12 @@ async function farScreen() {
   return { ...s, client, farToday: localDate(Date.now(), FAR_ZONE) };
 }
 
-/** The page shows exactly that one day, with only that shortcut marked. */
-function assertDay(page: string, day: string, shortcut: string, label: string) {
-  assert.match(page, new RegExp(`<a class="active" href="/painel/resultados\\?atalho=${shortcut}">${label}</a>`));
-  assert.equal(page.match(/<a class="active"/g)?.length, 1);
-  assert.match(page, new RegExp(`name="de" value="${day}"`));
-  assert.match(page, new RegExp(`name="ate" value="${day}"`));
+/** The screen shows exactly that one day, with that shortcut marked and no other. */
+function assertDay(page: ResultsDto, day: string, shortcut: string, label: string) {
+  assert.equal(page.periodo.atalho, shortcut);
+  assert.deepEqual(SHORTCUTS.filter((s) => s.chave === page.periodo.atalho).map((s) => s.rotulo), [label]);
+  assert.equal(page.periodo.de, day);
+  assert.equal(page.periodo.ate, day);
 }
 
 test('ALRT C50: Hoje mostra o dia atual no fuso da loja com o atalho marcado', async () => {
@@ -216,10 +220,10 @@ test('ALRT C57: período sem conversa nova mas com espera estourada mostra os ca
   const first = at(addDays(today(), -5), '10:00');
   await addLead(s.db, s.client, [['c', first], ['l', first + 5 * MIN], ['c', at(yesterday(), '10:00')]]);
   const page = await s.get('?atalho=ontem');
-  assert.doesNotMatch(page, /Nenhuma conversa registrada neste período\./);
+  assert.equal(page.atendimento!.vazio, false);
   assert.equal(tile(page, 'Esperas acima do prazo'), '1');
   assert.equal(tile(page, 'Conversas atendidas'), '0');
   const quiet = await s.get('?atalho=hoje');
-  assert.match(quiet, /Nenhuma conversa registrada neste período\./);
+  assert.equal(quiet.atendimento!.vazio, true);
   assert.equal(tile(quiet, 'Esperas acima do prazo'), null);
 });

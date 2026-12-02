@@ -213,7 +213,7 @@ Dimensões: validação (nome de etapa, período, valor guardado), falhas, repet
 | NPS-03 | P1: Funil sem recarregar | Design | Pending |
 | NPS-04 | P1: Tela de WhatsApp com o visual de hoje | Design | Pending |
 | NPS-05 | P1: Pendências de Contatos | Design | Pending |
-| NPS-06 | P1: Acesso, menu e troca das rotas | Design | Pending |
+| NPS-06 | P1: Acesso, menu e troca das rotas | Execute | In Progress |
 
 **Coverage:** 6 total, 0 mapped to tasks, 6 unmapped
 

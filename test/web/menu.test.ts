@@ -98,8 +98,8 @@ test('NPC-05 AC3: o menu do Next tem os mesmos itens, ordem, endereços e item m
   assert.ok(waiting && waiting > 0);
   const fromFastify = menuOf(panelNav('whatsapp', waiting).value);
   assert.deepEqual(menuOf(await whatsapp()), fromFastify);
-  // The same on the Fastify screen that is still served there, for the item it marks.
-  const resultados = await ctx.app.inject({ method: 'GET', url: '/painel/resultados', headers: { cookie } });
+  // The same on a Fastify screen that is still served there, for the item it marks.
+  const resultados = await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } });
   assert.deepEqual(menuOf(resultados.body).items.map(({ href, label }) => ({ href, label })), menuOf(await whatsapp()).items.map(({ href, label }) => ({ href, label })));
   assert.deepEqual(menuOf(resultados.body).badge, menuOf(await whatsapp()).badge);
   assert.equal(menuOf(resultados.body).feed, menuOf(await whatsapp()).feed);
@@ -175,7 +175,7 @@ test('NPC-07 AC6: o estilo vem só de arquivo do próprio domínio, o do Fastify
   }
 });
 
-test('NPC-05 AC6: Resultados e Funil abrem as telas do Fastify e Contatos volta ao Next', async () => {
+test('NPC-05 AC6: Resultados abre no Next, Funil abre a tela do Fastify e Contatos volta ao Next', async () => {
   const context = await browser.newContext();
   try {
     const { page, problems } = await openWhatsapp(context);
@@ -188,7 +188,7 @@ test('NPC-05 AC6: Resultados e Funil abrem as telas do Fastify e Contatos volta 
       assert.equal((await page.locator('.side-link.active').textContent())!.replace(/\d+$/, '').trim(), label);
     };
     await go('Resultados', '/painel/resultados');
-    assert.equal(await fromNext(), false);
+    assert.equal(await fromNext(), true);
     await go('Contatos', '/painel');
     assert.equal(await fromNext(), true);
     await go('Funil', '/painel/funil');

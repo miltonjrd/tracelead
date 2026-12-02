@@ -11,20 +11,24 @@ import { createSession } from '../../src/services/auth.js';
 import { localDate, addDays } from '../../src/lib/time.js';
 import { periodCookieName } from '../../web/lib/period.js';
 import { loadResults, type ResultsDto } from '../../src/services/resultsDto.js';
+import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { addClick, addContact, addConversation, addSale, addSpend, setConversationMode, TZ } from '../resultsSeed.js';
-import { seed, startNext } from './harness.js';
+import { listen, seed, startNext, startProxy } from './harness.js';
 
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
+let proxy: Awaited<ReturnType<typeof startProxy>>;
 let cookie: string;
 before(async () => {
   ctx = await seed();
   next = await startNext({ DATABASE_PATH: ctx.path, BASE_URL: 'http://localhost' });
+  proxy = await startProxy({ next: next.url, fastify: await listen(ctx.app) });
   cookie = `sid=${await createSession(ctx.db, ctx.user.id)}`;
 });
 after(async () => {
   await bctx?.close();
   await browser?.close();
+  await proxy.stop();
   await next.stop();
   await ctx.app.close();
   ctx.db.$client.close();
@@ -126,6 +130,8 @@ test('NPS-01 AC4: o HTML já traz período, cartões, gráfico, quebras e atendi
   assert.equal(tile(html, 'Valor vendido'), 'R$ 250,00');
   assert.equal(tile(html, 'Taxa de conversão'), '50,0%');
   assert.ok(html.includes('1 contato(s) deste período ainda sem marcação'));
+  assert.match(html, /<i class="swatch swatch-conversas" aria-hidden="true">/);
+  assert.match(html, /<i class="swatch swatch-vendas" aria-hidden="true">/);
   assert.match(html, /<svg class="chart" viewBox="0 0 420 200" role="img" aria-label="Conversas e vendas por dia">/);
   assert.equal(html.match(/class="bar bar-conversas"/g)?.length, 7);
   assert.equal(html.match(/class="bar bar-vendas"/g)?.length, 7);
@@ -171,6 +177,8 @@ test('NPS-01 AC4: estados vazios, sem campanha, sem etapas e análise desligada'
   const html = await quiet.screen();
   assert.deepEqual(headings(html), ['Resultados', 'Atendimento']);
   assert.ok(html.includes('Nenhuma conversa registrada neste período.'));
+  assert.doesNotMatch(html, /<table/);
+  assert.equal(tile(html, 'Sem resposta'), null);
 });
 
 test('NPS-01 AC4: a página, dados para o navegador inclusive, não traz gasto, nome, telefone nem a outra loja', async () => {
@@ -189,6 +197,7 @@ test('NPS-01 AC4: a página, dados para o navegador inclusive, não traz gasto, 
   const seen = await s.screen();
   assert.doesNotMatch(seen, /gasto|custo|cliques|impress|retorno|investimento/i);
   for (const secret of ['Maria', row!.phone, row!.phone.slice(-8), '4321', 'Loja Vizinha', 'Google Maps']) assert.ok(!raw.includes(secret), secret);
+  for (const figure of ['12,34', '4.321', '57']) assert.ok(!seen.includes(`>${figure}<`) && !seen.includes(`R$ ${figure}`), figure);
 });
 
 test('NPS-01 AC4: acima de 31 dias o gráfico é por semana', async () => {
@@ -196,6 +205,9 @@ test('NPS-01 AC4: acima de 31 dias o gráfico é por semana', async () => {
   await addContact(ctx.db, s.client, day(40));
   const html = await s.screen('?atalho=90');
   assert.ok(headings(html).includes('Por semana'));
+  assert.ok(html.match(/<table/g)!.length >= 4, 'tabela do gráfico, origem, campanha e etapa');
+  assert.equal(html.match(/<div class="table-wrap"><table/g)?.length, html.match(/<table/g)?.length);
+  assert.doesNotMatch(html, /\sstyle=/);
   assert.match(html, /aria-label="Conversas e vendas por semana"/);
 });
 
@@ -230,7 +242,7 @@ beforeEach(async (t) => {
   shopper ??= await seeded();
   await bctx?.close();
   bctx = await browser.newContext();
-  await bctx.addCookies([{ name: 'sid', value: await createSession(ctx.db, await ownerOf(shopper.client.id)), url: next.url }]);
+  await bctx.addCookies([{ name: 'sid', value: await createSession(ctx.db, await ownerOf(shopper.client.id)), url: proxy.url }]);
   await bctx.addInitScript(`document.addEventListener('securitypolicyviolation', (e) => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))`);
   page = await bctx.newPage();
   problems = [];
@@ -246,9 +258,7 @@ beforeEach(async (t) => {
 const ownerOf = async (clientId: number) => (await ctx.db.select().from(users).where(eq(users.clientId, clientId)))[0]!.id;
 
 async function open(query = '') {
-  // Without Fastify in front the alert feed is not there to answer, and would keep the network busy.
-  await page.route('**/painel/sem-resposta', (route) => route.abort());
-  await page.goto(`${next.url}/painel/resultados${query}`, { waitUntil: 'networkidle' });
+  await page.goto(`${proxy.url}/painel/resultados${query}`, { waitUntil: 'networkidle' });
   await page.evaluate('window.sameDocument = true');
 }
 const notReloaded = async () => assert.equal(await page.evaluate('window.sameDocument === true'), true, 'a página não recarregou');
@@ -408,7 +418,7 @@ test('NPS-01 AC10: a sessão que não vale mais na leitura de um período leva a
 const mine = () => periodCookieName(shopper.client.id);
 /** The value this store keeps in the browser, as `proxy.ts` will read it. */
 async function kept(name = mine()) {
-  const cookie = (await bctx.cookies(next.url + '/painel')).find((c) => c.name === name);
+  const cookie = (await bctx.cookies(proxy.url + '/painel')).find((c) => c.name === name);
   return cookie ? decodeURIComponent(cookie.value) : null;
 }
 const keep = (value: string, name = mine()) => bctx.addCookies([{ name, value: encodeURIComponent(value), domain: '127.0.0.1', path: '/painel' }]);
@@ -436,7 +446,7 @@ test('NPS-02 AC1: o atalho é guardado como atalho, o "Ver" como datas, e o per�
   await open(`?de=${day(800)}&ate=${day(0)}`);
   await page.waitForTimeout(300);
   assert.equal(await kept(), `de=${day(10)}&ate=${day(2)}`);
-  const cookie = (await bctx.cookies(next.url + '/painel')).find((c) => c.name === mine())!;
+  const cookie = (await bctx.cookies(proxy.url + '/painel')).find((c) => c.name === mine())!;
   assert.equal(cookie.path, '/painel');
   assert.equal(cookie.sameSite, 'Lax');
   assert.ok(cookie.expires > Date.now() / 1000 + 300 * 24 * 60 * 60);
@@ -508,9 +518,41 @@ test('NPS-02 AC6: outra loja no mesmo navegador não recebe o período da primei
   await open('?atalho=30');
   await keptIs('atalho=30');
   const other = await shop('Outra do Período');
-  await bctx.addCookies([{ name: 'sid', value: other.sid.slice('sid='.length), url: next.url }]);
+  await bctx.addCookies([{ name: 'sid', value: other.sid.slice('sid='.length), url: proxy.url }]);
   await open();
   assert.equal(search(), '');
   assert.deepEqual(await page.locator('.segmented a.active').allTextContents(), ['7 dias']);
   assert.equal(await kept(), 'atalho=30', 'o cookie da primeira continua dela');
+});
+
+// ---- the screen in the panel, behind the proxy ----
+
+test('NPS-06 AC1: sem sessão de loja a tela redireciona para o login ou para o admin, sem dados da loja', async () => {
+  const anonymous = await get('/painel/resultados', {});
+  assert.deepEqual([anonymous.status, anonymous.headers.get('location')], [303, '/login']);
+  const admin = ctx.db.$client.prepare("select id from users where username = 'admin'").get() as { id: number };
+  const res = await get('/painel/resultados?atalho=30', { cookie: `sid=${await createSession(ctx.db, admin.id)}` });
+  assert.deepEqual([res.status, res.headers.get('location')], [303, '/admin']);
+  assert.doesNotMatch(await res.text(), /Loja Teste|tile-value/);
+});
+
+test('NPS-06 AC6: o menu da tela marca Resultados e traz o contador da loja com alerta', async () => {
+  const s = await shop('Loja com Alerta');
+  await alertStore(ctx.db, s.client);
+  for (let i = 0; i < 2; i++) await addLead(ctx.db, s.client, [['c', Date.now() - 60 * MIN - i * MIN]]);
+  const html = await s.screen();
+  const nav = html.match(/<nav class="side-nav"[^>]*>[\s\S]*?<\/nav>/)![0];
+  assert.deepEqual([...nav.matchAll(/<a class="side-link( active)?"[^>]*>([A-Za-z]+)/g)].map((m) => [m[2], !!m[1]]), [
+    ['Contatos', false], ['Resultados', true], ['Funil', false], ['WhatsApp', false],
+  ]);
+  assert.match(nav, /aria-current="page"[^>]*>Resultados</);
+  assert.match(nav, /data-alert-feed="\/painel\/sem-resposta"/);
+  assert.match(nav, /<span id="alert-count" class="count alert-count">2<\/span>/);
+});
+
+test('NPS-01 AC5: com o app.css do Fastify na frente a tela abre estilizada, sem violação de CSP', async () => {
+  await open();
+  assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).display), 'grid');
+  assert.equal(await page.locator('.bar-conversas path').first().evaluate((el) => getComputedStyle(el).fill), 'rgb(74, 134, 216)');
+  assert.deepEqual(problems, []);
 });

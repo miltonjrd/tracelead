@@ -90,6 +90,12 @@ test('RES-02 AC16: contatos do período em aberto geram o aviso de marcação', 
 
 test('RES-01 AC1-AC3: sem parâmetros são 7 dias; atalhos e De/Até dão o período pedido', async () => {
   const { db, client } = await store();
+  const edge = newDb();
+  const bounds = await newClient(edge);
+  await addContact(edge, bounds, '2026-11-22');
+  await addContact(edge, bounds, '2026-11-21'); // fora dos 7 dias
+  assert.equal(card(await load(edge, bounds), 'Conversas'), '1');
+  assert.equal(card(await load(edge, bounds, { de: '2026-11-01', ate: '2026-11-21' }), 'Conversas'), '1'); // depois do Até fica fora
   const seven = await load(db, client);
   assert.deepEqual(period(seven), ['2026-11-22', '2026-11-28', '7', null]);
   assert.equal(seven.periodo.rotulo, 'De 22/11/2026 a 28/11/2026.');

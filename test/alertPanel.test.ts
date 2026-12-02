@@ -167,7 +167,8 @@ test('ALRT C13: o item Contatos mostra a quantidade em todas as páginas do pain
   const s = await screen();
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
-  for (const url of ['/painel/resultados', '/painel/funil', '/painel/whatsapp']) {
+  // Resultados is Next's: its badge is proved in `web/results.test.ts`.
+  for (const url of ['/painel/funil', '/painel/whatsapp']) {
     const body = (await s.get(url)).body;
     assert.match(body, /href="\/painel"[^>]*>Contatos<span id="alert-count" class="count alert-count">2<\/span><\/a>/, url);
     assert.match(body, /data-alert-feed="\/painel\/sem-resposta"/, url);

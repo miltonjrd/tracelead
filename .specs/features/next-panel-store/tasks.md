@@ -238,6 +238,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T9: Trocar a rota de Resultados
 
+**Status**: Done
 **What**: Trocar a rota de Resultados
 **Where**: `Caddyfile`
 **Depends on**: T8
@@ -245,10 +246,10 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] `Caddyfile`, `Caddyfile.spike` e `NEXT_PATHS` mandam `/painel/resultados` ao Next
-- [ ] Rota e view do Fastify removidas no mesmo commit; Fastify responde 404
-- [ ] Testes que usavam a tela do Fastify passam a conferir o serviço ou o Next, sem apagar afirmação
-- [ ] Gate `full` passa
+- [x] `Caddyfile`, `Caddyfile.spike` e `NEXT_PATHS` mandam `/painel/resultados` ao Next
+- [x] Rota e view do Fastify removidas no mesmo commit; Fastify responde 404
+- [x] Testes que usavam a tela do Fastify passam a conferir o serviço ou o Next, sem apagar afirmação
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
