@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { count, eq } from 'drizzle-orm';
 import { contacts, sales } from '../src/db/schema.js';
 import { createUser } from '../src/services/accounts.js';
-import { markSold } from '../src/services/panel.js';
+import { markNotBought, markSold, reopen } from '../src/services/panel.js';
 import { addContact, newClient, newDb } from './resultsSeed.js';
 
 async function setup() {
@@ -40,4 +40,14 @@ test('NPC-02 AC11: a mark of another store contact is refused and records no sal
   const other = await newClient(db, 'Loja B');
   await assert.rejects(markSold(db, other.id, contactId, 15000, userId));
   assert.equal(saleCount(db, contactId), 0);
+});
+
+test('NPC-02 AC11: "não comprou" from a stale screen leaves a sold contact alone, so it never gets a second sale', async () => {
+  const { db, client, contactId, userId } = await setup();
+  await markSold(db, client.id, contactId, 15000, userId);
+  await assert.rejects(markNotBought(db, client.id, contactId), /já foi marcado como vendido/);
+  assert.equal((await db.query.contacts.findFirst({ where: eq(contacts.id, contactId) }))!.status, 'vendeu');
+  await reopen(db, client.id, contactId);
+  await markSold(db, client.id, contactId, 15000, userId);
+  assert.equal(saleCount(db, contactId), 1);
 });

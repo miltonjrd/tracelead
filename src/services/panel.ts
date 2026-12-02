@@ -201,6 +201,9 @@ export async function markSold(
 export async function markNotBought(db: Db, clientId: number, contactId: number, now = Date.now()): Promise<void> {
   await requireContact(db, clientId, contactId);
   db.transaction((tx) => {
+    // A stale tab must not mark over a sale: the reopen that follows would keep it, and a new mark would add a second.
+    const current = tx.select({ status: contacts.status }).from(contacts).where(eq(contacts.id, contactId)).get();
+    if (current?.status === 'vendeu') throw new PanelError('Esse contato já foi marcado como vendido.');
     keepMark(tx, contactId, now);
     tx.update(contacts).set({ status: 'nao_comprou', statusAt: now }).where(eq(contacts.id, contactId)).run();
   }, WRITE);
