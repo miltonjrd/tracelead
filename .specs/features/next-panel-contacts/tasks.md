@@ -508,14 +508,15 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Mostra cabeçalho, chip de WhatsApp, avisos, filtros, lista, paginação e Marcados com os textos das capturas
-- [ ] Estados vazios: tudo marcado, WhatsApp desconectado, nunca recebeu contato e filtro sem resultado
-- [ ] Worker sem resposta em 3 s mostra a lista e o aviso no lugar do chip
-- [ ] Imagens `contatos-desktop.running.png` e `contatos-mobile.running.png` salvas em `.specs/features/next-panel-contacts/captures/`
-- [ ] Gate `full` passa
+- [x] Mostra cabeçalho, chip de WhatsApp, avisos, filtros, lista, paginação e Marcados com os textos das capturas
+- [x] Estados vazios: tudo marcado, WhatsApp desconectado, nunca recebeu contato e filtro sem resultado
+- [x] Worker sem resposta em 3 s mostra a lista e o aviso no lugar do chip
+- [x] Imagens `contatos-desktop.running.png` e `contatos-mobile.running.png` salvas em `.specs/features/next-panel-contacts/captures/`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): serve the contact list page`
 
 ---

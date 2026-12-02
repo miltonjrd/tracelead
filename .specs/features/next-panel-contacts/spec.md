@@ -63,6 +63,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | Ícone do menu | `/static/icon.svg` sem o hash da versão | `web/lib/assets.ts` só devolve o hash do `app.css`; o ícone quase não muda | n |
 | Filtros guardados e etapa excluída | `decodeFilters` aceita a lista de etapas da loja e descarta a etapa que não existe mais; a data só é validada pelo formato, como `parsePanelQuery` faz | O proxy lê as etapas da loja para aplicar NPC-03 AC6 | n |
 | `/painel?` sem nada depois | Tratado como `/painel` sem parâmetro | O Next entrega o endereço sem o `?` vazio | n |
+| Aviso de worker sem resposta | O texto aparece num chip amarelo, no lugar do chip de conexão | O critério dá o texto e o lugar, não o estilo | n |
+| Imagens das telas antes dos alertas | `contatos-*.running.png` tiradas na T20 ainda não têm "Ativar alertas", o bloco "Sem resposta" nem o contador, que chegam nas T26 a T28; o passeio final as refaz | A captura mostra a tela completa e a T20 vem antes dos alertas | n |
 
 **Open questions:** none - todas resolvidas na tabela acima; as linhas `n` são defaults para o usuário corrigir na aprovação.
 
