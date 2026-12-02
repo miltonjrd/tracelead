@@ -141,6 +141,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T4: Rota JSON de Resultados
 
+**Status**: Done
 **What**: Rota JSON de Resultados
 **Where**: `web/app/painel/api/resultados/route.ts`
 **Depends on**: T3
@@ -148,8 +149,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Só a loja da sessão; 401 em JSON; `Cache-Control: no-store`
-- [ ] Gate `full` passa
+- [x] Só a loja da sessão; 401 em JSON; `Cache-Control: no-store`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
