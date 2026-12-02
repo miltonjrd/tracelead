@@ -9,12 +9,13 @@ Liga **anúncio → conversa no WhatsApp → venda** e devolve leads e vendas ao
 - Em **Resultados** (`/painel/resultados`) a loja vê os números de um período, com atalhos Hoje · Ontem · 7 · 30 · 90 dias.
 - O admin (`/admin`) vê o relatório semanal, corrige vendas, gera os CSVs "Lead WhatsApp" e "Venda WhatsApp" e acompanha backup e sincronização de gasto. Também analisa o atendimento de cada loja: tempo de resposta, conversas sem resposta, follow-up e, se a loja autorizar, a leitura das conversas com texto e áudio.
 
-Stack: Node 22+ · Fastify · HTMX · SQLite (Drizzle ORM) · Caddy · Docker Compose.
+Stack: Node 22+ · Fastify · HTMX · Next.js (a lista de contatos e a tela do WhatsApp, em `web/`) · SQLite (Drizzle ORM) · Caddy · Docker Compose.
 
 ## Rodar localmente
 
 ```bash
 npm install
+npm run web:install           # o Next tem pacote próprio, em web/
 cp .env.example .env          # para testar local, só IP_HASH_SECRET já basta
 npm run cli -- create-client --name "Cliente Teste"
 npm run cli -- create-user --username admin --role admin
@@ -23,6 +24,8 @@ npm run dev                    # http://localhost:3000
 npm test
 ```
 
+O `npm run dev` sobe só o Fastify, que não serve `/painel`. Para ver as telas do Next com o login e o estilo, use o Docker Compose; `npm run test:web` as testa (pede `npx playwright install chromium` uma vez, e Docker).
+
 ## Deploy na VPS (Locaweb)
 
 1. **DNS:** registro A `track.seudominio.com.br` → IP da VPS.
@@ -30,7 +33,7 @@ npm test
 3. **Código e configuração:**
    ```bash
    git clone <repo> tracelead && cd tracelead
-   cp .env.example .env && nano .env    # TRACK_DOMAIN, BASE_URL, IP_HASH_SECRET (openssl rand -hex 32)
+   cp .env.example .env && nano .env    # TRACK_DOMAIN, BASE_URL, IP_HASH_SECRET e INTERNAL_API_TOKEN (openssl rand -hex 32)
    docker compose up -d --build
    ```
    O Caddy emite o certificado HTTPS sozinho na primeira requisição.
@@ -43,7 +46,25 @@ npm test
    Sem `--password`, a senha é gerada e mostrada uma vez. Para trocar: `set-password --username loja`.
 5. **Monitoramento:** no UptimeRobot, crie um monitor HTTP(S) para `https://track.seudominio.com.br/health` a cada 5 minutos.
 
-Atualizar: `git pull && docker compose up -d --build` (as migrações do banco rodam sozinhas na inicialização).
+### Atualizar
+
+São três serviços: `app` (o worker: WhatsApp, jobs, banco e as telas do Fastify), `web` (o Next) e `caddy`. O worker é quem aplica as migrações do banco, ao iniciar; o Next não migra. Por isso a ordem é o worker, com a migração, antes do Next:
+
+```bash
+git pull
+docker compose build                              # monta as duas imagens, sem parar nada
+docker compose up -d --wait app                   # 1. worker: migra o banco e fica saudável
+docker compose up -d --no-deps web                # 2. Next
+docker compose up -d --no-deps --force-recreate caddy   # só quando o Caddyfile mudou
+```
+
+Quando a mudança é só do Next (nada em `drizzle/` nem no worker), recrie só ele, sem reiniciar o worker nem derrubar o WhatsApp:
+
+```bash
+docker compose up -d --no-deps --build web
+```
+
+**Primeira publicação com o Next:** antes de tudo, acrescente `INTERNAL_API_TOKEN` ao `.env` (`openssl rand -hex 32`); sem ele o Compose recusa qualquer comando. Faça um backup do banco. Escolha um horário calmo: entre o passo 1 e a recriação do Caddy, `/painel` fica fora do ar, porque o worker novo já não o serve. Rode os comandos acima, o do Caddy incluído, e confira `/painel` com um usuário de loja. A porta 3001, da API interna, nunca deve ser publicada. O Next é mais um processo na VPS (cerca de 100 MiB em teste com pouco uso): confira a memória livre.
 
 ## WhatsApp
 

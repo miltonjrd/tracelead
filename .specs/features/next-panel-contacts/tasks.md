@@ -887,11 +887,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Descreve a ordem: o worker, com a migração do banco, antes do Next, e como recriar só o Next
-- [ ] Gate `build` passa
+- [x] Descreve a ordem: o worker, com a migração do banco, antes do Next, e como recriar só o Next
+- [x] Gate `build` passa
 
 **Tests**: none
 **Gate**: build
+**Status**: Done
 **Commit**: `docs(readme): describe the release order`
 
 ---
