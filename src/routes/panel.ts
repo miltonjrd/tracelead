@@ -86,9 +86,11 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const client = await currentClient(req);
     const found = await dismissWait(db, client.id, Number(req.params.id), Number(req.body?.ate));
     if (!found) return reply.code(404).send('Contato não encontrado');
-    if (!isHtmx(req)) return reply.redirect('/painel', 303);
+    const wantsJson = /application\/json/.test(String(req.headers.accept ?? ''));
+    if (!wantsJson && !isHtmx(req)) return reply.redirect('/painel', 303);
     const now = Date.now();
     const leads = await overdueLeads(db, client, now);
+    if (wantsJson && !isHtmx(req)) return alertFeed(leads, connected(client), now);
     return reply.type('text/html').send(alertBlock(leads, connected(client), now).value + alertBadge(leads.length, true).value);
   });
 

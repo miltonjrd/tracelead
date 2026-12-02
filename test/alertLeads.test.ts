@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { eq } from 'drizzle-orm';
+import { contacts, leadWaitDismissals } from '../src/db/schema.js';
 import { overdueLeads } from '../src/services/waits.js';
 import { alertFeed } from '../src/views/alerts.js';
 import { addLead, alertStore, MIN } from './alertSeed.js';
@@ -56,4 +58,54 @@ test('NPC-06 AC12: GET /painel/sem-resposta carries "leads" and keeps the fields
   assert.deepEqual(Object.keys(feed).sort(), ['blockHtml', 'connected', 'count', 'items', 'leads', 'summaryTitle']);
   assert.deepEqual(feed.leads, [{ contactId: lead.contactId, quem: 'Ana', espera: '1 h 00 min', ate: at }]);
   assert.deepEqual(Object.keys(feed.items[0]).sort(), ['body', 'key', 'title']);
+});
+
+test('NPC-06 AC12: dismissing with Accept application/json answers the feed in JSON', async () => {
+  const s = await screen();
+  const at = Date.now() - 60 * MIN;
+  const gone = await addLead(s.db, s.client, [['c', at]], { name: 'Dispensada' });
+  const stays = await addLead(s.db, s.client, [['c', at]], { name: 'Continua' });
+  const res = await s.dismiss(gone.contactId, at, { accept: 'application/json' });
+  assert.equal(res.statusCode, 200);
+  assert.match(String(res.headers['content-type']), /application\/json/);
+  const feed = res.json();
+  assert.equal(feed.count, 1);
+  assert.deepEqual(feed.leads.map((l: { contactId: number }) => l.contactId), [stays.contactId]);
+  assert.deepEqual(Object.keys(feed).sort(), ['blockHtml', 'connected', 'count', 'items', 'leads', 'summaryTitle']);
+  assert.doesNotMatch(feed.blockHtml, /Dispensada/);
+  assert.equal((await s.db.select().from(leadWaitDismissals)).length, 1);
+});
+
+test('NPC-06 AC12: dismissing as JSON keeps the 404 for a contact of another store or none', async () => {
+  const s = await screen();
+  const other = await alertStore(s.db, await newClient(s.db, 'Loja B'));
+  const theirs = await addLead(s.db, other, [['c', Date.now() - 60 * MIN]]);
+  for (const id of [theirs.contactId, 999999]) assert.equal((await s.dismiss(id, Date.now(), { accept: 'application/json' })).statusCode, 404);
+  assert.deepEqual(await s.db.select().from(leadWaitDismissals), []);
+});
+
+test('NPC-06 AC12: without the JSON header the dismissal answers as before (HTML for HTMX, redirect otherwise)', async () => {
+  const s = await screen();
+  const at = Date.now() - 60 * MIN;
+  const a = await addLead(s.db, s.client, [['c', at]], { name: 'Primeira' });
+  await addLead(s.db, s.client, [['c', at]], { name: 'Segunda' });
+  const htmx = await s.dismiss(a.contactId, at, { 'hx-request': 'true' });
+  assert.equal(htmx.statusCode, 200);
+  assert.match(String(htmx.headers['content-type']), /text\/html/);
+  assert.match(htmx.body, /Segunda/);
+  assert.match(htmx.body, /id="alert-count"[^>]*hx-swap-oob="true"/);
+  const [row] = await s.db.select().from(contacts).where(eq(contacts.id, a.contactId));
+  assert.ok(row);
+  const plain = await s.dismiss(a.contactId, at);
+  assert.equal(plain.statusCode, 303);
+  assert.equal(plain.headers.location, '/painel');
+});
+
+test('NPC-06 AC12: an HTMX request that also accepts JSON keeps getting HTML', async () => {
+  const s = await screen();
+  const at = Date.now() - 60 * MIN;
+  const a = await addLead(s.db, s.client, [['c', at]], { name: 'Primeira' });
+  await addLead(s.db, s.client, [['c', at]], { name: 'Segunda' });
+  const res = await s.dismiss(a.contactId, at, { 'hx-request': 'true', accept: '*/*' });
+  assert.match(String(res.headers['content-type']), /text\/html/);
 });

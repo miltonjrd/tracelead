@@ -213,12 +213,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `POST /painel/sem-resposta/:id/dispensar` com `Accept: application/json` devolve o feed em JSON
-- [ ] Sem esse cabeçalho a resposta é a de hoje (HTML para HTMX, redirecionamento sem HTMX)
-- [ ] Gate `quick` passa
+- [x] `POST /painel/sem-resposta/:id/dispensar` com `Accept: application/json` devolve o feed em JSON
+- [x] Sem esse cabeçalho a resposta é a de hoje (HTML para HTMX, redirecionamento sem HTMX)
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(alerts): answer the dismissal in JSON`
 
 ---
