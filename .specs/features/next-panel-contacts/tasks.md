@@ -467,12 +467,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Busca, origem, etapa, De e até e os atalhos de período; o formulário envia todos os campos, vazios incluídos; “Limpar” aparece só com filtro
-- [ ] Funciona sem JavaScript (formulário GET)
-- [ ] Gate `full` passa
+- [x] Busca, origem, etapa, De e até e os atalhos de período; o formulário envia todos os campos, vazios incluídos; “Limpar” aparece só com filtro
+- [x] Funciona sem JavaScript (formulário GET)
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): render the search and filter bar`
 
 ---
