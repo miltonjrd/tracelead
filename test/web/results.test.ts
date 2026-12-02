@@ -9,6 +9,7 @@ import { clients, contacts, funnelStages, sessions as sessionRows, users } from 
 import { createClient, createUser } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { localDate, addDays } from '../../src/lib/time.js';
+import { periodCookieName } from '../../web/lib/period.js';
 import { loadResults, type ResultsDto } from '../../src/services/resultsDto.js';
 import { addClick, addContact, addConversation, addSale, addSpend, setConversationMode, TZ } from '../resultsSeed.js';
 import { seed, startNext } from './harness.js';
@@ -224,7 +225,7 @@ async function seeded() {
 }
 
 beforeEach(async (t) => {
-  if (!t.name.startsWith('NPS-01 AC') || t.name.startsWith('NPS-01 AC3') || t.name.startsWith('NPS-01 AC4')) return;
+  if (!/^NPS-0(1 AC([5-9]|10)|2 AC)/.test(t.name)) return;
   browser ??= await chromium.launch();
   shopper ??= await seeded();
   await bctx?.close();
@@ -400,4 +401,116 @@ test('NPS-01 AC10: a sessão que não vale mais na leitura de um período leva a
   await ctx.db.delete(sessionRows).where(eq(sessionRows.userId, await ownerOf(shopper.client.id)));
   await shortcut('30 dias').click();
   await page.waitForURL('**/login');
+});
+
+// ---- the remembered period ----
+
+const mine = () => periodCookieName(shopper.client.id);
+/** The value this store keeps in the browser, as `proxy.ts` will read it. */
+async function kept(name = mine()) {
+  const cookie = (await bctx.cookies(next.url + '/painel')).find((c) => c.name === name);
+  return cookie ? decodeURIComponent(cookie.value) : null;
+}
+const keep = (value: string, name = mine()) => bctx.addCookies([{ name, value: encodeURIComponent(value), domain: '127.0.0.1', path: '/painel' }]);
+/** The cookie is written after the screen paints. */
+async function keptIs(value: string) {
+  for (let i = 0; i < 50 && (await kept()) !== value; i++) await page.waitForTimeout(100);
+  assert.equal(await kept(), value);
+}
+
+test('NPS-02 AC1: o atalho é guardado como atalho, o "Ver" como datas, e o período com aviso não é guardado', async () => {
+  await open();
+  await keptIs('atalho=7');
+  await shortcut('30 dias').click();
+  await keptIs('atalho=30');
+  await page.locator('input[name="de"]').fill(day(10));
+  await page.locator('input[name="ate"]').fill(day(2));
+  await page.getByRole('button', { name: 'Ver' }).click();
+  await keptIs(`de=${day(10)}&ate=${day(2)}`);
+  await page.locator('input[name="de"]').fill(day(1));
+  await page.locator('input[name="ate"]').fill(day(5));
+  await page.getByRole('button', { name: 'Ver' }).click();
+  await text('A data inicial vem depois da final. Mostrando os últimos 7 dias.');
+  await page.waitForTimeout(300);
+  assert.equal(await kept(), `de=${day(10)}&ate=${day(2)}`);
+  await open(`?de=${day(800)}&ate=${day(0)}`);
+  await page.waitForTimeout(300);
+  assert.equal(await kept(), `de=${day(10)}&ate=${day(2)}`);
+  const cookie = (await bctx.cookies(next.url + '/painel')).find((c) => c.name === mine())!;
+  assert.equal(cookie.path, '/painel');
+  assert.equal(cookie.sameSite, 'Lax');
+  assert.ok(cookie.expires > Date.now() / 1000 + 300 * 24 * 60 * 60);
+});
+
+test('NPS-02 AC2: sem parâmetros, o atalho guardado é contado a partir de hoje no fuso da loja e vai ao endereço', async () => {
+  await keep('atalho=30');
+  await open();
+  assert.equal(search(), '?atalho=30');
+  assert.deepEqual([(await shown()).atalho, (await shown()).de, (await shown()).ate], [['30 dias'], day(29), day(0)]);
+  // The day of a store far from Sao Paulo: the shortcut counts from it, not from the server's.
+  const far = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'].find((tz) => localDate(Date.now(), tz) !== localDate(Date.now(), TZ))!;
+  await ctx.db.update(clients).set({ timezone: far }).where(eq(clients.id, shopper.client.id));
+  try {
+    await keep('atalho=hoje');
+    await open();
+    assert.equal(search(), '?atalho=hoje');
+    assert.equal((await shown()).de, localDate(Date.now(), far));
+  } finally {
+    await ctx.db.update(clients).set({ timezone: TZ }).where(eq(clients.id, shopper.client.id));
+  }
+});
+
+test('NPS-02 AC3: sem parâmetros, as datas guardadas voltam iguais e vão ao endereço', async () => {
+  await keep(`de=${day(25)}&ate=${day(2)}`);
+  await open();
+  assert.equal(search(), `?de=${day(25)}&ate=${day(2)}`);
+  const now = await shown();
+  assert.deepEqual([now.atalho, now.de, now.ate, now.cartoes[0]], [[], day(25), day(2), '2']);
+  const res = await get('/painel/resultados', { cookie: `sid=${await createSession(ctx.db, await ownerOf(shopper.client.id))}; ${mine()}=${encodeURIComponent('atalho=90')}` });
+  assert.equal(res.status, 307);
+  assert.equal(res.headers.get('location'), '/painel/resultados?atalho=90');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+});
+
+test('NPS-02 AC4: o período do endereço vale e o guardado é ignorado', async () => {
+  await keep('atalho=90');
+  await open('?atalho=ontem');
+  assert.deepEqual([search(), (await shown()).atalho], ['?atalho=ontem', ['Ontem']]);
+  await keep('atalho=90');
+  await open(`?de=${day(10)}&ate=${day(2)}`);
+  assert.deepEqual([(await shown()).de, (await shown()).ate], [day(10), day(2)]);
+});
+
+test('NPS-02 AC5: valor guardado inválido mostra os últimos 7 dias, sem erro', async () => {
+  for (const value of ['lixo', 'atalho=14', `de=${day(1)}&ate=${day(5)}`, '']) {
+    await keep(value);
+    await open();
+    assert.deepEqual([search(), (await shown()).atalho, await page.locator('.flash-erro:not(.sound-blocked)').count()], ['', ['7 dias'], 0], value);
+  }
+  await bctx.addCookies([{ name: mine(), value: '%E0%A4%A', domain: '127.0.0.1', path: '/painel' }]);
+  await open();
+  assert.deepEqual((await shown()).atalho, ['7 dias']);
+});
+
+test('NPS-02 AC5: com os cookies bloqueados a tela mostra 7 dias e troca de período, sem erro', async () => {
+  await bctx.addInitScript(`Object.defineProperty(document, 'cookie', { get: () => '', set: () => { throw new DOMException('bloqueado', 'SecurityError'); } })`);
+  await open();
+  assert.deepEqual((await shown()).atalho, ['7 dias']);
+  await shortcut('30 dias').click();
+  await text(range(day(29), day(0)));
+  assert.equal(await kept(), null);
+  await open();
+  assert.deepEqual([search(), (await shown()).atalho], ['', ['7 dias']]);
+  assert.deepEqual(problems, []);
+});
+
+test('NPS-02 AC6: outra loja no mesmo navegador não recebe o período da primeira', async () => {
+  await open('?atalho=30');
+  await keptIs('atalho=30');
+  const other = await shop('Outra do Período');
+  await bctx.addCookies([{ name: 'sid', value: other.sid.slice('sid='.length), url: next.url }]);
+  await open();
+  assert.equal(search(), '');
+  assert.deepEqual(await page.locator('.segmented a.active').allTextContents(), ['7 dias']);
+  assert.equal(await kept(), 'atalho=30', 'o cookie da primeira continua dela');
 });

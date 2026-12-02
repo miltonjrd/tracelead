@@ -219,6 +219,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T8: Reabrir o período lembrado
 
+**Status**: Done
 **What**: Reabrir o período lembrado
 **Where**: `web/proxy.ts`
 **Depends on**: T7
@@ -226,8 +227,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Cookie por loja gravado pela tela e aplicado quando o endereço vem sem parâmetros
-- [ ] Gate `full` passa
+- [x] Cookie por loja gravado pela tela e aplicado quando o endereço vem sem parâmetros
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

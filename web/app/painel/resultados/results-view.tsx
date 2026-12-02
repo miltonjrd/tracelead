@@ -3,6 +3,7 @@
 import type { FormEvent, MouseEvent } from 'react';
 import type { Atalho } from '../../../../src/services/results.js';
 import type { BreakdownDto, Cartao, ChartDto, ResultsDto } from '../../../../src/services/resultsDto.js';
+import { PeriodMemory } from './period-memory.js';
 import { useResults } from './use-results.js';
 
 const BASE = '/painel/resultados';
@@ -14,7 +15,7 @@ const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !
  * Period, cards, chart, breakdowns and attendance, with the classes and texts of the Fastify screen. The
  * shortcuts are links and "Ver" is a GET form, which work without JavaScript; with it nothing reloads.
  */
-export function ResultsView({ inicial, atalhos }: { inicial: ResultsDto; atalhos: readonly { chave: Atalho; rotulo: string }[] }) {
+export function ResultsView({ clientId, inicial, atalhos }: { clientId: number; inicial: ResultsDto; atalhos: readonly { chave: Atalho; rotulo: string }[] }) {
   const { dados, vez, choose } = useResults(inicial);
   const { periodo, grafico, tabela, atendimento } = dados;
   const pick = (chave: Atalho) => (e: MouseEvent) => {
@@ -29,6 +30,7 @@ export function ResultsView({ inicial, atalhos }: { inicial: ResultsDto; atalhos
   };
   return (
     <>
+      <PeriodMemory clientId={clientId} periodo={periodo} />
       <div className="page-head">
         <h1>Resultados</h1>
         <div className="segmented">

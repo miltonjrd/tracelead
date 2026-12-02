@@ -4,6 +4,7 @@ import { listStages } from '../src/services/funnel.js';
 import { storeRedirect } from './lib/access.js';
 import { config as appConfig, db } from './lib/db.js';
 import { decodeFilters, filtersCookieName } from './lib/filters.js';
+import { decodePeriod, periodCookieName } from './lib/period.js';
 import { newNonce, securityHeaders } from './lib/security.js';
 
 export async function proxy(request: NextRequest) {
@@ -18,7 +19,7 @@ export async function proxy(request: NextRequest) {
     // A call to the api is not a page: without a store session it gets a 401, never a redirect.
     if (to && pathname.startsWith('/painel/api/')) response = NextResponse.json({ erro: 'Sessão inválida.' }, { status: 401 });
     else if (to) response = NextResponse.redirect(new URL(to, request.url), 303);
-    else response = (await rememberedList(request, session!.user.clientId!)) ?? pass(request, headers);
+    else response = (await rememberedList(request, session!.user.clientId!)) ?? rememberedPeriod(request, session!.user.clientId!) ?? pass(request, headers);
     if (token && !session) response.cookies.delete(SESSION_COOKIE);
     if (token && session?.renewed) response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(appConfig().baseUrl));
   } else {
@@ -41,6 +42,14 @@ async function rememberedList(request: NextRequest, clientId: number): Promise<N
   const filters = decodeFilters(saved, stages.map((s) => s.id));
   if (!Object.keys(filters).length) return null;
   return NextResponse.redirect(new URL(`/painel?${new URLSearchParams(filters)}`, request.url), 307);
+}
+
+/** The results opened with no address parameter at all go back to the period the browser remembers for this store. */
+function rememberedPeriod(request: NextRequest, clientId: number): NextResponse | null {
+  if (request.method !== 'GET' || request.nextUrl.pathname !== '/painel/resultados' || request.nextUrl.search) return null;
+  const period = decodePeriod(request.cookies.get(periodCookieName(clientId))?.value);
+  if (!Object.keys(period).length) return null;
+  return NextResponse.redirect(new URL(`/painel/resultados?${new URLSearchParams(period)}`, request.url), 307);
 }
 
 /** Next reads the nonce from the policy on the request and stamps it on the scripts it renders. */

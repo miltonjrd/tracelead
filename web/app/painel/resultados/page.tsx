@@ -11,7 +11,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const dados = await loadResults(db(), client, await searchParams);
   return (
     <main data-store={client.id}>
-      <ResultsView inicial={dados} atalhos={SHORTCUTS} />
+      <ResultsView clientId={client.id} inicial={dados} atalhos={SHORTCUTS} />
     </main>
   );
 }
