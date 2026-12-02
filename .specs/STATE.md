@@ -18,4 +18,12 @@
 - **Date**: 2026-11-23
 - **Status**: active
 
+### AD-003
+- **Decision**: O painel da loja migra para Next.js tela a tela. A etapa 1 leva Contatos, menu, visual e alertas, com o visual de hoje; a versão do Fastify de cada tela sai no mesmo commit em que o Caddy passa a rota ao Next. O Next também traz "N novos contatos" sem mover a lista e filtros que o navegador lembra, inclusive ao voltar pelo menu.
+- **Reason**: Pergunta "Quais telas do /painel entram na primeira etapa?": "Contatos, menu, visual e alertas (Recomendado)". "Como deve ficar o visual?": "Igual ao atual (Recomendado)". "Como o painel migrado entra no ar?": "Tela a tela pelo Caddy (Recomendado)". Interatividade: "Lista se atualiza sozinha", "Vendeu / Não comprou sem recarregar" e "Filtros não se desfazem, mesmo com carregamento completo da tela"; filtros: "Também ao voltar pelo menu (Recomendado)"; contato novo: "Aviso "N novos contatos" (Recomendado)".
+- **Trade-off**: Durante a migração o menu existe em duas implementações, a do Fastify e a do Next, e a etapa tem de provar que são iguais. AD-001 continua valendo: o Fastify segue como worker e serve as telas ainda não migradas.
+- **Scope**: next-panel-contacts e as etapas seguintes da migração do painel.
+- **Date**: 2026-12-01
+- **Status**: active (AD-003)
+
 ## Handoff
