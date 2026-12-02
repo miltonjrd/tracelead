@@ -160,6 +160,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T5: Memória do período
 
+**Status**: Done
 **What**: Memória do período
 **Where**: `web/lib/period.ts`
 **Depends on**: T4
@@ -167,8 +168,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Atalho guardado como atalho, datas como datas, período com aviso não guardado, valor inválido ignorado
-- [ ] Gate `quick` passa
+- [x] Atalho guardado como atalho, datas como datas, período com aviso não guardado, valor inválido ignorado
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
