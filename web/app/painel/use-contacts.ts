@@ -59,6 +59,28 @@ export function useContacts(inicial: PanelDto) {
     }
   }
 
+  /**
+   * Shows the first page of the filters in place, at `href`. Nothing changes, address included, until
+   * the reading arrives; one that fails leaves the screen as it was.
+   */
+  async function showFirstPage(href: string) {
+    const seen = reading.current;
+    try {
+      const res = await fetch(`/painel/api/contatos${new URL(href, window.location.href).search}`, { cache: 'no-store' });
+      if (res.status === 401) return toLogin();
+      if (!res.ok) return;
+      const next = (await res.json()) as PanelDto;
+      window.history.replaceState(null, '', href);
+      // An action read the list at the old address meanwhile: read again, now at the new one.
+      if (reading.current !== seen) return reread();
+      reading.current++;
+      if (held.current) held.current.next = next;
+      else setDados(next);
+    } catch {
+      /* the list and the announcement stay; the store taps again */
+    }
+  }
+
   /** Runs one action; the answer is why it was not saved, or null. */
   async function request(id: number, acao: Action, body: Record<string, unknown>): Promise<Failure | null> {
     try {
@@ -112,5 +134,5 @@ export function useContacts(inicial: PanelDto) {
     if (next) setDados(next);
   }
 
-  return { dados, busy, errors, aviso, moved, act, hold, release };
+  return { dados, busy, errors, aviso, moved, act, showFirstPage, hold, release };
 }

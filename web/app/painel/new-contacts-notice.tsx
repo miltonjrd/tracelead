@@ -7,13 +7,16 @@ import { toLogin } from './use-contacts.js';
 
 export const NEW_CONTACTS_POLL_MS = 15_000;
 
-type Props = Pick<PanelDto, 'agora' | 'filtros' | 'porPagina'>;
+type Props = Pick<PanelDto, 'agora' | 'filtros' | 'porPagina'> & {
+  /** Reads and shows the first page at this address, without loading the screen again. */
+  onShow: (href: string) => void;
+};
 
 /**
  * Asks how many contacts arrived since the list was read, every 15 s while the tab is visible and at
  * once when it comes back. It only announces them: the rows move when the store asks for them.
  */
-export function NewContactsNotice({ agora, filtros, porPagina }: Props) {
+export function NewContactsNotice({ agora, filtros, porPagina, onShow }: Props) {
   const [found, setFound] = useState({ desde: agora, novos: 0 });
   const query = new URLSearchParams({ ...filtros, desde: String(agora) }).toString();
 
@@ -50,7 +53,7 @@ export function NewContactsNotice({ agora, filtros, porPagina }: Props) {
 
   // A count belongs to one reading of the list; a newer reading already holds those contacts.
   const novos = found.desde === agora ? found.novos : 0;
-  const show = () => window.location.assign(explicitHref(listHref({ ...filtros, origem: filtros.origem as never, size: porPagina }, 1)));
+  const show = () => onShow(explicitHref(listHref({ ...filtros, origem: filtros.origem as never, size: porPagina }, 1)));
   return (
     <div role="status">
       {novos > 0 && (

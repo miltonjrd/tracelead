@@ -415,6 +415,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T18: Aviso de novos sem recarregar
 
+**Status**: Done
 **What**: Aviso de novos sem recarregar
 **Where**: `web/app/painel/new-contacts-notice.tsx`
 **Depends on**: T17
@@ -422,8 +423,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Página 1 com os filtros, endereço atualizado, sem recarregar; falha mantém lista e aviso
-- [ ] Gate `full` passa
+- [x] Página 1 com os filtros, endereço atualizado, sem recarregar; falha mantém lista e aviso
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

@@ -44,7 +44,7 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
       <FilterBar {...contacts.dados} />
       <Toast aviso={contacts.aviso} busy={contacts.busy} onUndo={(id) => contacts.act(id, 'reabrir')} />
       <AlertsBlock />
-      <NewContactsNotice {...contacts.dados} />
+      <NewContactsNotice {...contacts.dados} onShow={contacts.showFirstPage} />
       <Lists
         contacts={contacts}
         whatsappOff={whatsappOff}

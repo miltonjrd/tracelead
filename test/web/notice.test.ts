@@ -119,6 +119,58 @@ test('NPC-04 AC3: tocar no aviso mostra a página 1 com os filtros atuais e os n
   assert.equal(await notice().count(), 0);
 });
 
+test('NPS-05 AC3: o toque em "N novos contatos" mostra a página 1 com os filtros e os novos, sem recarregar', async () => {
+  for (let i = 1; i <= 20; i++) await addContact(`Maps ${i}`, { origem: 'maps' });
+  await open('/painel?origem=maps&pagina=2');
+  await page.evaluate('window.__semRecarga = true');
+  assert.equal((await names()).length, 5);
+  await arrives('Nova do Maps', { origem: 'maps' });
+  await arrives('Outra do Maps', { origem: 'maps', firstMessageAt: Date.now() - 1 });
+  await arrives('De outro filtro', { origem: 'site' });
+  await tick();
+  await notice('2 novos contatos').click();
+  await page.locator('.contact-row', { hasText: 'Nova do Maps' }).waitFor();
+  const url = new URL(page.url());
+  assert.equal(url.pathname + url.search, '/painel?origem=maps');
+  const shown = await names();
+  assert.equal(shown.length, 15);
+  assert.deepEqual(shown.slice(0, 2), ['Nova do Maps', 'Outra do Maps']);
+  assert.ok(!shown.includes('De outro filtro'));
+  assert.equal(await page.locator('.pager-page').textContent(), '1 / 2');
+  assert.equal(await notice().count(), 0);
+  assert.equal(await page.evaluate('window.__semRecarga === true'), true, 'a página recarregou');
+  assert.deepEqual(problems, []);
+});
+
+test('NPS-05 AC4: a leitura do aviso que falha mantém a lista, o endereço e o aviso', async () => {
+  await addContact('Ana');
+  await open();
+  await page.evaluate('window.__semRecarga = true');
+  await arrives('Beto');
+  await tick();
+  await notice('1 novo contato').waitFor();
+  const screen = await page.locator('main').innerText();
+  const address = page.url();
+  for (const abort of [true, false]) {
+    let tried = 0;
+    // The reading of the list, not the count of new ones.
+    await page.route(/\/painel\/api\/contatos(\?|$)/, (route) => {
+      tried++;
+      return abort ? route.abort() : route.fulfill({ status: 500, body: 'erro' });
+    });
+    await notice('1 novo contato').click();
+    await sleep(500);
+    assert.equal(tried, 1);
+    assert.equal(await page.locator('main').innerText(), screen);
+    assert.equal(page.url(), address);
+    assert.equal(await page.evaluate('window.__semRecarga === true'), true, 'a página recarregou');
+    await page.unroute(/\/painel\/api\/contatos(\?|$)/);
+  }
+  await notice('1 novo contato').click();
+  await page.locator('.contact-row', { hasText: 'Beto' }).waitFor();
+  assert.equal(await notice().count(), 0);
+});
+
 test('NPC-04 AC4: com a janela de venda ou de origem aberta, as linhas não são trocadas', async () => {
   await addContact('Ana');
   await addContact('Beto');
