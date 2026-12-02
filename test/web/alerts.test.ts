@@ -7,6 +7,7 @@ import { clients, contacts, conversationMessages, conversations, leadWaitDismiss
 import { createSession } from '../../src/services/auth.js';
 import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
+import { outline } from './outline.js';
 
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
@@ -121,4 +122,100 @@ test('NPC-EDGE 2: sessão expirada leva a /login na próxima consulta de alertas
   await ctx.db.delete(sessionRows);
   await page.clock.runFor(30_000);
   await page.waitForURL('**/login');
+});
+
+const STALE = 'WhatsApp desconectado: a lista de leads sem resposta pode estar desatualizada.';
+const block = () => page.locator('#sem-resposta');
+const waiting = () => page.locator('.waiting-list li');
+
+test('NPC-06 AC1: o bloco "Sem resposta" traz os leads já na primeira leitura e segue a consulta de 30 s, com a estrutura de hoje', async () => {
+  await lead('Ana');
+  const html = await (await page.request.get(`${proxy.url}/painel?q=`)).text();
+  assert.match(html, /<strong>Ana<\/strong>/);
+  await open();
+  const feed = (await (await page.request.get(`${proxy.url}/painel/sem-resposta`)).json()) as { blockHtml: string };
+  assert.deepEqual(outline(await block().innerHTML()), outline(feed.blockHtml));
+  await lead('Bia');
+  await nextPoll();
+  await waiting().nth(1).waitFor();
+  assert.equal(await page.locator('#waiting-title').textContent(), 'Sem resposta 2');
+  assert.equal(await badge().textContent(), '2');
+  await notReloaded();
+  assert.deepEqual(problems, []);
+});
+
+test('NPC-06 AC2: "Não precisa responder" tira o lead do bloco e baixa o contador sem recarregar', async () => {
+  await lead('Dispensada');
+  await lead('Continua');
+  await open();
+  await waiting().filter({ hasText: 'Dispensada' }).getByRole('button', { name: 'Não precisa responder' }).click();
+  await waiting().filter({ hasText: 'Dispensada' }).waitFor({ state: 'detached' });
+  assert.equal(await waiting().count(), 1);
+  await badge().filter({ hasText: '1' }).waitFor();
+  assert.equal((await ctx.db.select().from(leadWaitDismissals)).length, 1);
+  await notReloaded();
+  assert.deepEqual(problems, []);
+});
+
+test('NPC-06 AC2: a dispensa que não grava mantém o lead e diz que não salvou', async () => {
+  await lead('Ana');
+  await open();
+  await page.route('**/painel/sem-resposta/*/dispensar', (route) => route.fulfill({ status: 500, body: 'x' }));
+  await page.getByRole('button', { name: 'Não precisa responder' }).click();
+  await block().getByRole('alert').filter({ hasText: 'Não deu para salvar. Confira a conexão e toque de novo.' }).waitFor();
+  assert.equal(await waiting().count(), 1);
+  assert.equal(await badge().textContent(), '1');
+});
+
+test('NPC-06 AC5: "Ativar alertas" mostra "Som" e "Notificação no Windows" e pede a permissão do navegador', async () => {
+  await page.addInitScript(`
+    window.__pedidos = 0;
+    window.Notification = class { static permission = 'default'; static async requestPermission() { window.__pedidos++; return (window.Notification.permission = 'denied'); } };
+  `);
+  await open();
+  const sound = page.getByRole('checkbox', { name: 'Som' });
+  const notify = page.getByRole('checkbox', { name: 'Notificação no Windows' });
+  assert.equal(await sound.isVisible(), false);
+  assert.equal(await notify.isVisible(), false);
+  await page.getByRole('button', { name: 'Ativar alertas' }).click();
+  await page.getByText('Notificações bloqueadas neste navegador. Libere nas permissões do site para receber no Windows.').waitFor();
+  assert.equal(await sound.isChecked(), true);
+  assert.equal(await notify.isChecked(), true);
+  assert.equal(await page.getByRole('button', { name: 'Ativar alertas' }).count(), 0);
+  assert.equal(await page.evaluate('window.__pedidos'), 1);
+  await sound.uncheck();
+  await page.reload();
+  await sound.waitFor();
+  assert.deepEqual([await sound.isChecked(), await notify.isChecked()], [false, true]);
+  assert.deepEqual(problems, []);
+});
+
+test('NPC-06 AC8: com o WhatsApp desconectado o bloco diz que a lista pode estar desatualizada', async () => {
+  await lead('Ana');
+  await open();
+  assert.equal(await block().getByText(STALE).count(), 0);
+  await ctx.sessions.disconnect(ctx.client.id);
+  await nextPoll();
+  await block().getByText(STALE).waitFor();
+});
+
+test('NPC-06 AC10: consulta de alertas que falha mantém o bloco como está', async () => {
+  await lead('Ana');
+  await open();
+  const before = await block().innerHTML();
+  await page.route('**/painel/sem-resposta', (route) => route.abort());
+  await ctx.db.delete(conversations);
+  const failed = page.waitForEvent('requestfailed');
+  await page.clock.runFor(30_000);
+  await failed;
+  assert.equal(await block().innerHTML(), before);
+});
+
+test('NPC-06 AC9: loja sem alerta não mostra controles nem bloco', async () => {
+  await lead('Ana');
+  await alertStore(ctx.db, ctx.client, { conversationMode: 'off' });
+  await open();
+  assert.equal(await page.locator('[data-alert-controls]').count(), 0);
+  assert.equal(await block().count(), 0);
+  assert.equal(await page.getByText(STALE).count(), 0);
 });

@@ -680,11 +680,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Bloco com os leads em dados, aviso de lista desatualizada, “Não precisa responder” e os controles “Ativar alertas”, “Som” e “Notificação no Windows”
-- [ ] Gate `full` passa
+- [x] Bloco com os leads em dados, aviso de lista desatualizada, “Não precisa responder” e os controles “Ativar alertas”, “Som” e “Notificação no Windows”
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): render the unanswered leads block`
 
 ---

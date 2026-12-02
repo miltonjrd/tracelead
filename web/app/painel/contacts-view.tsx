@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
+import { AlertsBlock } from '../../lib/alerts/alerts-block.js';
 import { FilterBar } from './filter-bar.js';
 import { NewContactsNotice } from './new-contacts-notice.js';
 import { OriginDialog } from './origin-dialog.js';
@@ -32,6 +33,7 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
     <>
       <FilterBar {...contacts.dados} />
       <Toast aviso={contacts.aviso} busy={contacts.busy} onUndo={(id) => contacts.act(id, 'reabrir')} />
+      <AlertsBlock />
       <NewContactsNotice {...contacts.dados} />
       <Lists
         contacts={contacts}

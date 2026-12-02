@@ -69,6 +69,9 @@ Explicitly excluded. Documented to prevent scope creep.
 | "Próxima leitura" com o worker fora do ar | É a próxima leitura da página (F5, filtro, paginação ou menu); as releituras da lista depois de uma ação não consultam o WhatsApp | A API da lista não traz o estado da conexão, e o design não pede que traga | n |
 | Releitura que chega com a janela de venda ou de origem aberta | Fica guardada e é aplicada quando a janela fecha | NPC-04 AC4 proíbe trocar as linhas, e NPC-02 AC14 pede a releitura ao fim da ação | n |
 | Tocar no aviso de contatos novos | Carrega a página 1 com os filtros atuais, como um clique na paginação | A primeira leitura já vem no HTML, e o endereço continua dizendo o que está na tela | n |
+| Dispensa de lead que não grava | “Não deu para salvar. Confira a conexão e toque de novo.” no topo do bloco "Sem resposta"; o lead e o contador ficam como estavam | A tela de hoje diz isso no aviso; a spec não trata a falha da dispensa | n |
+| Bloco "Sem resposta" antes da primeira consulta | Vai no HTML com os leads lidos no servidor, sem o aviso de lista desatualizada, que depende da primeira consulta (feita ao abrir) | A tela de hoje já abre com o bloco; o layout não consulta o worker | n |
+| Instalar como app | O layout do Next mantém o `manifest.webmanifest` e registra o `/sw.js` em toda tela, como as telas do Fastify | O toque na notificação depende do service worker, e o `/painel` de hoje é instalável | n |
 
 **Open questions:** none - todas resolvidas na tabela acima; as linhas `n` são defaults para o usuário corrigir na aprovação.
 
