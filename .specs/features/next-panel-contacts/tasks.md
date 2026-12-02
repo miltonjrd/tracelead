@@ -659,12 +659,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] O contador do menu e o aviso “Toque na tela para liberar o som dos alertas.” seguem o feed
-- [ ] Loja sem alerta não consulta o feed
-- [ ] Gate `full` passa
+- [x] O contador do menu e o aviso “Toque na tela para liberar o som dos alertas.” seguem o feed
+- [x] Loja sem alerta não consulta o feed
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): keep the menu counter current`
 
 ---
