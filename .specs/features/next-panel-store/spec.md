@@ -49,6 +49,7 @@ A etapa 1 levou Contatos para o Next (AD-003). Resultados e Funil seguem no Fast
 | Falha ao tocar no aviso de novos | Aviso permanece para tocar de novo, sem mensagem | A consulta de novos já falha em silêncio | n |
 | Onde aparece o texto de rede no Funil | Como a mensagem de validação: junto do formulário em "Adicionar" e no modelo, junto da etapa nas ações dela | A spec dá o texto e não o lugar | n |
 | Mensagem de etapa que sumiu da lista relida | Aparece acima do formulário "Nova etapa" | A linha da etapa não existe mais para carregá-la | n |
+| Próxima leitura do WhatsApp com o worker caído | A tela consulta sozinha só com a conexão em andamento, como hoje; parada, o aviso aparece na próxima ação ou ao reabrir | O critério dos 2 segundos é só da conexão em andamento | n |
 | Falha numa ação do Funil | Texto de rede que Contatos já usa | Sem texto novo | n |
 
 **Open questions:** none - as linhas `n` são defaults para o usuário corrigir na aprovação.
@@ -213,7 +214,7 @@ Dimensões: validação (nome de etapa, período, valor guardado), falhas, repet
 | NPS-01 | P1: Resultados no Next | Execute | Implemented |
 | NPS-02 | P1: Período lembrado | Execute | Implemented |
 | NPS-03 | P1: Funil sem recarregar | Execute | Implemented |
-| NPS-04 | P1: Tela de WhatsApp com o visual de hoje | Design | Pending |
+| NPS-04 | P1: Tela de WhatsApp com o visual de hoje | Execute | Implemented |
 | NPS-05 | P1: Pendências de Contatos | Design | Pending |
 | NPS-06 | P1: Acesso, menu e troca das rotas | Execute | In Progress |
 

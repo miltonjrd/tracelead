@@ -227,3 +227,80 @@ test('C34: depois de uma falha a tela continua consultando e volta sozinha quand
   assert.equal(await page.getByText(UNAVAILABLE).count(), 0);
   await notReloaded();
 });
+
+test('NPS-04 AC9: com a conexão em andamento o estado é consultado a cada 2 s sem recarregar', { timeout: 60_000 }, async () => {
+  await openScreen();
+  await press('Conectar WhatsApp');
+  await see('Conectando…');
+  await assertPolls('conectando');
+  ctx.fake.last().open();
+  await see('Conectado');
+  await notReloaded();
+  assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).display), 'grid', 'o app.css foi aplicado');
+});
+
+test('NPS-04 AC10: "Desconectar" só desconecta depois da confirmação', { timeout: 60_000 }, async () => {
+  await ctx.sessions.connect(ctx.client.id);
+  ctx.fake.last().open();
+  const sock = ctx.fake.last();
+  await openScreen();
+  let asked = '';
+  page.once('dialog', (d) => ((asked = d.message()), void d.dismiss()));
+  commands = [];
+  await press('Desconectar');
+  await sleep(1000);
+  assert.deepEqual([asked, commands, sock.loggedOut], [CONFIRM, [], false]);
+  page.once('dialog', (d) => void d.accept());
+  await press('Desconectar');
+  await see('O WhatsApp ainda não está conectado.');
+  assert.deepEqual([commands, sock.loggedOut], [['desconectar'], true]);
+});
+
+test('NPS-04 AC11: com o pedido de conectar ou desconectar em andamento o botão fica desabilitado', { timeout: 60_000 }, async () => {
+  /** Holds the next command of the screen, which is a POST to the page itself. */
+  const holdCommand = async () => {
+    let release!: () => void;
+    const held = new Promise<void>((done) => (release = done));
+    await page.route('**/painel/whatsapp', async (route) => {
+      if (route.request().method() === 'POST') await held;
+      await route.continue();
+    });
+    return async () => {
+      release();
+      await page.unrouteAll({ behavior: 'wait' });
+    };
+  };
+  const disabled = async (name: string) => {
+    const button = page.getByRole('button', { name });
+    await sleep(300);
+    assert.equal(await button.isDisabled(), true, name);
+  };
+  await openScreen();
+  let release = await holdCommand();
+  await press('Conectar WhatsApp');
+  await disabled('Conectar WhatsApp');
+  await release();
+  await see('Conectando…');
+  ctx.fake.last().open();
+  await see('Conectado');
+  release = await holdCommand();
+  page.once('dialog', (d) => void d.accept());
+  await press('Desconectar');
+  await disabled('Desconectar');
+  await release();
+  await see('O WhatsApp ainda não está conectado.');
+  await notReloaded();
+});
+
+test('NPS EDGE1: o worker que cai com a tela aberta mostra o aviso de consulta indisponível na próxima leitura', { timeout: 60_000 }, async () => {
+  await openScreen();
+  await press('Conectar WhatsApp');
+  await see('Conectando…');
+  await api.close();
+  try {
+    await page.locator('#wa-status p.flash-erro', { hasText: UNAVAILABLE }).waitFor({ timeout: 10_000 });
+    await notReloaded();
+  } finally {
+    api = await startApi(apiPort);
+  }
+});

@@ -6,6 +6,8 @@ import { healthLine, screenModel } from '../../../lib/view.js';
 import { askWorker } from '../../../lib/worker.js';
 import { WhatsAppStatus } from './status.js';
 
+export const metadata = { title: 'WhatsApp · TraceLead' };
+
 export default async function WhatsAppPage() {
   const client = await requireStore();
   const reply = client.whatsappMode === 'baileys' ? await askWorker(config().internalApi, client.id) : null;
@@ -15,8 +17,12 @@ export default async function WhatsAppPage() {
 
   return (
     <main data-store={client.id}>
-      <h1>WhatsApp</h1>
-      <WhatsAppStatus model={screenModel(client.whatsappMode, reply)} qrSvg={qrSvg} health={health.map(healthLine)} />
+      <section className="card">
+        <div className="page-head">
+          <h1>WhatsApp</h1>
+        </div>
+        <WhatsAppStatus model={screenModel(client.whatsappMode, reply)} qrSvg={qrSvg} health={health.map(healthLine)} />
+      </section>
     </main>
   );
 }

@@ -131,10 +131,10 @@ test('C12: cada um dos oito estados aparece com um texto distinto', async () => 
   await see('qr_expirado', /QR expirado\./);
   await ctx.sessions.connect(ctx.client.id);
   ctx.fake.last().open('5511999990000:3@s.whatsapp.net');
-  await see('conectado', /Conectado<\/strong> \(11\) 99999-0000/);
+  await see('conectado', /<span class="badge badge-ok">Conectado<\/span> \(11\) 99999-0000/);
   ctx.fake.last().close(500);
   await settle();
-  await see('reconectando', /Reconectando…<\/strong> Tentativa 1\./);
+  await see('reconectando', /<span class="badge badge-warn">Reconectando…<\/span> Tentativa 1\./);
   await ctx.timers.advance(1000);
   ctx.fake.last().close(440);
   await settle();
@@ -260,4 +260,87 @@ test('C23: os logs do worker e do Next não contêm o QR nem o token', async () 
   assert.match(apiLog, /\/internal\/whatsapp\//, 'os pedidos foram registrados');
   assert.match(next.logs(), /API interna do WhatsApp não respondeu/, 'o log do Next foi capturado, inclusive a falha');
   for (const s of [secret, TOKEN]) assert.ok(!logs.includes(s), s);
+});
+
+// ---- the card, with the classes of the removed Fastify screen ----
+
+/** What is inside the card, below its title. */
+async function card() {
+  const html = await page();
+  const found = html.match(/<section class="card"><div class="page-head"><h1>WhatsApp<\/h1><\/div>(<div id="wa-status">[\s\S]*?)<\/section>/);
+  assert.ok(found, 'o estado está dentro do cartão');
+  return found[1]!.replace(/<input type="hidden"[^>]*>/g, '').replace(/<form\b[^>]*>/g, '<form>');
+}
+const wa = (inner: string) => `<div id="wa-status">${inner}</div>`;
+const connectForm = (label: string) => `<form><button class="btn btn-primary" type="submit">${label}</button></form>`;
+const CLOUD = '<p>Este cliente usa a Cloud API da Meta, configurada pelo gestor. Não há nada para conectar aqui.</p>';
+
+test('NPS-04 AC7: cada estado traz os textos, selos e botões da tela de antes, dentro do cartão', async () => {
+  const is = async (expected: string, inner: string) => {
+    assert.equal(state(), expected);
+    assert.equal(await card(), wa(inner), expected);
+  };
+  await is('desconectado', `<p><span class="badge badge-error">Desconectado</span> O WhatsApp ainda não está conectado.</p>${connectForm('Conectar WhatsApp')}`);
+  await ctx.sessions.connect(ctx.client.id);
+  await is('conectando', '<p>Conectando…</p>');
+  ctx.fake.last().qr('QR-AC7');
+  assert.match(
+    await card(),
+    /^<div id="wa-status"><p>No celular, abra o WhatsApp, vá em <strong>Aparelhos conectados<\/strong>, toque em <strong>Conectar um aparelho<\/strong> e aponte a câmera para o código\.<\/p><p class="qr-hint">Está lendo isto no celular\? Abra este painel no computador ou em outro celular para escanear o código com a câmera do WhatsApp\.<\/p><div class="qr" role="img" aria-label="QR code para conectar o WhatsApp"><svg[\s\S]*<\/svg>\s*<\/div><\/div>$/,
+  );
+  await ctx.timers.advance(2 * 60 * 1000);
+  await is('qr_expirado', `<p>QR expirado.</p>${connectForm('Gerar novo QR')}`);
+  await ctx.sessions.connect(ctx.client.id);
+  ctx.fake.last().open('5511999990000:3@s.whatsapp.net');
+  await is('conectado', '<p><span class="badge badge-ok">Conectado</span> (11) 99999-0000</p><form><button class="btn btn-secondary" type="submit">Desconectar</button></form>');
+  ctx.fake.last().close(500);
+  await settle();
+  await is('reconectando', '<p><span class="badge badge-warn">Reconectando…</span> Tentativa 1.</p>');
+  await ctx.timers.advance(1000);
+  ctx.fake.last().close(440);
+  await settle();
+  await is(
+    'substituida',
+    `<p><span class="badge badge-error">Aberto em outro lugar</span> Este WhatsApp foi aberto em outro servidor e a conexão aqui foi encerrada. Novos contatos não chegam até você reconectar.</p>${connectForm('Reconectar WhatsApp')}`,
+  );
+  await ctx.sessions.disconnect(ctx.client.id);
+  await ctx.sessions.connect(ctx.client.id);
+  ctx.fake.last().close(401);
+  await settle();
+  await is('desconectado_logout', `<p><span class="badge badge-error">Desconectado</span> Escaneie o QR code para conectar de novo.</p>${connectForm('Conectar WhatsApp')}`);
+  await ctx.db.update(clients).set({ whatsappMode: 'cloud' }).where(eq(clients.id, ctx.client.id));
+  assert.equal(await card(), wa(CLOUD));
+});
+
+test('NPS-04 AC7: o aviso "Confira a conexão" e o limite de sessões aparecem como avisos de erro', async () => {
+  await ctx.sessions.connect(ctx.client.id);
+  ctx.fake.last().open('5511999990000:3@s.whatsapp.net');
+  for (let i = 0; i < 5; i++) await ctx.db.insert(clicks).values({ clientId: ctx.client.id, ref: `AVI${i}`, createdAt: Date.now() });
+  try {
+    assert.ok(
+      (await card()).startsWith(
+        wa('<div class="flash flash-erro" role="alert"><strong>Confira a conexão.</strong> O WhatsApp aparece como conectado, mas pode ter parado de receber.<ul><li>5 cliques no WhatsApp nas últimas 24 h e nenhuma mensagem recebida.</li></ul>Se alguém já mandou mensagem e ela não apareceu, desconecte e conecte de novo escaneando o QR code.</div>').slice(0, -6),
+      ),
+    );
+  } finally {
+    await ctx.db.delete(clicks);
+  }
+  await ctx.sessions.disconnect(ctx.client.id);
+  const other = await createClient(ctx.db, { name: 'Loja que Ocupa' });
+  await ctx.sessions.connect(other.id);
+  try {
+    const res = await press(await page(), 'Conectar WhatsApp');
+    assert.match(res.html, /<div id="wa-status"><p class="flash flash-erro" role="alert">Limite de conexões atingido[^<]*<\/p><p><span class="badge badge-error">Desconectado<\/span>/);
+  } finally {
+    await ctx.sessions.disconnect(other.id);
+  }
+});
+
+test('NPS-04 AC8: com o worker mudo o cartão traz só a mensagem de falha, como aviso de erro', async () => {
+  await api.close();
+  try {
+    assert.equal(await card(), wa(`<p class="flash flash-erro" role="alert">${UNAVAILABLE}</p>`));
+  } finally {
+    api = await startApi(apiPort);
+  }
 });

@@ -337,6 +337,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T14: Corpo da tela de WhatsApp
 
+**Status**: Done
 **What**: Corpo da tela de WhatsApp
 **Where**: `web/app/painel/whatsapp/status.tsx`
 **Depends on**: T13
@@ -344,9 +345,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Cartão, selos, botões e QR com as classes de hoje, como em `.specs/features/next-panel-store/captures/whatsapp-conectado-desktop.png`, `.specs/features/next-panel-store/captures/whatsapp-conectado-mobile.png`, `.specs/features/next-panel-store/captures/whatsapp-desconectado-desktop.png`, `.specs/features/next-panel-store/captures/whatsapp-desconectado-mobile.png`, `.specs/features/next-panel-store/captures/whatsapp-qr-desktop.png` e `.specs/features/next-panel-store/captures/whatsapp-qr-mobile.png`
-- [ ] Todos os estados de NPS-04 com os textos de hoje
-- [ ] Gate `full` passa
+- [x] Cartão, selos, botões e QR com as classes de hoje, como em `.specs/features/next-panel-store/captures/whatsapp-conectado-desktop.png`, `.specs/features/next-panel-store/captures/whatsapp-conectado-mobile.png`, `.specs/features/next-panel-store/captures/whatsapp-desconectado-desktop.png`, `.specs/features/next-panel-store/captures/whatsapp-desconectado-mobile.png`, `.specs/features/next-panel-store/captures/whatsapp-qr-desktop.png` e `.specs/features/next-panel-store/captures/whatsapp-qr-mobile.png`
+- [x] Todos os estados de NPS-04 com os textos de hoje
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
