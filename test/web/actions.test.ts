@@ -254,6 +254,7 @@ test('NPC-EDGE 3: o contato marcado numa aba aparece marcado na outra quando ela
 
 // ---- the sale window ----
 
+const SOLD = 'Esse contato já foi marcado como vendido.';
 const INVALID = 'Digite o valor da venda, por exemplo 150 ou 1.250,90.';
 const dialog = () => page.getByRole('dialog');
 const sell = (name: string) => row(name).getByRole('button', { name: 'Vendeu' }).click();
@@ -330,7 +331,7 @@ test('NPC-02 AC10: a venda que falha deixa a janela aberta com o erro, e o conta
   assert.equal((await salesOf(bruno.id)).length, 0);
 });
 
-test('NPC-02 AC11: vender o contato já vendido noutra aba deixa uma só venda e mostra o estado atual', async () => {
+test('NPS-05 AC6: vender o contato já vendido noutra aba (NPC-02 AC11) fecha a janela, avisa sem "Desfazer" e relê a lista e Marcados', async () => {
   const bruno = await addContact('Bruno Nunes');
   await open();
   await sell('Bruno Nunes');
@@ -341,11 +342,32 @@ test('NPC-02 AC11: vender o contato já vendido noutra aba deixa uma só venda e
   const refused = await answer;
   assert.equal(refused.status(), 422);
   assert.deepEqual(await refused.json(), { erro: 'Esse contato já foi marcado como vendido.', jaVendido: true });
-  await dialog().getByRole('alert').filter({ hasText: 'Esse contato já foi marcado como vendido.' }).waitFor();
-  await dialog().getByRole('button', { name: 'Cancelar' }).click();
+  await dialog().waitFor({ state: 'detached' });
+  await toastSays(SOLD);
+  assert.equal(await toast().textContent(), SOLD);
+  assert.equal(await toast().getByRole('button').count(), 0, 'sem "Desfazer"');
   await marked('Bruno Nunes').waitFor();
   assert.match((await marked('Bruno Nunes').textContent())!, /Vendeu R\$\s150,00/);
+  assert.equal(await row('Bruno Nunes').count(), 0);
+  assert.deepEqual(await titles(), ['Contatos 0', 'Marcados hoje 1']);
   assert.deepEqual((await salesOf(bruno.id)).map((s) => s.valorCentavos), [15000]);
+  await notReloaded();
+});
+
+test('NPS-05 AC6: contato vendido noutro dia não está em Marcados, e a mensagem fica no aviso da tela', async () => {
+  const bruno = await addContact('Bruno Nunes');
+  await open();
+  await sell('Bruno Nunes');
+  await markSold(ctx.db, ctx.client.id, bruno.id, 15000, ctx.user.id, Date.now() - 3 * 86_400_000);
+  await dialog().locator('input').pressSequentially('20000');
+  await dialog().getByRole('button', { name: 'Confirmar' }).click();
+  await dialog().waitFor({ state: 'detached' });
+  await toastSays(SOLD);
+  await row('Bruno Nunes').waitFor({ state: 'detached' });
+  assert.equal(await marked('Bruno Nunes').count(), 0);
+  assert.equal(await toast().getByRole('button').count(), 0);
+  assert.equal(await page.locator('main').getByRole('alert').count(), 0);
+  assert.equal((await salesOf(bruno.id)).length, 1);
 });
 
 // ---- the origin window ----

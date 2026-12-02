@@ -33,11 +33,11 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
     setOrigin(null);
     contacts.release();
   };
-  /** An action sent from a window: it shows the error while open, and a late success closes no other one. */
+  /** An action sent from a window: it shows the error while open, and a late answer closes no other one. */
   const fromWindow = (row: RowDto, acao: 'venda' | 'origem', body: Record<string, unknown>) =>
     contacts.act(row.id, acao, body, {
       quiet: () => open.current === row,
-      saved: () => void (open.current === row && closeWindow()),
+      done: () => void (open.current === row && closeWindow()),
     });
   return (
     <>

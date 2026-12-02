@@ -396,6 +396,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T17: Segunda venda na tela
 
+**Status**: Done
 **What**: Segunda venda na tela
 **Where**: `web/app/painel/use-contacts.ts`
 **Depends on**: T16
@@ -403,8 +404,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Janela fecha, mensagem no aviso sem "Desfazer", lista relida
-- [ ] Gate `full` passa
+- [x] Janela fecha, mensagem no aviso sem "Desfazer", lista relida
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

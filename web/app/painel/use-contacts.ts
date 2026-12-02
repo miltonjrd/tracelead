@@ -11,6 +11,14 @@ export interface Aviso {
   texto: string;
   /** The contact "Desfazer" opens again. */
   desfazer?: number;
+  /** It says something did not happen. */
+  erro?: boolean;
+}
+
+/** Why an action was not saved. `jaVendido` is a sale that asking again can never make. */
+interface Failure {
+  erro: string;
+  jaVendido?: boolean;
 }
 
 let leaving = false;
@@ -51,35 +59,43 @@ export function useContacts(inicial: PanelDto) {
     }
   }
 
-  /** Runs one action; the answer is the error to show, or null when it was saved. */
-  async function request(id: number, acao: Action, body: Record<string, unknown>): Promise<string | null> {
+  /** Runs one action; the answer is why it was not saved, or null. */
+  async function request(id: number, acao: Action, body: Record<string, unknown>): Promise<Failure | null> {
     try {
       const res = await fetch(`/painel/api/contatos/${id}/${acao}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       if (res.status === 401) {
         toLogin();
         return null;
       }
-      const reply = (await res.json()) as { mensagem?: string; desfazer?: number; erro?: string };
-      if (!res.ok) return reply.erro ?? NETWORK_ERROR;
+      const reply = (await res.json()) as { mensagem?: string; desfazer?: number; erro?: string; jaVendido?: boolean };
+      if (!res.ok) return { erro: reply.erro ?? NETWORK_ERROR, jaVendido: reply.jaVendido };
       setAviso(reply.mensagem ? { texto: reply.mensagem, desfazer: reply.desfazer } : null);
       if (acao !== 'etapa' && acao !== 'origem') setMoved(id);
       return null;
     } catch {
-      return NETWORK_ERROR;
+      return { erro: NETWORK_ERROR };
     }
   }
 
-  /** `quiet` says whether the caller's window is still there to show the error; if not, it goes to the contact. */
-  async function act(id: number, acao: Action, body: Record<string, unknown> = {}, opts: { quiet?: () => boolean; saved?: () => void } = {}): Promise<string | null> {
+  /**
+   * `quiet` says whether the caller's window is still there to show the error; if not, it goes to the
+   * contact. `done` closes that window: the action was saved, or can never be.
+   */
+  async function act(id: number, acao: Action, body: Record<string, unknown> = {}, opts: { quiet?: () => boolean; done?: () => void } = {}): Promise<string | null> {
     setBusy((now) => new Set(now).add(id));
     setErrors(({ [id]: _, ...rest }) => rest);
-    const error = await request(id, acao, body);
+    const failure = await request(id, acao, body);
+    const error = failure?.erro ?? null;
     // The screen is on its way to the login: nothing more to ask or to draw.
     if (leaving) return error;
-    if (error === null) opts.saved?.();
-    else {
+    if (failure === null) opts.done?.();
+    else if (failure.jaVendido) {
+      // On the screen and not on the row: a contact sold on another day has no row to carry it.
+      setAviso({ texto: failure.erro, erro: true });
+      opts.done?.();
+    } else {
       setAviso(null);
-      if (!opts.quiet?.()) setErrors((now) => ({ ...now, [id]: error }));
+      if (!opts.quiet?.()) setErrors((now) => ({ ...now, [id]: failure.erro }));
     }
     await reread();
     setBusy((now) => new Set([...now].filter((other) => other !== id)));

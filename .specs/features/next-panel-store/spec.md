@@ -51,6 +51,7 @@ A etapa 1 levou Contatos para o Next (AD-003). Resultados e Funil seguem no Fast
 | Mensagem de etapa que sumiu da lista relida | Aparece acima do formulário "Nova etapa" | A linha da etapa não existe mais para carregá-la | n |
 | Próxima leitura do WhatsApp com o worker caído | A tela consulta sozinha só com a conexão em andamento, como hoje; parada, o aviso aparece na próxima ação ou ao reabrir | O critério dos 2 segundos é só da conexão em andamento | n |
 | Falha numa ação do Funil | Texto de rede que Contatos já usa | Sem texto novo | n |
+| Cor da recusa de venda no aviso | Estilo de erro que o painel já usa (`flash-erro`), no lugar do verde de confirmação | Uma recusa em verde seria lida como venda registrada | n |
 
 **Open questions:** none - as linhas `n` são defaults para o usuário corrigir na aprovação.
 
