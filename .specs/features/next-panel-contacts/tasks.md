@@ -783,12 +783,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] A imagem não tem `node_modules/next`, `node_modules/react` nem `node_modules/playwright`
-- [ ] Tamanho próximo de 574 MB
-- [ ] Gate `build` passa
+- [x] A imagem não tem `node_modules/next`, `node_modules/react` nem `node_modules/playwright`
+- [x] Tamanho próximo de 574 MB
+- [x] Gate `build` passa
 
 **Tests**: none
 **Gate**: build
+**Status**: Done
 **Commit**: `build(docker): keep next out of the worker image`
 
 ---
@@ -1142,6 +1143,6 @@ Proof: run web | ✔ NPC-EDGE 4:
 
 The feature's live state, written as it happens - a compaction gives no warning.
 
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-02, usuário (pelo orquestrador): cada tarefa roda só os testes que ela afeta (`CLAUDE.md`), em vez do gate quick/full/build; a suíte inteira roda uma vez, depois da T38.
 **Dispatched:** Batch 1 (Phase 1, T1-T6) at 2b86934 - returned; Batch 2 (Phase 2, T7-T13) at a0c67e4 - returned; Batch 3 (Phase 3, T14-T16) at 33cef55 - interrupted after T14; T14, T15 and T16 done inline; Batch 4 (Phase 4, T17-T25) at bc9622b - returned; Batch 5 (Phases 5-6, T26-T31) at 8230165 - returned; Batch 6 (Phase 7, T32-T38) at 0946493 - sent
 **Walked:** none
