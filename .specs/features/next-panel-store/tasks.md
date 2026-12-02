@@ -434,6 +434,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T19: Provas de acesso e segurança das telas
 
+**Status**: Done
 **What**: Provas de acesso e segurança das telas
 **Where**: `test/web/security.test.ts`
 **Depends on**: T18
@@ -441,8 +442,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Sem sessão, admin, senha pendente, CSP com zero violações, menu e alertas nas três telas
-- [ ] Gate `full` passa
+- [x] Sem sessão, admin, senha pendente, CSP com zero violações, menu e alertas nas três telas
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
