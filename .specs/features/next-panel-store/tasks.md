@@ -357,6 +357,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T15: Remover o painel da loja do Fastify
 
+**Status**: Done
 **What**: Remover o painel da loja do Fastify
 **Where**: `src/routes/panel.ts`
 **Depends on**: T14
@@ -364,9 +365,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Rotas `/painel/whatsapp*`, `panelNav` e o corpo de `views/whatsapp.ts` removidos; `healthNote` e `/painel/sem-resposta` ficam
-- [ ] O teste do menu confere o menu do Next nas quatro telas
-- [ ] Gate `full` passa
+- [x] Rotas `/painel/whatsapp*`, `panelNav` e o corpo de `views/whatsapp.ts` removidos; `healthNote` e `/painel/sem-resposta` ficam
+- [x] O teste do menu confere o menu do Next nas quatro telas
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

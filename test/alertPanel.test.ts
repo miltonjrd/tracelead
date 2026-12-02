@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { contacts, conversationMessages, exports as exportRows, funnelStages, leadWaitDismissals, sales } from '../src/db/schema.js';
+import { clients, contacts, conversationMessages, exports as exportRows, funnelStages, leadWaitDismissals, sales } from '../src/db/schema.js';
 import { formatPhone } from '../src/lib/format.js';
 import { defaultHours } from '../src/lib/businessHours.js';
 import { fromLocal } from '../src/lib/time.js';
@@ -13,7 +13,7 @@ import { createClient, createUser } from '../src/services/accounts.js';
 import { openContentStore } from '../src/services/conversations/contentStore.js';
 import { clearConversation, ignoreContact } from '../src/services/conversations/lifecycle.js';
 import { markNotBought, markSold, reopen } from '../src/services/panel.js';
-import { overdueLeads } from '../src/services/waits.js';
+import { hasAlert, overdueLeads } from '../src/services/waits.js';
 import type { ContentStore } from '../src/services/conversations/contentStore.js';
 import { addLead, addMessage, alertStore, MIN } from './alertSeed.js';
 import { form, login, setup } from './helpers.js';
@@ -131,11 +131,9 @@ test('ALRT C10: loja Desligado, Cloud API ou inativa não tem bloco, contador ne
     const s = await screen();
     await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
     await alertStore(s.db, s.client, off);
-    const res = await s.get('/painel/whatsapp');
-    assert.equal(res.statusCode, 200, JSON.stringify(off));
-    for (const mark of ['id="sem-resposta"', 'id="alert-count"', 'data-alert-feed', 'data-alert-controls', STALE]) {
-      assert.ok(!res.body.includes(mark), `${JSON.stringify(off)} ${mark}`);
-    }
+    // Next draws block, count and controls only for a store with the alert; its screens are in `web/menu.test.ts`.
+    const [now] = await s.db.select().from(clients).where(eq(clients.id, s.client.id));
+    assert.equal(hasAlert(now!), false, JSON.stringify(off));
     const feed = await s.feed();
     assert.deepEqual([feed.count, feed.blockHtml, feed.items], [0, '', []]);
   }
@@ -144,7 +142,7 @@ test('ALRT C10: loja Desligado, Cloud API ou inativa não tem bloco, contador ne
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
   const inactive = await alertStore(s.db, s.client, { active: false });
   assert.deepEqual(await overdueLeads(s.db, inactive), []);
-  for (const url of ['/painel/whatsapp', '/painel/sem-resposta']) assert.equal((await s.get(url)).statusCode, 303, url);
+  for (const url of ['/painel/sem-resposta']) assert.equal((await s.get(url)).statusCode, 303, url);
 });
 
 test('ALRT C11: o bloco vai da espera mais antiga para a mais nova', async () => {
@@ -158,21 +156,9 @@ test('ALRT C11: o bloco vai da espera mais antiga para a mais nova', async () =>
 
 test('ALRT C12: sem espera estourada não há bloco nem contador', async () => {
   const s = await screen();
-  const body = (await s.get('/painel/whatsapp')).body;
-  assert.match(body, /<span id="alert-count" class="count alert-count" hidden><\/span>/);
+  // The hidden count on the screens is in `web/menu.test.ts`.
+  assert.equal((await s.feed()).count, 0);
   assert.equal((await s.feed()).blockHtml.trim(), '');
-});
-
-test('ALRT C13: o item Contatos mostra a quantidade em todas as páginas do painel', async () => {
-  const s = await screen();
-  await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
-  await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
-  // Resultados and Funil are Next's: their badges are proved in `web/results.test.ts` and `web/funnel.test.ts`.
-  for (const url of ['/painel/whatsapp']) {
-    const body = (await s.get(url)).body;
-    assert.match(body, /href="\/painel"[^>]*>Contatos<span id="alert-count" class="count alert-count">2<\/span><\/a>/, url);
-    assert.match(body, /data-alert-feed="\/painel\/sem-resposta"/, url);
-  }
 });
 
 test('ALRT C17: WhatsApp não conectado mostra o aviso de lista desatualizada', async () => {
@@ -212,7 +198,7 @@ test('ALRT C19: bloco e consulta não trazem texto nem áudio de conversa', asyn
   contentStore.putText(s.client.id, msg!.id, 'SEGREDO-DA-CONVERSA');
   await s.db.update(conversationMessages).set({ content: 'guardado' }).where(eq(conversationMessages.id, msg!.id));
   const raw = (await s.get('/painel/sem-resposta')).body;
-  assert.doesNotMatch(raw + (await s.get('/painel/whatsapp')).body, /SEGREDO-DA-CONVERSA|<audio/);
+  assert.doesNotMatch(raw, /SEGREDO-DA-CONVERSA|<audio/);
   assert.deepEqual(Object.keys((await s.feed()).items[0]!).sort(), ['body', 'key', 'title']);
 });
 

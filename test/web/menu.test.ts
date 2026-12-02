@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium, type Browser, type BrowserContext } from 'playwright';
 import { eq } from 'drizzle-orm';
-import { clients } from '../../src/db/schema.js';
+import { clients, conversationMessages } from '../../src/db/schema.js';
+import { openContentStore } from '../../src/services/conversations/contentStore.js';
 import { assetUrl } from '../../src/routes/static.js';
-import { panelNav } from '../../src/views/panel.js';
 import { hasAlert, overdueLeads } from '../../src/services/waits.js';
 import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { login } from '../helpers.js';
@@ -92,21 +96,88 @@ test('NPC-05 AC2: a loja sem alerta não tem contador nem endereço do feed no m
   }
 });
 
-test('NPC-05 AC3: o menu do Next tem os mesmos itens, ordem, endereços e item marcado que o panelNav do Fastify', async () => {
-  const [client] = await ctx.db.select().from(clients).where(eq(clients.id, ctx.client.id));
-  const waiting = hasAlert(client!) ? (await overdueLeads(ctx.db, client!)).length : null;
-  assert.ok(waiting && waiting > 0);
-  const fromFastify = menuOf(panelNav('whatsapp', waiting).value);
-  assert.deepEqual(menuOf(await whatsapp()), fromFastify);
-  // The same on a Fastify screen that is still served there, for the item it marks.
-  const resultados = await ctx.app.inject({ method: 'GET', url: '/painel/whatsapp', headers: { cookie } });
-  assert.deepEqual(menuOf(resultados.body).items.map(({ href, label }) => ({ href, label })), menuOf(await whatsapp()).items.map(({ href, label }) => ({ href, label })));
-  assert.deepEqual(menuOf(resultados.body).badge, menuOf(await whatsapp()).badge);
-  assert.equal(menuOf(resultados.body).feed, menuOf(await whatsapp()).feed);
+const SCREENS = [
+  ['/painel', 'Contatos'],
+  ['/painel/resultados', 'Resultados'],
+  ['/painel/funil', 'Funil'],
+  ['/painel/whatsapp', 'WhatsApp'],
+] as const;
 
+/** The menu every screen has to draw, with `label` marked: what the Fastify menu drew before it was removed. */
+function expectedMenu(label: string, waiting: number | null): Menu {
+  return {
+    items: SCREENS.map(([href, name]) => ({ href, label: name, active: name === label, current: name === label })),
+    badge: waiting === null ? null : { text: waiting ? String(waiting) : '', hidden: !waiting },
+    feed: waiting === null ? null : '/painel/sem-resposta',
+  };
+}
+
+/** The HTML a person gets of one screen, without the scripts. */
+async function screenOf(path: string, as = cookie) {
+  const res = await fetch(`${next.url}${path}`, { redirect: 'manual', headers: { cookie: as } });
+  assert.equal(res.status, 200, path);
+  return (await res.text()).replace(/<script\b[\s\S]*?<\/script>/g, '');
+}
+
+test('NPC-05 AC3: o menu do Next tem nas quatro telas os itens, a ordem, os endereços e o item marcado do menu de antes', async () => {
   await ctx.db.update(clients).set({ whatsappMode: 'cloud' }).where(eq(clients.id, ctx.client.id));
   try {
-    assert.deepEqual(menuOf(await whatsapp()), menuOf(panelNav('whatsapp').value));
+    for (const [path, label] of SCREENS) assert.deepEqual(menuOf(await screenOf(path)), expectedMenu(label, null), path);
+  } finally {
+    await alertStore(ctx.db, ctx.client);
+  }
+});
+
+test('ALRT C13 e NPS-06 AC6: o item Contatos mostra a quantidade em todas as páginas do painel, com o item da tela marcado', async () => {
+  const [client] = await ctx.db.select().from(clients).where(eq(clients.id, ctx.client.id));
+  const waiting = hasAlert(client!) ? (await overdueLeads(ctx.db, client!)).length : null;
+  assert.equal(waiting, 2);
+  for (const [path, label] of SCREENS) {
+    const html = await screenOf(path);
+    assert.deepEqual(menuOf(html), expectedMenu(label, waiting), path);
+    // ALRT C31: the note that asks for a tap is on every screen too.
+    assert.match(html, /data-alert-gesture=""/, path);
+  }
+});
+
+const STALE = 'WhatsApp desconectado: a lista de leads sem resposta pode estar desatualizada.';
+
+test('ALRT C10 e C12: loja sem o alerta não tem bloco, contador nem controles nas quatro telas, e inativa não as abre', async () => {
+  try {
+    for (const off of [{ conversationMode: 'off' as const }, { whatsappMode: 'cloud' as const }]) {
+      await alertStore(ctx.db, ctx.client, off);
+      for (const [path] of SCREENS) {
+        const html = await screenOf(path);
+        for (const mark of ['id="sem-resposta"', 'id="alert-count"', 'data-alert-feed', 'data-alert-controls', STALE]) {
+          assert.ok(!html.includes(mark), `${JSON.stringify(off)} ${path} ${mark}`);
+        }
+      }
+    }
+    await alertStore(ctx.db, ctx.client, { active: false });
+    for (const [path] of SCREENS) {
+      const res = await fetch(`${next.url}${path}`, { redirect: 'manual', headers: { cookie } });
+      assert.ok([303, 307].includes(res.status), `${path} ${res.status}`);
+      assert.equal(res.headers.get('location'), '/login', path);
+    }
+  } finally {
+    await alertStore(ctx.db, ctx.client, { active: true });
+  }
+});
+
+test('ALRT C19 e ARQ-01 AC10: as quatro telas não trazem texto nem áudio de conversa', async () => {
+  const client = await alertStore(ctx.db, ctx.client, { conversationMode: 'content' });
+  const lead = await addLead(ctx.db, client, [['c', Date.now() - 60 * MIN]]);
+  await ctx.db.update(conversationMessages).set({ content: 'guardado' }).where(eq(conversationMessages.conversationId, lead.conversationId));
+  const dir = mkdtempSync(join(tmpdir(), 'tracelead-menu-'));
+  const store = openContentStore({ dbPath: join(dir, 'c.db'), audioDir: join(dir, 'audio'), key: randomBytes(32) });
+  const [message] = await ctx.db.select().from(conversationMessages).where(eq(conversationMessages.conversationId, lead.conversationId));
+  store.putText(client.id, message!.id, 'SEGREDO-DA-CONVERSA');
+  try {
+    for (const [path] of SCREENS) {
+      const res = await fetch(`${next.url}${path}`, { headers: { cookie } });
+      assert.equal(res.status, 200, path);
+      assert.doesNotMatch(await res.text(), /SEGREDO-DA-CONVERSA|<audio/, path);
+    }
   } finally {
     await alertStore(ctx.db, ctx.client);
   }

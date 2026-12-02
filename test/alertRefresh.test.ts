@@ -4,10 +4,10 @@ import { answer, item, openPage } from './alertBrowser.js';
 import { loadsAlertScript, login, setup } from './helpers.js';
 
 test('ALRT C14: a página consulta a cada 30 s e troca bloco e contador sem recarregar nem tocar nos campos', async () => {
-  // The panel really loads this script.
+  // A page Fastify still draws really loads this script; the store's screens are Next's (`web/alerts.test.ts`).
   const ctx = await setup();
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  assert.ok(await loadsAlertScript(ctx.app, (await ctx.app.inject({ method: 'GET', url: '/painel/whatsapp', headers: { cookie } })).body));
+  const cookie = await login(ctx.app, 'admin', 'admin-pass-123');
+  assert.ok(await loadsAlertScript(ctx.app, (await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/sistema`, headers: { cookie } })).body));
 
   const processed: unknown[] = [];
   const page = openPage({ htmx: { process: (el: { innerHTML: string }) => processed.push(el.innerHTML) } });

@@ -4,7 +4,7 @@ import { createServer, type Server } from 'node:http';
 import { after, before, beforeEach, mock, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import QRCode from 'qrcode';
-import { clicks, clients } from '../../src/db/schema.js';
+import { clicks, clients, whatsappAuth } from '../../src/db/schema.js';
 import { startInternalApi } from '../../src/internalApi.js';
 import { createClient } from '../../src/services/accounts.js';
 import { login } from '../helpers.js';
@@ -343,4 +343,73 @@ test('NPS-04 AC8: com o worker mudo o cartão traz só a mensagem de falha, como
   } finally {
     api = await startApi(apiPort);
   }
+});
+
+// ---- the cases of the removed Fastify screen ----
+
+const screenOnly = async () => inScreen(await page());
+
+test('a tela da loja baileys oferece conectar, sem QR, e depois de conectar mostra o QR', async () => {
+  const socks = ctx.fake.socks.length;
+  assert.match(await screenOnly(), />Conectar WhatsApp<\/button>/);
+  assert.doesNotMatch(await screenOnly(), /<svg/);
+  const click = await press(await page(), 'Conectar WhatsApp');
+  assert.equal(click.status, 200);
+  assert.match(click.html, /Conectando/);
+  assert.equal(ctx.fake.socks.length, socks + 1);
+  ctx.fake.last().qr('QR-1');
+  assert.match(await screenOnly(), /<div class="qr"[^>]*><svg/);
+  assert.match(await screenOnly(), /Aparelhos conectados/);
+});
+
+test('conectar e desconectar pela tela, e desconectar apaga a sessão guardada', async () => {
+  await press(await page(), 'Conectar WhatsApp');
+  ctx.fake.last().qr('QR-1');
+  ctx.fake.last().open('5511999990000:3@s.whatsapp.net');
+  ctx.fake.last().emit('creds.update', {});
+  await settle();
+  const connected = await screenOnly();
+  assert.match(connected, /Conectado/);
+  assert.match(connected, /\(11\) 99999-0000/);
+  assert.doesNotMatch(connected, /<svg/);
+  const sock = ctx.fake.last();
+  const off = await press(await page(), 'Desconectar');
+  assert.match(off.html, /Desconectado/);
+  assert.equal(sock.loggedOut, true);
+  assert.equal((await ctx.db.select().from(whatsappAuth).where(eq(whatsappAuth.clientId, ctx.client.id))).length, 0);
+});
+
+test('a tela nunca mostra o QR de outra loja, e sem sessão não há QR', async () => {
+  const other = await createClient(ctx.db, { name: 'Loja do Outro QR' });
+  await ctx.sessions.connect(other.id);
+  try {
+    ctx.fake.last().qr('QR-DA-OUTRA');
+    assert.equal(ctx.sessions.status(other.id).state, 'aguardando_qr');
+    assert.doesNotMatch(await screenOnly(), /<svg/);
+    assert.match(await screenOnly(), />Conectar WhatsApp<\/button>/);
+    const anon = await fetch(`${next.url}/painel/whatsapp`, { redirect: 'manual' });
+    assert.equal(anon.status, 303);
+    assert.doesNotMatch(await anon.text(), /<svg/);
+  } finally {
+    await ctx.sessions.disconnect(other.id);
+  }
+});
+
+test('com o limite atingido ou na Cloud API nenhuma sessão é aberta', async () => {
+  const other = await createClient(ctx.db, { name: 'Loja do Limite' });
+  await ctx.sessions.connect(other.id);
+  const socks = ctx.fake.socks.length;
+  try {
+    const res = await press(await page(), 'Conectar WhatsApp');
+    assert.match(res.html, /role="alert">Limite de conexões atingido/);
+    assert.equal(ctx.fake.socks.length, socks);
+  } finally {
+    await ctx.sessions.disconnect(other.id);
+  }
+  const before = await page();
+  await ctx.db.update(clients).set({ whatsappMode: 'cloud' }).where(eq(clients.id, ctx.client.id));
+  // A form drawn before the store moved to the Cloud API still reaches the action.
+  const res = await press(before, 'Conectar WhatsApp');
+  assert.match(res.html, /Cloud API da Meta/);
+  assert.equal(ctx.fake.socks.length, socks);
 });

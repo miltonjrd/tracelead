@@ -3,7 +3,7 @@ import { usePathname } from 'next/navigation.js';
 import { FEED_URL } from '../../lib/alerts/alerts.js';
 import { useAlerts } from '../../lib/alerts/alerts-provider.js';
 
-// The same items, order and addresses as `panelNav` in `src/views/panel.ts`; a test compares them.
+// The menu of the four store screens, all of them Next's.
 const ITEMS = [
   { key: 'contatos', href: '/painel', label: 'Contatos' },
   { key: 'resultados', href: '/painel/resultados', label: 'Resultados' },

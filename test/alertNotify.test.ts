@@ -7,7 +7,7 @@ import { alertFeed } from '../src/views/alerts.js';
 import { answer, browser, item, openPage, settle } from './alertBrowser.js';
 import { overdueLeads } from '../src/services/waits.js';
 import { addLead, addMessage, alertStore } from './alertSeed.js';
-import { login, setup } from './helpers.js';
+import { setup } from './helpers.js';
 import { newClient, newDb, NOW } from './resultsSeed.js';
 
 // React belongs to the Next package: the same copy the components under test load.
@@ -37,15 +37,13 @@ async function arrive(page: ReturnType<typeof openPage>, items: ReturnType<typeo
 test('ALRT C20: sem ativação há o botão Ativar alertas e nada toca nem notifica', async () => {
   const ctx = await setup();
   await alertStore(ctx.db, ctx.client);
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
   // The contacts screen is Next's: its controls as drawn before the browser's choices are read.
   const served = renderToStaticMarkup(createElement(AlertControls, { state: initialState() }));
   assert.match(served, /<button[^>]*data-alert-enable="" hidden="">Ativar alertas<\/button>/);
   assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-sound=""\/> Som<\/label>/);
   assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-notify=""\/> Notificação no Windows<\/label>/);
   for (const mark of ['data-alert-controls', 'data-alert-blocked']) assert.ok(served.includes(mark), mark);
-  const screen = (await ctx.app.inject({ method: 'GET', url: '/painel/whatsapp', headers: { cookie } })).body;
-  assert.ok(screen.includes('data-alert-gesture'));
+  // The gesture note on the panel's screens is in `web/menu.test.ts`.
 
   const b = browser({ permission: 'granted' });
   const page = openPage(b.env);
@@ -193,9 +191,7 @@ test('ALRT C29: duas ou mais esperas novas tocam uma vez e mostram "<N> leads se
 
 test('ALRT C31: som bloqueado mostra "Toque na tela para liberar o som dos alertas." até o toque', async () => {
   const { soundBlockedNote } = await import('../src/views/alerts.js');
-  const { panelNav } = await import('../src/views/panel.js');
   assert.match(String(soundBlockedNote()), />Toque na tela para liberar o som dos alertas\.</);
-  assert.match(String(panelNav('funil', 0)), /data-alert-gesture/);
   const { b } = await activated();
   b.sound.blocked = true;
   const reloaded = openPage(b.env);

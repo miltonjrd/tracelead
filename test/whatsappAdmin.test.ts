@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { clients } from '../src/db/schema.js';
 import { form, login, setup } from './helpers.js';
+import { statusMarkup } from './statusMarkup.js';
 
 async function adminSetup(mode: 'baileys' | 'cloud', env: Record<string, string> = {}) {
   const ctx = await setup({ env });
@@ -18,9 +19,10 @@ test('painel e admin mostram conectado', async () => {
   await ctx.sessions.connect(ctx.client.id);
   ctx.fake.last().open('5511999990000:3@s.whatsapp.net');
 
-  const panel = await ctx.app.inject({ method: 'GET', url: '/painel/whatsapp', headers: { cookie: ctx.store } });
-  assert.match(panel.body, /Conectado/);
-  assert.match(panel.body, /\(11\) 99999-0000/);
+  // The store's screen is Next's: what it draws from this session's state.
+  const panel = statusMarkup('baileys', ctx.sessions.status(ctx.client.id));
+  assert.match(panel, /Conectado/);
+  assert.match(panel, /\(11\) 99999-0000/);
 
   const sys = await ctx.sistema();
   assert.equal(sys.statusCode, 200);

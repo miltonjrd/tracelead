@@ -119,11 +119,15 @@ test('NPC-07 AC7: /painel, com ou sem parâmetros, e /painel/api/ chegam ao Next
 });
 
 test('C25 e NPC-07 AC7: os outros caminhos, inclusive os demais de /painel/, chegam ao Fastify', async () => {
-  for (const path of ['/painel/sem-resposta', '/painel/whatsapp/estado', '/login']) {
+  for (const path of ['/painel/sem-resposta', '/login']) {
     const r = await call(path, { headers: path === '/login' ? {} : { cookie } });
     assert.equal(r.status, 200, path);
     assert.ok(!fromNext(r), path);
   }
+  // The old routes of the WhatsApp screen are no longer anywhere.
+  const old = await call('/painel/whatsapp/estado', { headers: { cookie } });
+  assert.equal(old.status, 404);
+  assert.ok(!fromNext(old));
   const health = await call('/health');
   assert.equal(health.status, 200);
   assert.match(String(health.headers['content-type']), /json/);

@@ -1,50 +1,53 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Client } from '../src/db/schema.js';
-import { whatsappStatus } from '../src/views/whatsapp.js';
+import type { SessionStatus } from '../src/services/whatsappSessions.js';
+import { modelOf, statusMarkup } from './statusMarkup.js';
 
-const baileys = { id: 1, name: 'Loja', whatsappMode: 'baileys' } as Client;
-const cloud = { ...baileys, whatsappMode: 'cloud' } as Client;
-const render = (...a: Parameters<typeof whatsappStatus>) => whatsappStatus(...a).value;
+const render = (status: SessionStatus, opts?: Parameters<typeof statusMarkup>[2]) => statusMarkup('baileys', status, opts);
+/** True while the screen asks again by itself, every 2 s. */
+const polls = (status: SessionStatus) => {
+  const model = modelOf('baileys', status);
+  return model.kind !== 'cloud' && model.poll;
+};
+const button = (label: string) => new RegExp(`<button class="btn btn-[a-z]+" type="submit">${label}</button>`);
 
 test('tela de conexão mostra cada estado', () => {
-  const off = render(baileys, { state: 'desconectado' });
-  assert.match(off, /Conectar WhatsApp/);
-  assert.match(off, /action="\/painel\/whatsapp\/conectar"/);
-  assert.doesNotMatch(off, /hx-trigger="every 2s"/, 'parado não consulta o servidor');
+  const off = render({ state: 'desconectado' });
+  assert.match(off, button('Conectar WhatsApp'));
+  assert.match(off, /<form/);
+  assert.equal(polls({ state: 'desconectado' }), false, 'parado não consulta o servidor');
 
-  const connecting = render(baileys, { state: 'conectando' });
-  assert.match(connecting, /Conectando/);
-  assert.match(connecting, /hx-get="\/painel\/whatsapp\/estado" hx-trigger="every 2s"/);
+  assert.match(render({ state: 'conectando' }), /Conectando/);
+  assert.equal(polls({ state: 'conectando' }), true);
 
-  const qr = render(baileys, { state: 'aguardando_qr', qr: 'X' }, '<svg id="qr-fake"></svg>');
+  const qr = render({ state: 'aguardando_qr', qr: 'X' }, { qrSvg: '<svg id="qr-fake"></svg>' });
   assert.match(qr, /<div class="qr"[^>]*><svg id="qr-fake"><\/svg><\/div>/);
   assert.match(qr, /Aparelhos conectados/);
-  assert.match(qr, /hx-trigger="every 2s"/);
+  assert.equal(polls({ state: 'aguardando_qr', qr: 'X' }), true);
 
-  const ok = render(baileys, { state: 'conectado', phone: '+5511999990000' });
+  const ok = render({ state: 'conectado', phone: '+5511999990000' });
   assert.match(ok, /Conectado/);
   assert.match(ok, /\(11\) 99999-0000/);
-  assert.match(ok, /action="\/painel\/whatsapp\/desconectar"/);
-  assert.doesNotMatch(ok, /hx-trigger="every 2s"/, 'conectado não consulta o servidor');
+  assert.match(ok, button('Desconectar'));
+  assert.equal(polls({ state: 'conectado', phone: '+5511999990000' }), false, 'conectado não consulta o servidor');
 
-  const expired = render(baileys, { state: 'qr_expirado' });
+  const expired = render({ state: 'qr_expirado' });
   assert.match(expired, /QR expirado/);
-  assert.match(expired, /Gerar novo QR/);
+  assert.match(expired, button('Gerar novo QR'));
 
-  const retrying = render(baileys, { state: 'reconectando', attempt: 3 });
+  const retrying = render({ state: 'reconectando', attempt: 3 });
   assert.match(retrying, /Reconectando/);
   assert.match(retrying, /Tentativa 3/);
 
-  const loggedOut = render(baileys, { state: 'desconectado_logout' });
+  const loggedOut = render({ state: 'desconectado_logout' });
   assert.match(loggedOut, /Desconectado/);
   assert.match(loggedOut, /Escaneie o QR code/);
-  assert.match(loggedOut, /Conectar WhatsApp/);
+  assert.match(loggedOut, button('Conectar WhatsApp'));
 
-  const limit = render(baileys, { state: 'desconectado' }, undefined, 'Limite de conexões atingido');
+  const limit = render({ state: 'desconectado' }, { error: 'Limite de conexões atingido' });
   assert.match(limit, /role="alert">Limite de conexões atingido/);
 
-  const cl = render(cloud, { state: 'desconectado' });
-  assert.match(cl, /Cloud API da Meta/);
-  assert.doesNotMatch(cl, /<button/);
+  const cloud = statusMarkup('cloud', { state: 'desconectado' });
+  assert.match(cloud, /Cloud API da Meta/);
+  assert.doesNotMatch(cloud, /<button/);
 });
