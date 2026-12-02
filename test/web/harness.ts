@@ -43,7 +43,7 @@ function freePort(): Promise<number> {
 
 export async function startNext(env: Record<string, string>) {
   const port = await freePort();
-  const child = spawn(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'start', 'web', '-p', String(port), '-H', '127.0.0.1'], {
+  const child = spawn(process.execPath, [join(root, 'web/node_modules/next/dist/bin/next'), 'start', 'web', '-p', String(port), '-H', '127.0.0.1'], {
     cwd: root,
     env: { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', IP_HASH_SECRET: 'segredo-de-teste', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],

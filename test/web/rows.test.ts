@@ -2,9 +2,8 @@
 // holds what `outline` read from those views, for these same inputs, before they were removed.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createElement } from 'react';
+import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
-import { renderToStaticMarkup } from 'react-dom/server';
 import type { Client, Contact, FunnelStage, Sale } from '../../src/db/schema.js';
 import type { PanelRow } from '../../src/services/panel.js';
 import { toPanelDto, type PanelData } from '../../src/services/panelView.js';
@@ -13,6 +12,11 @@ import { FilterBar } from '../../web/app/painel/filter-bar.js';
 import { ContactRow, LedgerRow } from '../../web/app/painel/rows.js';
 import { outline } from './outline.js';
 import { VIEWS } from './views.js';
+
+// React belongs to the Next package: the same copy the components under test load.
+const web = createRequire(new URL('../../web/package.json', import.meta.url));
+const { createElement } = web('react') as typeof import('react');
+const { renderToStaticMarkup } = web('react-dom/server') as typeof import('react-dom/server');
 
 const now = Date.UTC(2026, 11, 2, 1, 30);
 const client = { id: 1, timezone: 'America/Sao_Paulo', currency: 'BRL' } as Client;

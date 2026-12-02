@@ -762,12 +762,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `next`, `react`, `react-dom` e `qrcode` (usado só pela tela de WhatsApp do Next e pela do Fastify, que o mantém) conforme a decisão registrada no commit; `playwright` só em desenvolvimento
-- [ ] `npm ci --omit=dev` na raiz não instala `next`, `react` nem `playwright`
-- [ ] Gate `build` passa
+- [x] `next`, `react`, `react-dom` e `qrcode` (usado só pela tela de WhatsApp do Next e pela do Fastify, que o mantém) conforme a decisão registrada no commit; `playwright` só em desenvolvimento
+- [x] `npm ci --omit=dev` na raiz não instala `next`, `react` nem `playwright`
+- [x] Gate `build` passa
 
 **Tests**: integration
 **Gate**: build
+**Status**: Done
 **Commit**: `build: give the next app its own dependencies`
 
 ---

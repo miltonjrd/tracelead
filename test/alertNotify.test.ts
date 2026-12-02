@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { createRequire } from 'node:module';
 import { AlertControls } from '../web/lib/alerts/alerts-block.js';
 import { initialState } from '../web/lib/alerts/alerts.js';
 import { alertFeed } from '../src/views/alerts.js';
@@ -10,6 +9,11 @@ import { overdueLeads } from '../src/services/waits.js';
 import { addLead, addMessage, alertStore } from './alertSeed.js';
 import { login, setup } from './helpers.js';
 import { newClient, newDb, NOW } from './resultsSeed.js';
+
+// React belongs to the Next package: the same copy the components under test load.
+const web = createRequire(new URL('../web/package.json', import.meta.url));
+const { createElement } = web('react') as typeof import('react');
+const { renderToStaticMarkup } = web('react-dom/server') as typeof import('react-dom/server');
 
 const MIN = 60_000;
 

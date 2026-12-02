@@ -32,7 +32,7 @@ services:
   web:
     build: *build
     image: tracelead-spike
-    command: ["node_modules/.bin/next", "start", "web", "-H", "0.0.0.0", "-p", "3000"]
+    command: ["web/node_modules/.bin/next", "start", "web", "-H", "0.0.0.0", "-p", "3000"]
     environment:
       <<: *env
       INTERNAL_API_URL: http://app:3001

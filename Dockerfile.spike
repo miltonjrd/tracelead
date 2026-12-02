@@ -4,7 +4,8 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 # Same as Dockerfile: better-sqlite3 ships prebuilt binaries.
-RUN npm ci --ignore-scripts
+COPY web/package.json web/package-lock.json ./web/
+RUN npm ci --ignore-scripts && npm ci --ignore-scripts --prefix web
 COPY tsconfig.json ./
 COPY src ./src
 COPY web ./web
