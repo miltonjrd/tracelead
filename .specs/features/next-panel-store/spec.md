@@ -220,7 +220,7 @@ Dimensões: validação (nome de etapa, período, valor guardado), falhas, repet
 | NPS-05 | P1: Pendências de Contatos | Execute | Implemented |
 | NPS-06 | P1: Acesso, menu e troca das rotas | Execute | Implemented |
 
-**Coverage:** 6 total, 0 mapped to tasks, 6 unmapped
+**Coverage:** 6 total, 6 mapped to tasks, 0 unmapped
 
 ---
 
