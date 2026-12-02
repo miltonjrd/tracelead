@@ -97,8 +97,25 @@ test('uma ação da tela passa pela conferência de origem atrás do Caddy', asy
   }
 });
 
-test('C25: os outros caminhos chegam ao Fastify', async () => {
-  for (const path of ['/painel', '/painel/whatsapp/estado', '/painel/resultados', '/login']) {
+test('NPC-07 AC7: /painel, com ou sem parâmetros, e /painel/api/ chegam ao Next pelo Caddy, e uma gravação passa pela conferência de origem', async () => {
+  for (const path of ['/painel?q=', '/painel?origem=site&pagina=2', '/painel/api/contatos', '/painel/api/contatos/novos']) {
+    const r = await call(path, { headers: { cookie } });
+    assert.equal(r.status, 200, path);
+    assert.ok(fromNext(r), path);
+  }
+  const list = await call('/painel', { headers: { cookie } });
+  assert.equal(list.status, 200);
+  assert.ok(fromNext(list));
+  assert.match(list.body, /<main class="panel-col" data-store="1"/);
+  // A contact that does not exist: the write gets past the origin check and is refused by the service.
+  const write = (origin: string) =>
+    call('/painel/api/contatos/999/reabrir', { method: 'POST', body: '{}', headers: { cookie, origin, 'content-type': 'application/json', 'content-length': '2' } });
+  assert.equal((await write(BASE)).status, 422);
+  assert.equal((await write('https://outro.exemplo')).status, 403);
+});
+
+test('C25 e NPC-07 AC7: os outros caminhos, inclusive os demais de /painel/, chegam ao Fastify', async () => {
+  for (const path of ['/painel/sem-resposta', '/painel/funil', '/painel/whatsapp/estado', '/painel/resultados', '/login']) {
     const r = await call(path, { headers: path === '/login' ? {} : { cookie } });
     assert.equal(r.status, 200, path);
     assert.ok(!fromNext(r), path);
@@ -109,7 +126,7 @@ test('C25: os outros caminhos chegam ao Fastify', async () => {
   const tracker = await call('/t.js');
   assert.equal(tracker.status, 200);
   assert.equal(tracker.headers['access-control-allow-origin'], '*');
-  for (const path of ['/PAINEL/WHATSAPP', '/_NEXT/x', '/painel/Whatsapp']) {
+  for (const path of ['/PAINEL/WHATSAPP', '/_NEXT/x', '/painel/Whatsapp', '/PAINEL', '/Painel/api/contatos', '/painel/', '/painel/apix']) {
     assert.ok(!fromNext(await call(path, { headers: { cookie } })), path);
   }
   const webhook = await call('/webhook?hub.mode=subscribe&hub.verify_token=errado&hub.challenge=1');

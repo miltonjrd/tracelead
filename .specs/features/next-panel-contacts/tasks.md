@@ -700,12 +700,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `/painel`, `/painel/api/` e `/painel/whatsapp` vão ao Next; o resto, ao Fastify, com a regra que diferencia maiúsculas e minúsculas
-- [ ] `test/web/compose.test.ts` cobre as rotas novas
-- [ ] Gate `full` passa
+- [x] `/painel`, `/painel/api/` e `/painel/whatsapp` vão ao Next; o resto, ao Fastify, com a regra que diferencia maiúsculas e minúsculas
+- [x] `test/web/compose.test.ts` cobre as rotas novas
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(caddy): route the panel and its api to next`
 
 ---
