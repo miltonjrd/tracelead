@@ -192,12 +192,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `alertFeed` ganha `leads` com `contactId`, `quem`, `espera` e `ate`, mantendo `blockHtml`, `items`, `count`, `connected` e `summaryTitle`
-- [ ] Testes existentes de `alertFeed` seguem verdes e um novo confere os campos novos
-- [ ] Gate `quick` passa
+- [x] `alertFeed` ganha `leads` com `contactId`, `quem`, `espera` e `ate`, mantendo `blockHtml`, `items`, `count`, `connected` e `summaryTitle`
+- [x] Testes existentes de `alertFeed` seguem verdes e um novo confere os campos novos
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(alerts): add the leads as data to the feed`
 
 ---

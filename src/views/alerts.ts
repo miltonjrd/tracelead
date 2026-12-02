@@ -41,6 +41,8 @@ export function alertFeed(leads: OverdueLead[], connected: boolean, now: number)
     connected,
     count: leads.length,
     blockHtml: alertBlock(leads, connected, now).value,
+    /** The same leads as data, for a screen that draws the block itself; "ate" is what dismissing sends back. */
+    leads: leads.map((l) => ({ contactId: l.contactId, quem: who(l), espera: formatSpan(now - l.startAt), ate: l.lastClientAt })),
     items: leads.map((l) => ({ key: `${l.contactId}:${l.startAt}`, title: 'Lead sem resposta', body: `${who(l)} espera há ${formatSpan(now - l.startAt)}` })),
     /** "{n}" is how many of them are new to this browser. */
     summaryTitle: '{n} leads sem resposta',
