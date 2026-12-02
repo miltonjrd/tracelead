@@ -11,6 +11,7 @@ import { processUpsert } from '../src/services/baileysInbound.js';
 import { openContentStore } from '../src/services/conversations/contentStore.js';
 import { login, setup } from './helpers.js';
 import { listPanel } from '../src/services/panel.js';
+import { listStageDtos } from '../src/services/funnel.js';
 import { toPanelDto } from '../src/services/panelView.js';
 
 const PHONE = '5511988887777';
@@ -116,7 +117,7 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
   const [contact] = await s.db.select().from(contacts);
   await s.db.insert(exportsTable).values({ clientId: s.client.id, tipo: 'lead', referenciaId: contact!.id, arquivo: 'lead-x.csv', gclid: 'G1', conversaoEm: Date.now(), exportadoEm: Date.now() });
   const urls = [
-    '/painel/funil', '/painel/whatsapp',
+    '/painel/whatsapp',
     `/admin/c/${s.client.id}`, `/admin/c/${s.client.id}/atendimento`, `/admin/c/${s.client.id}/conversas`,
     `/admin/c/${s.client.id}/contatos?filtro=todos`, `/admin/c/${s.client.id}/vendas`, `/admin/c/${s.client.id}/exportacoes`,
     `/admin/c/${s.client.id}/exportacoes/lead-x.csv`, `/admin/c/${s.client.id}/sistema`,
@@ -132,6 +133,10 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
   const lista = JSON.stringify(toPanelDto(await listPanel(s.db, client, Date.now(), {}), client, Date.now()));
   assert.ok(lista.includes(`"id":${contact!.id},`), 'o contato está na lista');
   assert.ok(!lista.includes(SECRET_TEXT) && !lista.includes(SECRET_AUDIO), 'a lista mostrou o conteúdo');
+  // So is the funnel screen.
+  const funil = JSON.stringify(await listStageDtos(s.db, client.id));
+  assert.ok(funil.includes('"nome":'), 'o funil tem etapas');
+  assert.ok(!funil.includes(SECRET_TEXT) && !funil.includes(SECRET_AUDIO), 'o funil mostrou o conteúdo');
   assert.ok(s.logs.length > 0, 'houve registro de log (a falha do áudio)');
   assert.doesNotMatch(JSON.stringify(s.logs), /SEGREDO/, 'nem o texto nem o áudio vão para o log');
 });

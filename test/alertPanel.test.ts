@@ -131,7 +131,7 @@ test('ALRT C10: loja Desligado, Cloud API ou inativa não tem bloco, contador ne
     const s = await screen();
     await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
     await alertStore(s.db, s.client, off);
-    const res = await s.get('/painel/funil');
+    const res = await s.get('/painel/whatsapp');
     assert.equal(res.statusCode, 200, JSON.stringify(off));
     for (const mark of ['id="sem-resposta"', 'id="alert-count"', 'data-alert-feed', 'data-alert-controls', STALE]) {
       assert.ok(!res.body.includes(mark), `${JSON.stringify(off)} ${mark}`);
@@ -144,7 +144,7 @@ test('ALRT C10: loja Desligado, Cloud API ou inativa não tem bloco, contador ne
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
   const inactive = await alertStore(s.db, s.client, { active: false });
   assert.deepEqual(await overdueLeads(s.db, inactive), []);
-  for (const url of ['/painel/funil', '/painel/sem-resposta']) assert.equal((await s.get(url)).statusCode, 303, url);
+  for (const url of ['/painel/whatsapp', '/painel/sem-resposta']) assert.equal((await s.get(url)).statusCode, 303, url);
 });
 
 test('ALRT C11: o bloco vai da espera mais antiga para a mais nova', async () => {
@@ -158,7 +158,7 @@ test('ALRT C11: o bloco vai da espera mais antiga para a mais nova', async () =>
 
 test('ALRT C12: sem espera estourada não há bloco nem contador', async () => {
   const s = await screen();
-  const body = (await s.get('/painel/funil')).body;
+  const body = (await s.get('/painel/whatsapp')).body;
   assert.match(body, /<span id="alert-count" class="count alert-count" hidden><\/span>/);
   assert.equal((await s.feed()).blockHtml.trim(), '');
 });
@@ -167,8 +167,8 @@ test('ALRT C13: o item Contatos mostra a quantidade em todas as páginas do pain
   const s = await screen();
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
-  // Resultados is Next's: its badge is proved in `web/results.test.ts`.
-  for (const url of ['/painel/funil', '/painel/whatsapp']) {
+  // Resultados and Funil are Next's: their badges are proved in `web/results.test.ts` and `web/funnel.test.ts`.
+  for (const url of ['/painel/whatsapp']) {
     const body = (await s.get(url)).body;
     assert.match(body, /href="\/painel"[^>]*>Contatos<span id="alert-count" class="count alert-count">2<\/span><\/a>/, url);
     assert.match(body, /data-alert-feed="\/painel\/sem-resposta"/, url);
@@ -212,7 +212,7 @@ test('ALRT C19: bloco e consulta não trazem texto nem áudio de conversa', asyn
   contentStore.putText(s.client.id, msg!.id, 'SEGREDO-DA-CONVERSA');
   await s.db.update(conversationMessages).set({ content: 'guardado' }).where(eq(conversationMessages.id, msg!.id));
   const raw = (await s.get('/painel/sem-resposta')).body;
-  assert.doesNotMatch(raw + (await s.get('/painel/funil')).body, /SEGREDO-DA-CONVERSA|<audio/);
+  assert.doesNotMatch(raw + (await s.get('/painel/whatsapp')).body, /SEGREDO-DA-CONVERSA|<audio/);
   assert.deepEqual(Object.keys((await s.feed()).items[0]!).sort(), ['body', 'key', 'title']);
 });
 

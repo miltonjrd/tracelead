@@ -20,7 +20,7 @@ test('NPC-07 AC8: o Fastify responde 404 a GET /painel e às cinco ações de co
   }
   assert.deepEqual(await snapshot(), before);
   // The screens not yet moved keep answering.
-  for (const url of ['/painel/funil', '/painel/whatsapp', '/painel/sem-resposta']) {
+  for (const url of ['/painel/whatsapp', '/painel/sem-resposta']) {
     assert.equal((await ctx.app.inject({ method: 'GET', url, headers: { cookie } })).statusCode, 200, url);
   }
 });
@@ -31,6 +31,6 @@ test('NPS-06 AC8: o Fastify responde 404 à tela de Resultados, com ou sem perí
   for (const url of ['/painel/resultados', '/painel/resultados?atalho=30', '/painel/resultados?de=2026-11-01&ate=2026-11-10']) {
     for (const headers of [{ cookie }, {}]) assert.equal((await ctx.app.inject({ method: 'GET', url, headers })).statusCode, 404, url);
   }
-  const funnel = await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } });
-  assert.match(funnel.body, /href="\/painel\/resultados">Resultados<\/a>/);
+  const screen = await ctx.app.inject({ method: 'GET', url: '/painel/whatsapp', headers: { cookie } });
+  assert.match(screen.body, /href="\/painel\/resultados">Resultados<\/a>/);
 });

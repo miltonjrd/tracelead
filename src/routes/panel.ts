@@ -2,20 +2,10 @@ import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
 import { clients, type Client } from '../db/schema.js';
-import { PanelError } from '../services/panel.js';
 import QRCode from 'qrcode';
 import { SessionLimitError, type WhatsAppSessions } from '../services/whatsappSessions.js';
 import { page } from '../views/layout.js';
 import { panelNav } from '../views/panel.js';
-import {
-  createStage,
-  createTemplateStages,
-  deleteStage,
-  listStagesWithCounts,
-  moveStage,
-  renameStage,
-} from '../services/funnel.js';
-import { funnelPage } from '../views/funnel.js';
 import { connectionHealth } from '../services/connectionHealth.js';
 import { whatsappPage, whatsappStatus } from '../views/whatsapp.js';
 import { isHtmx, requireRole } from './auth.js';
@@ -58,66 +48,6 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const leads = await overdueLeads(db, client, now);
     if (wantsJson && !isHtmx(req)) return alertFeed(leads, connected(client), now);
     return reply.type('text/html').send(alertBlock(leads, connected(client), now).value + alertBadge(leads.length, true).value);
-  });
-
-  // Funnel management: plain form posts that redirect back, so it works without JS.
-  async function renderFunnel(
-    req: FastifyRequest,
-    reply: FastifyReply,
-    opts: { error?: { id: number; message: string }; formError?: string; ok?: string; draft?: string; code?: number } = {},
-  ) {
-    const client = await currentClient(req);
-    const stages = await listStagesWithCounts(db, client.id);
-    return reply
-      .code(opts.code ?? 200)
-      .type('text/html')
-      .send(page({ title: 'Funil', user: req.user, nav: await nav(client, 'funil'), body: funnelPage(stages, opts) }));
-  }
-
-  app.get('/painel/funil', async (req, reply) => renderFunnel(req, reply));
-
-  type StageReq = FastifyRequest<{ Params: { id: string }; Body: Record<string, string | undefined> }>;
-  function stageAction(
-    path: string,
-    run: (client: Client, stageId: number, req: StageReq) => Promise<string | void>,
-  ) {
-    app.post(path, async (req: StageReq, reply: FastifyReply) => {
-      const client = await currentClient(req);
-      const stageId = Number(req.params.id);
-      try {
-        const ok = await run(client, stageId, req);
-        return renderFunnel(req, reply, { ok: ok || undefined });
-      } catch (err) {
-        if (!(err instanceof PanelError)) throw err;
-        return renderFunnel(req, reply, { error: { id: stageId, message: err.message }, code: 400 });
-      }
-    });
-  }
-  stageAction('/painel/funil/:id/renomear', async (client, id, req) => {
-    await renameStage(db, client.id, id, req.body?.nome);
-    return 'Etapa renomeada.';
-  });
-  stageAction('/painel/funil/:id/subir', (client, id) => moveStage(db, client.id, id, 'up'));
-  stageAction('/painel/funil/:id/descer', (client, id) => moveStage(db, client.id, id, 'down'));
-  stageAction('/painel/funil/:id/excluir', async (client, id) => {
-    const released = await deleteStage(db, client.id, id);
-    return released ? `Etapa excluída. ${released} ${released === 1 ? 'contato ficou' : 'contatos ficaram'} sem etapa.` : 'Etapa excluída.';
-  });
-
-  app.post('/painel/funil', async (req: FastifyRequest<{ Body: Record<string, string | undefined> }>, reply) => {
-    const client = await currentClient(req);
-    try {
-      const stage = await createStage(db, client.id, req.body?.nome);
-      return renderFunnel(req, reply, { ok: `Etapa “${stage.name}” criada.` });
-    } catch (err) {
-      if (!(err instanceof PanelError)) throw err;
-      return renderFunnel(req, reply, { formError: err.message, draft: req.body?.nome, code: 400 });
-    }
-  });
-  app.post('/painel/funil/modelo', async (req, reply) => {
-    const client = await currentClient(req);
-    await createTemplateStages(db, client.id);
-    return renderFunnel(req, reply, { ok: 'Modelo criado. Renomeie, reordene ou exclua as etapas como quiser.' });
   });
 
   /** Current connection state of the store's own client; the QR comes out as inline SVG. */

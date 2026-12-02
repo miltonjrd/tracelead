@@ -7,6 +7,8 @@ import {
   createStage,
   createTemplateStages,
   deleteStage,
+  FUNNEL_MESSAGE,
+  listStageDtos,
   listStages,
   MAX_STAGES,
   moveStage,
@@ -16,7 +18,7 @@ import {
 } from '../src/services/funnel.js';
 import { listPanel, PanelError, parsePanelQuery } from '../src/services/panel.js';
 import { toPanelDto } from '../src/services/panelView.js';
-import { form, login, setup } from './helpers.js';
+import { setup } from './helpers.js';
 
 async function addContact(db: Awaited<ReturnType<typeof setup>>['db'], clientId: number, phone: string, name = 'Maria') {
   const now = Date.now();
@@ -93,19 +95,14 @@ test('lista de contatos filtra por etapa e por "sem etapa"', async () => {
 });
 
 test('tela do funil: cria, categoriza o contato pela lista e filtra', async () => {
-  const { app, db, client } = await setup();
-  const cookie = await login(app, 'loja', 'loja-pass-123');
+  const { db, client } = await setup();
   const contact = await addContact(db, client.id, '+5511900000006', 'Carla');
 
-  const start = await app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } });
-  assert.equal(start.statusCode, 200);
-  assert.match(start.body, /value="Orçamento"/, 'etapa padrão já existe');
+  assert.ok((await listStageDtos(db, client.id)).some((e) => e.nome === 'Orçamento'), 'etapa padrão já existe');
 
-  const created = await app.inject({ method: 'POST', url: '/painel/funil', ...form(cookie, { nome: 'Visita agendada' }) });
-  assert.match(created.body, /Etapa “Visita agendada” criada/);
-  const dup = await app.inject({ method: 'POST', url: '/painel/funil', ...form(cookie, { nome: 'visita agendada' }) });
-  assert.equal(dup.statusCode, 400);
-  assert.match(dup.body, /Já existe/);
+  const created = await createStage(db, client.id, 'Visita agendada');
+  assert.equal(FUNNEL_MESSAGE.created(created.name), 'Etapa “Visita agendada” criada.');
+  await assert.rejects(createStage(db, client.id, 'visita agendada'), (err) => err instanceof PanelError && /Já existe/.test(err.message));
 
   const stage = (await listStages(db, client.id)).find((s) => s.name === 'Visita agendada');
   const list = async (etapa = '') => toPanelDto(await listPanel(db, client, Date.now(), parsePanelQuery({ etapa })), client, Date.now());
@@ -114,29 +111,29 @@ test('tela do funil: cria, categoriza o contato pela lista e filtra', async () =
   await setContactStage(db, client.id, contact.id, stage!.id);
   assert.equal((await list()).pendentes[0]!.etapaId, stage!.id);
   assert.equal((await db.query.contacts.findFirst({ where: eq(contacts.id, contact.id) }))?.stageId, stage!.id);
+  assert.equal((await listStageDtos(db, client.id)).find((e) => e.id === stage!.id)!.contatos, 1);
 
   assert.deepEqual((await list(String(stage!.id))).pendentes.map((r) => r.titulo), ['Carla']);
   assert.deepEqual((await list('sem')).pendentes, []);
 
-  const del = await app.inject({ method: 'POST', url: `/painel/funil/${stage!.id}/excluir`, ...form(cookie, {}) });
-  assert.match(del.body, /1 contato ficou sem etapa/);
+  assert.match(FUNNEL_MESSAGE.deleted(await deleteStage(db, client.id, stage!.id)), /1 contato ficou sem etapa/);
 });
 
 test('funil exige login de cliente e o modelo só vale para funil vazio', async () => {
   const { app, db, client } = await setup();
+  // The screen is Next's, which asks for the store session in `web/funnel.test.ts`; Fastify has none.
   const anon = await app.inject({ method: 'GET', url: '/painel/funil' });
   assert.notEqual(anon.statusCode, 200);
 
-  const cookie = await login(app, 'loja', 'loja-pass-123');
   // The default stage is there, so the template does nothing until the funnel is emptied.
-  await app.inject({ method: 'POST', url: '/painel/funil/modelo', ...form(cookie, {}) });
+  await createTemplateStages(db, client.id);
   assert.equal((await listStages(db, client.id)).length, 1);
   const [only] = await listStages(db, client.id);
-  const emptied = await app.inject({ method: 'POST', url: `/painel/funil/${only!.id}/excluir`, ...form(cookie, {}) });
-  assert.match(emptied.body, /Usar modelo sugerido/);
-  await app.inject({ method: 'POST', url: '/painel/funil/modelo', ...form(cookie, {}) });
+  await deleteStage(db, client.id, only!.id);
+  assert.deepEqual(await listStageDtos(db, client.id), []);
+  await createTemplateStages(db, client.id);
   assert.equal((await listStages(db, client.id)).length, 4);
-  await app.inject({ method: 'POST', url: '/painel/funil/modelo', ...form(cookie, {}) });
+  await createTemplateStages(db, client.id);
   assert.equal((await listStages(db, client.id)).length, 4);
 });
 

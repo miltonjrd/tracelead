@@ -44,7 +44,7 @@ test('ALRT C20: sem ativação há o botão Ativar alertas e nada toca nem notif
   assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-sound=""\/> Som<\/label>/);
   assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-notify=""\/> Notificação no Windows<\/label>/);
   for (const mark of ['data-alert-controls', 'data-alert-blocked']) assert.ok(served.includes(mark), mark);
-  const screen = (await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } })).body;
+  const screen = (await ctx.app.inject({ method: 'GET', url: '/painel/whatsapp', headers: { cookie } })).body;
   assert.ok(screen.includes('data-alert-gesture'));
 
   const b = browser({ permission: 'granted' });

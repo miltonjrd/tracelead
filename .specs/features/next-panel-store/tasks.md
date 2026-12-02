@@ -317,6 +317,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T13: Trocar a rota do Funil
 
+**Status**: Done
 **What**: Trocar a rota do Funil
 **Where**: `Caddyfile`
 **Depends on**: T12
@@ -324,9 +325,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Caddy e `NEXT_PATHS` mandam `/painel/funil` ao Next; rotas e view do Fastify saem no mesmo commit
-- [ ] Testes movidos sem apagar afirmação
-- [ ] Gate `full` passa
+- [x] Caddy e `NEXT_PATHS` mandam `/painel/funil` ao Next; rotas e view do Fastify saem no mesmo commit
+- [x] Testes movidos sem apagar afirmação
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

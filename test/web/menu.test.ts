@@ -99,7 +99,7 @@ test('NPC-05 AC3: o menu do Next tem os mesmos itens, ordem, endereços e item m
   const fromFastify = menuOf(panelNav('whatsapp', waiting).value);
   assert.deepEqual(menuOf(await whatsapp()), fromFastify);
   // The same on a Fastify screen that is still served there, for the item it marks.
-  const resultados = await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } });
+  const resultados = await ctx.app.inject({ method: 'GET', url: '/painel/whatsapp', headers: { cookie } });
   assert.deepEqual(menuOf(resultados.body).items.map(({ href, label }) => ({ href, label })), menuOf(await whatsapp()).items.map(({ href, label }) => ({ href, label })));
   assert.deepEqual(menuOf(resultados.body).badge, menuOf(await whatsapp()).badge);
   assert.equal(menuOf(resultados.body).feed, menuOf(await whatsapp()).feed);
@@ -175,11 +175,11 @@ test('NPC-07 AC6: o estilo vem só de arquivo do próprio domínio, o do Fastify
   }
 });
 
-test('NPC-05 AC6: Resultados abre no Next, Funil abre a tela do Fastify e Contatos volta ao Next', async () => {
+test('NPC-05 AC6: Resultados e Funil abrem no Next e Contatos volta ao Next', async () => {
   const context = await browser.newContext();
   try {
     const { page, problems } = await openWhatsapp(context);
-    // A page of Next loads its own files; a screen of Fastify has none of them.
+    // A page of Next loads its own files.
     const fromNext = async () => (await page.locator('script[src^="/_next/"]').count()) > 0;
     const go = async (label: string, path: string) => {
       await page.locator('.side-link', { hasText: label }).click();
@@ -192,7 +192,7 @@ test('NPC-05 AC6: Resultados abre no Next, Funil abre a tela do Fastify e Contat
     await go('Contatos', '/painel');
     assert.equal(await fromNext(), true);
     await go('Funil', '/painel/funil');
-    assert.equal(await fromNext(), false);
+    assert.equal(await fromNext(), true);
     await go('Contatos', '/painel');
     assert.equal(await fromNext(), true);
     assert.deepEqual(problems, []);

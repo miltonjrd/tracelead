@@ -102,7 +102,7 @@ test('uma ação da tela passa pela conferência de origem atrás do Caddy', asy
 });
 
 test('NPC-07 AC7: /painel, com ou sem parâmetros, e /painel/api/ chegam ao Next pelo Caddy, e uma gravação passa pela conferência de origem', async () => {
-  for (const path of ['/painel?q=', '/painel?origem=site&pagina=2', '/painel/api/contatos', '/painel/api/contatos/novos', '/painel/resultados?atalho=30', '/painel/api/resultados']) {
+  for (const path of ['/painel?q=', '/painel?origem=site&pagina=2', '/painel/api/contatos', '/painel/api/contatos/novos', '/painel/resultados?atalho=30', '/painel/api/resultados', '/painel/funil', '/painel/api/funil']) {
     const r = await call(path, { headers: { cookie } });
     assert.equal(r.status, 200, path);
     assert.ok(fromNext(r), path);
@@ -119,7 +119,7 @@ test('NPC-07 AC7: /painel, com ou sem parâmetros, e /painel/api/ chegam ao Next
 });
 
 test('C25 e NPC-07 AC7: os outros caminhos, inclusive os demais de /painel/, chegam ao Fastify', async () => {
-  for (const path of ['/painel/sem-resposta', '/painel/funil', '/painel/whatsapp/estado', '/login']) {
+  for (const path of ['/painel/sem-resposta', '/painel/whatsapp/estado', '/login']) {
     const r = await call(path, { headers: path === '/login' ? {} : { cookie } });
     assert.equal(r.status, 200, path);
     assert.ok(!fromNext(r), path);
@@ -234,12 +234,12 @@ describe('produção: docker-compose.yml', () => {
     });
     assert.equal(login.status, 303);
     const headers = { cookie: [login.headers['set-cookie']].flat()[0]!.split(';')[0]! };
-    for (const path of ['/painel', '/painel?q=', '/painel/api/contatos', '/painel/resultados', '/painel/whatsapp', '/_next/inexistente']) {
+    for (const path of ['/painel', '/painel?q=', '/painel/api/contatos', '/painel/resultados', '/painel/funil', '/painel/whatsapp', '/_next/inexistente']) {
       const r = await through(path, { headers });
       assert.equal(r.status, path === '/_next/inexistente' ? 404 : 200, path);
       assert.ok(fromNext(r), path);
     }
-    for (const path of ['/painel/funil', '/painel/sem-resposta', '/login', '/health', '/t.js']) {
+    for (const path of ['/painel/sem-resposta', '/login', '/health', '/t.js']) {
       const r = await through(path, { headers: path === '/login' ? {} : headers });
       assert.equal(r.status, 200, path);
       assert.ok(!fromNext(r), path);

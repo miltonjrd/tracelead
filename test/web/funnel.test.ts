@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { eq } from 'drizzle-orm';
-import { contacts, funnelStages, sessions as sessionRows } from '../../src/db/schema.js';
+import { contacts, funnelStages, sessions as sessionRows, users } from '../../src/db/schema.js';
 import { createClient, createUser } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { createStage, listStages, listStagesWithCounts, TEMPLATE_STAGES } from '../../src/services/funnel.js';
+import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { addContact } from '../resultsSeed.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
 
@@ -281,8 +282,8 @@ afterEach(async () => {
 });
 
 async function open(s: Shop) {
-  await bctx.addCookies([{ name: 'sid', value: s.sid, url: next.url }]);
-  await page.goto(`${next.url}/painel/funil`, { waitUntil: 'networkidle' });
+  await bctx.addCookies([{ name: 'sid', value: s.sid, url: proxy.url }]);
+  await page.goto(`${proxy.url}/painel/funil`, { waitUntil: 'networkidle' });
   await page.evaluate('window.sameDocument = true');
 }
 const notReloaded = async () => assert.equal(await page.evaluate('window.sameDocument === true'), true, 'a página não recarregou');
@@ -547,4 +548,40 @@ test('NPS EDGE2: com a sessão vencida, a próxima ação no Funil leva a /login
   await button('Adicionar').click();
   await page.waitForURL('**/login');
   assert.deepEqual(await s.names(), ['A']);
+});
+
+// ---- the screen in the panel, behind the proxy ----
+
+test('NPS-06 AC1: sem sessão de loja o Funil redireciona para o login ou para o admin, sem dados da loja', async () => {
+  const s = await shop(['Etapa Secreta']);
+  const get = (cookie: string) => fetch(`${proxy.url}/painel/funil`, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  const anonymous = await get('');
+  assert.deepEqual([anonymous.status, anonymous.headers.get('location')], [303, '/login']);
+  const admin = ctx.db.$client.prepare("select id from users where username = 'admin'").get() as { id: number };
+  const res = await get(`sid=${await createSession(ctx.db, admin.id)}`);
+  assert.deepEqual([res.status, res.headers.get('location')], [303, '/admin']);
+  for (const body of [await anonymous.text(), await res.text()]) assert.doesNotMatch(body, /Etapa Secreta|Loja do Funil/);
+  await ctx.db.update(users).set({ mustChangePassword: true }).where(eq(users.id, s.user.id));
+  const pending = await get(s.cookie);
+  assert.deepEqual([pending.status, pending.headers.get('location')], [303, '/senha']);
+});
+
+test('NPS-06 AC6: o menu da tela marca Funil e traz o contador da loja com alerta', async () => {
+  const s = await shop(['Novo']);
+  await alertStore(ctx.db, s.client);
+  for (let i = 0; i < 2; i++) await addLead(ctx.db, s.client, [['c', Date.now() - 60 * MIN - i * MIN]]);
+  const nav = (await screen(s)).match(/<nav class="side-nav"[^>]*>[\s\S]*?<\/nav>/)![0];
+  assert.deepEqual([...nav.matchAll(/<a class="side-link( active)?"[^>]*>([A-Za-z]+)/g)].map((m) => [m[2], !!m[1]]), [
+    ['Contatos', false], ['Resultados', false], ['Funil', true], ['WhatsApp', false],
+  ]);
+  assert.match(nav, /aria-current="page"[^>]*>Funil</);
+  assert.match(nav, /data-alert-feed="\/painel\/sem-resposta"/);
+  assert.match(nav, /<span id="alert-count" class="count alert-count">2<\/span>/);
+});
+
+test('NPS-03 AC1: com o app.css do Fastify na frente o Funil abre estilizado, sem violação de CSP', async () => {
+  await open(await shop(['Novo']));
+  assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).display), 'grid');
+  assert.equal(await page.locator('.stage-row').evaluate((el) => getComputedStyle(el).display), 'grid');
+  assert.deepEqual(problems, []);
 });

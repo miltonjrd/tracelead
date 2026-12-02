@@ -212,7 +212,7 @@ Dimensões: validação (nome de etapa, período, valor guardado), falhas, repet
 | -------------- | ----- | ----- | ------ |
 | NPS-01 | P1: Resultados no Next | Execute | Implemented |
 | NPS-02 | P1: Período lembrado | Execute | Implemented |
-| NPS-03 | P1: Funil sem recarregar | Execute | In Progress |
+| NPS-03 | P1: Funil sem recarregar | Execute | Implemented |
 | NPS-04 | P1: Tela de WhatsApp com o visual de hoje | Design | Pending |
 | NPS-05 | P1: Pendências de Contatos | Design | Pending |
 | NPS-06 | P1: Acesso, menu e troca das rotas | Execute | In Progress |

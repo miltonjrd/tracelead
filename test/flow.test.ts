@@ -87,10 +87,12 @@ test('webhook exige assinatura da Meta e responde a verificação', async () => 
 test('cliente marca venda no painel e não acessa o admin', async () => {
   const ctx = await setup();
   const contact = await clickAndMessage(ctx);
-  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/funil' })).headers.location, '/login');
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta' })).headers.location, '/login');
 
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const panel = await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } });
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta', headers: { cookie } })).statusCode, 200);
+  // The panel screens are Next's; a page Fastify still draws for the store keeps the policy.
+  const panel = await ctx.app.inject({ method: 'GET', url: '/senha', headers: { cookie } });
   assert.equal(panel.statusCode, 200);
   assert.match(panel.headers['content-security-policy'] as string, /script-src 'self'/);
   assert.deepEqual(titles((await list(ctx)).pendentes), ['Maria']);
@@ -107,7 +109,7 @@ test('cliente marca venda no painel e não acessa o admin', async () => {
   const admin = await ctx.app.inject({ method: 'GET', url: '/admin', headers: { cookie } });
   assert.equal(admin.headers.location, '/painel');
 
-  const csrf = await ctx.app.inject({ method: 'POST', url: '/painel/funil', ...form(cookie, { nome: 'De fora' }, { origin: 'https://site-malicioso.com' }) });
+  const csrf = await ctx.app.inject({ method: 'POST', url: `/painel/sem-resposta/${contact.id}/dispensar`, ...form(cookie, { ate: '0' }, { origin: 'https://site-malicioso.com' }) });
   assert.equal(csrf.statusCode, 403);
 
   await reopen(ctx.db, ctx.client.id, contact.id);
