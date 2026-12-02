@@ -160,20 +160,22 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
   assert.match(wrongPhone.body, /Nenhum contato com o telefone/);
 });
 
-test('contato volta para a lista quando escreve num dia seguinte', async () => {
+test('contato marcado não é mais rastreado: mensagens depois da marcação são ignoradas', async () => {
   const ctx = await setup();
   const tz = ctx.client.timezone;
   const day1 = fromLocal('2026-10-29', tz, '10:00');
   await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: null, timestamp: day1, ref: null });
   await ctx.db.update(contacts).set({ status: 'vendeu', statusAt: day1 + 60_000 });
+  const before = await ctx.db.query.contacts.findFirst();
 
-  await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: null, timestamp: day1 + 2 * 60 * 60 * 1000, ref: null });
-  assert.equal((await ctx.db.query.contacts.findFirst())?.status, 'vendeu', 'mesmo dia: "obrigado" não reabre');
-
+  await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: 'Maria', timestamp: day1 + 2 * 60 * 60 * 1000, ref: null });
   await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: 'Maria', timestamp: fromLocal('2026-10-30', tz, '09:00'), ref: null });
-  const c = await ctx.db.query.contacts.findFirst();
-  assert.equal(c?.status, 'aberto');
-  assert.equal(c?.name, 'Maria');
+  assert.deepEqual(await ctx.db.query.contacts.findFirst(), before, 'nem no mesmo dia, nem em outro: o contato fica como estava');
+
+  // Chegou atrasada, mas é de antes da marcação: ainda é do lead.
+  await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: 'Maria', timestamp: day1 + 30_000, ref: null });
+  assert.equal((await ctx.db.query.contacts.findFirst())?.name, 'Maria');
+  assert.equal((await ctx.db.query.contacts.findFirst())?.status, 'vendeu');
 });
 
 test('orçamento agora é uma etapa padrão do funil, sem botão próprio', async () => {

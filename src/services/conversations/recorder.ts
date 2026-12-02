@@ -4,6 +4,7 @@ import type { Db } from '../../db/client.js';
 import {
   conversationBlocks,
   conversationMessages,
+  contacts,
   conversations,
   type Client,
   type Sender,
@@ -55,7 +56,8 @@ export type Recorded = { status: 'ignorada' } | { status: 'registrada'; messageI
 const IGNORED: Recorded = { status: 'ignorada' };
 
 /**
- * Records who spoke and when in one 1:1 chat, once per WhatsApp message id. Never touches `contacts`.
+ * Records who spoke and when in one 1:1 chat, once per WhatsApp message id. Never writes to `contacts`;
+ * it only reads the contact, to stop following one already marked "vendeu" or "não comprou".
  * `phone` is the digits only; the stored phone is `+digits`, like contacts.
  */
 export async function recordMessage(deps: RecorderDeps, client: Client, m: WAMessage, phone: string, ctx: RecordContext): Promise<Recorded> {
@@ -98,6 +100,14 @@ export async function recordMessage(deps: RecorderDeps, client: Client, m: WAMes
       .where(and(eq(conversationBlocks.clientId, client.id), eq(conversationBlocks.phone, plus)))
       .get();
     if (blocked) return IGNORED;
+
+    // A contact marked "vendeu" or "não comprou" is no longer followed; messages dated before the mark still count.
+    const contact = tx
+      .select({ status: contacts.status, statusAt: contacts.statusAt })
+      .from(contacts)
+      .where(and(eq(contacts.clientId, client.id), eq(contacts.phone, plus)))
+      .get();
+    if (contact && contact.status !== 'aberto' && sentAt > contact.statusAt) return IGNORED;
 
     let conv = tx
       .select()

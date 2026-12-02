@@ -115,7 +115,7 @@ test('ENC-01 AC03: depois de limpar ou ignorar nenhuma mensagem do número é re
   }
 });
 
-test('ENC-01 AC04: contato, funil, vendas e exportação ficam como estão, e o contato segue sendo atualizado', async () => {
+test('ENC-01 AC04: contato, funil, vendas e exportação ficam como estão, e o contato marcado não é mais acompanhado', async () => {
   const s = await setup();
   await s.seed();
   const [contact] = await s.db
@@ -131,11 +131,11 @@ test('ENC-01 AC04: contato, funil, vendas e exportação ficam como estão, e o 
   assert.deepEqual(await s.db.select().from(exportsTable), before.exports);
   const stored = (await s.db.select().from(contacts))[0]!;
   assert.deepEqual([stored.status, stored.origem, stored.name], ['vendeu', 'anuncio', 'Maria']);
-  // uma mensagem nova do número ainda atualiza o contato, mas não a conversa
+  // contato já marcado: uma mensagem nova não atualiza nem o contato nem a conversa
   const log = { info() {}, warn() {}, error() {} };
   await processUpsert(s.db, s.client, { type: 'notify', messages: [wa('N9', NOW, { conversation: 'voltei' })] }, async () => null, log, NOW, undefined, { store: s.store });
   const after = (await s.db.select().from(contacts))[0]!;
-  assert.equal(after.lastMessageAt, Math.floor(NOW / 1000) * 1000, 'o contato recebeu a mensagem nova');
+  assert.equal(after.lastMessageAt, NOW - 8000, 'o contato marcado não recebeu a mensagem nova');
   assert.deepEqual(await s.db.select().from(conversationMessages), [], 'e a conversa continua sem registro');
 });
 

@@ -105,7 +105,7 @@ test('MSG-01 AC09: mensagem antiga demais não é registrada, nem do cliente nem
   assert.deepEqual(await s.recorded(), ['cliente:A5'], 'dentro de 7 dias em notify vale');
 });
 
-test('MSG-01 AC10: mensagem da loja não muda contato, funil, vendas nem exportação', async () => {
+test('MSG-01 AC10: mensagem da loja num contato já marcado não é gravada nem muda contato, vendas ou exportação', async () => {
   const s = await setup();
   const [contact] = await s.db
     .insert(contacts)
@@ -119,7 +119,7 @@ test('MSG-01 AC10: mensagem da loja não muda contato, funil, vendas nem exporta
     exports: await s.db.select().from(exportsTable),
   };
   await s.run([msg({ id: 'S1', fromMe: true, text: 'obrigado pela compra!' }), msg({ id: 'S2', fromMe: true, text: 'qualquer coisa chama' })]);
-  assert.deepEqual(await s.recorded(), ['loja:S1', 'loja:S2'], 'a loja tem contato: não pergunta ao celular');
+  assert.deepEqual(await s.recorded(), [], 'contato marcado "vendeu" não é mais acompanhado');
   assert.equal(s.probes(), 0);
   assert.deepEqual(await s.db.select().from(contacts), before.contacts);
   assert.deepEqual(await s.db.select().from(sales), before.sales);
