@@ -1,4 +1,4 @@
-import { loadResults } from '../../../../src/services/resultsDto.js';
+import { loadResults, SHORTCUTS } from '../../../../src/services/resultsDto.js';
 import { db } from '../../../lib/db.js';
 import { requireStore } from '../../../lib/session.js';
 import { ResultsView } from './results-view.js';
@@ -11,7 +11,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const dados = await loadResults(db(), client, await searchParams);
   return (
     <main data-store={client.id}>
-      <ResultsView dados={dados} />
+      <ResultsView inicial={dados} atalhos={SHORTCUTS} />
     </main>
   );
 }

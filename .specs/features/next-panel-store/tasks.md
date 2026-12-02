@@ -199,6 +199,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T7: Troca de período sem recarregar
 
+**Status**: Done
 **What**: Troca de período sem recarregar
 **Where**: `web/app/painel/resultados/results-view.tsx`
 **Depends on**: T6
@@ -206,9 +207,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Atalhos e "Ver" trocam no lugar e mudam o endereço; voltar e avançar funcionam
-- [ ] Falha repete a cada 5 s; escolha nova abandona a anterior; 401 leva ao login
-- [ ] Gate `full` passa
+- [x] Atalhos e "Ver" trocam no lugar e mudam o endereço; voltar e avançar funcionam
+- [x] Falha repete a cada 5 s; escolha nova abandona a anterior; 401 leva ao login
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

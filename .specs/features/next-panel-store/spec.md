@@ -45,6 +45,7 @@ A etapa 1 levou Contatos para o Next (AD-003). Resultados e Funil seguem no Fast
 | Onde o período é guardado | Cookie por loja, como os filtros de Contatos | Mesmo mecanismo da etapa 1 | n |
 | Mensagem da segunda venda | Aparece no aviso da tela, não na linha | Um contato vendido noutro dia não está em Marcados, e a mensagem na linha se perderia | n |
 | Origem atual "Anúncio" na janela | Mostrada selecionada e desabilitada | Corrige a causa (a janela abria já em "Site") sem texto novo | n |
+| Endereço de um período mostrado com aviso | Leva o período mostrado, não o pedido: `atalho=7` na data invertida, as datas já cortadas no limite | O critério pede `atalho` ou `de` e `ate` desse período | n |
 | Falha ao tocar no aviso de novos | Aviso permanece para tocar de novo, sem mensagem | A consulta de novos já falha em silêncio | n |
 | Falha numa ação do Funil | Texto de rede que Contatos já usa | Sem texto novo | n |
 
@@ -207,7 +208,7 @@ Dimensões: validação (nome de etapa, período, valor guardado), falhas, repet
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NPS-01 | P1: Resultados no Next | Execute | In Progress |
+| NPS-01 | P1: Resultados no Next | Execute | Implemented |
 | NPS-02 | P1: Período lembrado | Design | Pending |
 | NPS-03 | P1: Funil sem recarregar | Design | Pending |
 | NPS-04 | P1: Tela de WhatsApp com o visual de hoje | Design | Pending |

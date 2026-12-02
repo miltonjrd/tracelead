@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, before, beforeEach, test } from 'node:test';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { eq } from 'drizzle-orm';
-import { clients, contacts, funnelStages } from '../../src/db/schema.js';
+import { clients, contacts, funnelStages, sessions as sessionRows, users } from '../../src/db/schema.js';
 import { createClient, createUser } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { localDate, addDays } from '../../src/lib/time.js';
@@ -21,6 +22,8 @@ before(async () => {
   cookie = `sid=${await createSession(ctx.db, ctx.user.id)}`;
 });
 after(async () => {
+  await bctx?.close();
+  await browser?.close();
   await next.stop();
   await ctx.app.close();
   ctx.db.$client.close();
@@ -195,3 +198,206 @@ test('NPS-01 AC4: acima de 31 dias o gráfico é por semana', async () => {
   assert.match(html, /aria-label="Conversas e vendas por semana"/);
 });
 
+
+// ---- changing the period in the browser ----
+
+let browser: Browser;
+let bctx: BrowserContext;
+let page: Page;
+let problems: string[] = [];
+let asked: { search: string; at: number }[] = [];
+let shopper: Awaited<ReturnType<typeof shop>>;
+
+const br = (d: string) => d.split('-').reverse().join('/');
+const range = (de: string, ate: string) => `De ${br(de)} a ${br(ate)}.`;
+
+/** A store with one contact in each of today, yesterday, 3, 20 and 60 days ago, and its sales and chats. */
+async function seeded() {
+  const s = await shop('Loja do Período');
+  const client = await setConversationMode(ctx.db, s.client, 'metrics');
+  for (const [back, origem] of [[0, 'site'], [1, 'maps'], [3, 'indicacao'], [20, 'anuncio'], [60, 'passou_na_frente']] as const) {
+    const id = await addContact(ctx.db, client, day(back), { origem, status: back === 1 ? 'vendeu' : 'aberto' });
+    if (back === 1) await addSale(ctx.db, client, id, day(back), 10_000);
+    await addConversation(ctx.db, client, day(back), [['c', 0], ['l', 3]]);
+  }
+  return s;
+}
+
+beforeEach(async (t) => {
+  if (!t.name.startsWith('NPS-01 AC') || t.name.startsWith('NPS-01 AC3') || t.name.startsWith('NPS-01 AC4')) return;
+  browser ??= await chromium.launch();
+  shopper ??= await seeded();
+  await bctx?.close();
+  bctx = await browser.newContext();
+  await bctx.addCookies([{ name: 'sid', value: await createSession(ctx.db, await ownerOf(shopper.client.id)), url: next.url }]);
+  await bctx.addInitScript(`document.addEventListener('securitypolicyviolation', (e) => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))`);
+  page = await bctx.newPage();
+  problems = [];
+  asked = [];
+  page.on('pageerror', (e) => void problems.push(e.message));
+  page.on('console', (m) => void (m.type() === 'error' && /CSP|hydrat/i.test(m.text()) && problems.push(m.text())));
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.pathname === '/painel/api/resultados') asked.push({ search: url.search, at: Date.now() });
+  });
+});
+
+const ownerOf = async (clientId: number) => (await ctx.db.select().from(users).where(eq(users.clientId, clientId)))[0]!.id;
+
+async function open(query = '') {
+  // Without Fastify in front the alert feed is not there to answer, and would keep the network busy.
+  await page.route('**/painel/sem-resposta', (route) => route.abort());
+  await page.goto(`${next.url}/painel/resultados${query}`, { waitUntil: 'networkidle' });
+  await page.evaluate('window.sameDocument = true');
+}
+const notReloaded = async () => assert.equal(await page.evaluate('window.sameDocument === true'), true, 'a página não recarregou');
+const search = () => new URL(page.url()).search;
+const shortcut = (label: string) => page.locator('.segmented a', { hasText: new RegExp(`^${label}$`) });
+const text = (value: string) => page.getByText(value, { exact: true }).waitFor();
+/** Everything the screen says about its period. */
+async function shown() {
+  return {
+    atalho: await page.locator('.segmented a.active').allTextContents(),
+    rotulo: await page.locator('.period-form + p').textContent(),
+    de: await page.locator('input[name="de"]').inputValue(),
+    ate: await page.locator('input[name="ate"]').inputValue(),
+    cartoes: await page.locator('.tile-value').allTextContents(),
+    barras: await page.locator('.bar-conversas title').count(),
+    origens: await page.locator('.section-title:text-is("Por origem") + .table-wrap tbody td:first-child').allTextContents(),
+  };
+}
+const conversas = async () => (await shown()).cartoes[0];
+
+test('NPS-01 AC5: Hoje, Ontem, 7, 30, 90 dias e "Ver" atualizam a tela toda sem recarregar', async () => {
+  await open();
+  const seven = await shown();
+  assert.deepEqual([seven.atalho, seven.cartoes[0], seven.barras], [['7 dias'], '3', 7]);
+  for (const [label, de, ate, total, bars, origens] of [
+    ['Hoje', day(0), day(0), '1', 1, ['Site']],
+    ['Ontem', day(1), day(1), '1', 1, ['Google Maps']],
+    ['30 dias', day(29), day(0), '4', 30, ['Anúncio', 'Google Maps', 'Indicação', 'Site']],
+    ['90 dias', day(89), day(0), '5', null, ['Anúncio', 'Google Maps', 'Indicação', 'Passou na frente', 'Site']],
+    ['7 dias', day(6), day(0), '3', 7, ['Google Maps', 'Indicação', 'Site']],
+  ] as const) {
+    await shortcut(label).click();
+    await text(range(de, ate));
+    const now = await shown();
+    assert.deepEqual([now.atalho, now.de, now.ate, now.cartoes[0]], [[label], de, ate, total], label);
+    if (bars) assert.equal(now.barras, bars, label);
+    assert.deepEqual([...now.origens].sort(), [...origens].sort(), label);
+    // The attendance cards follow the period too.
+    assert.equal(now.cartoes[7], total, label);
+  }
+  await page.locator('input[name="de"]').fill(day(25));
+  await page.locator('input[name="ate"]').fill(day(2));
+  await page.getByRole('button', { name: 'Ver' }).click();
+  await text(range(day(25), day(2)));
+  const custom = await shown();
+  assert.deepEqual([custom.atalho, custom.de, custom.ate, custom.cartoes[0], custom.cartoes[1]], [[], day(25), day(2), '2', '0']);
+  await notReloaded();
+  assert.deepEqual(problems, []);
+});
+
+test('NPS-01 AC6: o endereço passa a trazer o atalho ou as datas do período mostrado', async () => {
+  await open();
+  await shortcut('30 dias').click();
+  await text(range(day(29), day(0)));
+  assert.equal(search(), '?atalho=30');
+  await page.locator('input[name="de"]').fill(day(10));
+  await page.getByRole('button', { name: 'Ver' }).click();
+  await text(range(day(10), day(0)));
+  assert.equal(search(), `?de=${day(10)}&ate=${day(0)}`);
+  // An inverted pair shows the last 7 days with the notice, and the address is of what is shown.
+  await page.locator('input[name="de"]').fill(day(1));
+  await page.locator('input[name="ate"]').fill(day(5));
+  await page.getByRole('button', { name: 'Ver' }).click();
+  await text('A data inicial vem depois da final. Mostrando os últimos 7 dias.');
+  assert.equal(search(), '?atalho=7');
+  await notReloaded();
+});
+
+test('NPS-01 AC7: voltar e avançar mostram o período do endereço', async () => {
+  await open('?atalho=7');
+  await shortcut('30 dias').click();
+  await text(range(day(29), day(0)));
+  await shortcut('Hoje').click();
+  await text(range(day(0), day(0)));
+  await page.goBack();
+  await text(range(day(29), day(0)));
+  assert.deepEqual([search(), (await shown()).atalho, await conversas()], ['?atalho=30', ['30 dias'], '4']);
+  await page.goBack();
+  await text(range(day(6), day(0)));
+  assert.deepEqual([search(), (await shown()).atalho, await conversas()], ['?atalho=7', ['7 dias'], '3']);
+  await page.goForward();
+  await text(range(day(29), day(0)));
+  assert.deepEqual([search(), (await shown()).atalho, await conversas()], ['?atalho=30', ['30 dias'], '4']);
+  await notReloaded();
+  assert.deepEqual(problems, []);
+});
+
+test('NPS-01 AC8: a leitura que falha mantém a tela e o endereço, sem mensagem, e repete a cada 5 segundos', async () => {
+  await open('?atalho=7');
+  const before = await shown();
+  const body = await page.locator('main').innerText();
+  let calls = 0;
+  await page.route('**/painel/api/resultados*', (route) => {
+    calls++;
+    if (calls === 1) return route.abort();
+    if (calls === 2) return route.fulfill({ status: 500, body: 'erro' });
+    return route.continue();
+  });
+  await shortcut('30 dias').click();
+  await page.waitForTimeout(1_000);
+  assert.deepEqual(await shown(), before);
+  assert.equal(await page.locator('main').innerText(), body, 'nenhuma mensagem');
+  assert.equal(search(), '?atalho=7');
+  await page.waitForTimeout(5_000);
+  assert.equal(calls, 2);
+  assert.deepEqual(await shown(), before);
+  assert.equal(await page.locator('main').innerText(), body);
+  assert.equal(search(), '?atalho=7');
+  await text(range(day(29), day(0)));
+  assert.equal(search(), '?atalho=30');
+  assert.equal(await conversas(), '4');
+  assert.deepEqual(asked.map((a) => a.search), ['?atalho=30', '?atalho=30', '?atalho=30']);
+  for (const i of [1, 2]) {
+    const gap = asked[i]!.at - asked[i - 1]!.at;
+    assert.ok(gap >= 4_900 && gap < 7_000, `intervalo de ${gap} ms`);
+  }
+  await notReloaded();
+});
+
+test('NPS-01 AC9: escolher outro período abandona a leitura pendente ou falhando', async () => {
+  await open('?atalho=7');
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  await page.route('**/painel/api/resultados?atalho=30', async (route) => {
+    await held;
+    await route.continue().catch(() => {});
+  });
+  await page.route('**/painel/api/resultados?atalho=90', (route) => route.abort());
+  await shortcut('30 dias').click();
+  await shortcut('Hoje').click();
+  await text(range(day(0), day(0)));
+  release();
+  await page.waitForTimeout(500);
+  assert.deepEqual([(await shown()).atalho, search()], [['Hoje'], '?atalho=hoje']);
+  // Now one that keeps failing: the retries stop with the next choice.
+  await shortcut('90 dias').click();
+  await page.waitForTimeout(500);
+  await shortcut('Ontem').click();
+  await text(range(day(1), day(1)));
+  const count = asked.length;
+  await page.waitForTimeout(5_500);
+  assert.equal(asked.length, count, 'a leitura abandonada não é repetida');
+  assert.deepEqual([(await shown()).atalho, search()], [['Ontem'], '?atalho=ontem']);
+  await page.goBack();
+  await text(range(day(0), day(0)));
+});
+
+test('NPS-01 AC10: a sessão que não vale mais na leitura de um período leva a /login', async () => {
+  await open();
+  await ctx.db.delete(sessionRows).where(eq(sessionRows.userId, await ownerOf(shopper.client.id)));
+  await shortcut('30 dias').click();
+  await page.waitForURL('**/login');
+});

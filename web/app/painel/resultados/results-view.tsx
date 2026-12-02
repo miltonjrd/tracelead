@@ -1,18 +1,39 @@
 // @jsxRuntime automatic
-import { SHORTCUTS, type BreakdownDto, type Cartao, type ChartDto, type ResultsDto } from '../../../../src/services/resultsDto.js';
+'use client';
+import type { FormEvent, MouseEvent } from 'react';
+import type { Atalho } from '../../../../src/services/results.js';
+import type { BreakdownDto, Cartao, ChartDto, ResultsDto } from '../../../../src/services/resultsDto.js';
+import { useResults } from './use-results.js';
 
 const BASE = '/painel/resultados';
 
-/** Period, cards, chart, breakdowns and attendance, with the classes and texts of the Fastify screen. */
-export function ResultsView({ dados }: { dados: ResultsDto }) {
+/** A click that asks for another tab or window is the browser's, not the screen's. */
+const plain = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/**
+ * Period, cards, chart, breakdowns and attendance, with the classes and texts of the Fastify screen. The
+ * shortcuts are links and "Ver" is a GET form, which work without JavaScript; with it nothing reloads.
+ */
+export function ResultsView({ inicial, atalhos }: { inicial: ResultsDto; atalhos: readonly { chave: Atalho; rotulo: string }[] }) {
+  const { dados, vez, choose } = useResults(inicial);
   const { periodo, grafico, tabela, atendimento } = dados;
+  const pick = (chave: Atalho) => (e: MouseEvent) => {
+    if (!plain(e)) return;
+    e.preventDefault();
+    choose(new URLSearchParams({ atalho: chave }));
+  };
+  const see = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    choose(new URLSearchParams({ de: String(form.get('de')), ate: String(form.get('ate')) }));
+  };
   return (
     <>
       <div className="page-head">
         <h1>Resultados</h1>
         <div className="segmented">
-          {SHORTCUTS.map((s) => (
-            <a key={s.chave} className={periodo.atalho === s.chave ? 'active' : ''} href={`${BASE}?atalho=${s.chave}`}>
+          {atalhos.map((s) => (
+            <a key={s.chave} className={periodo.atalho === s.chave ? 'active' : ''} href={`${BASE}?atalho=${s.chave}`} onClick={pick(s.chave)}>
               {s.rotulo}
             </a>
           ))}
@@ -23,8 +44,8 @@ export function ResultsView({ dados }: { dados: ResultsDto }) {
           {dados.aviso}
         </p>
       )}
-      {/* The key puts the dates of a new period back in the fields. */}
-      <form key={`${periodo.de} ${periodo.ate}`} method="get" action={BASE} className="row period-form">
+      {/* The key puts the dates of each new reading back in the fields. */}
+      <form key={vez} method="get" action={BASE} className="row period-form" onSubmit={see}>
         <label>
           De
           <input type="date" name="de" defaultValue={periodo.de} required />
