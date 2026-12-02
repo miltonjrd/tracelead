@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { AlertControls } from '../web/lib/alerts/alerts-block.js';
+import { initialState } from '../web/lib/alerts/alerts.js';
 import { alertControls, alertFeed } from '../src/views/alerts.js';
 import { answer, browser, item, openPage, settle } from './alertBrowser.js';
 import { overdueLeads } from '../src/services/waits.js';
@@ -31,11 +35,14 @@ test('ALRT C20: sem ativação há o botão Ativar alertas e nada toca nem notif
   const ctx = await setup();
   await alertStore(ctx.db, ctx.client);
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const served = (await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } })).body;
-  assert.match(served, /<button[^>]*data-alert-enable hidden>Ativar alertas<\/button>/);
-  assert.match(served, /<label class="check" data-alert-pref hidden><input type="checkbox" data-alert-sound> Som<\/label>/);
-  assert.match(served, /<label class="check" data-alert-pref hidden><input type="checkbox" data-alert-notify> Notificação no Windows<\/label>/);
-  for (const mark of ['data-alert-controls', 'data-alert-blocked', 'data-alert-gesture']) assert.ok(served.includes(mark), mark);
+  // The contacts screen is Next's: its controls as drawn before the browser's choices are read.
+  const served = renderToStaticMarkup(createElement(AlertControls, { state: initialState() }));
+  assert.match(served, /<button[^>]*data-alert-enable="" hidden="">Ativar alertas<\/button>/);
+  assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-sound=""\/> Som<\/label>/);
+  assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-notify=""\/> Notificação no Windows<\/label>/);
+  for (const mark of ['data-alert-controls', 'data-alert-blocked']) assert.ok(served.includes(mark), mark);
+  const screen = (await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } })).body;
+  assert.ok(screen.includes('data-alert-gesture'));
 
   const b = browser({ permission: 'granted' });
   const page = openPage(b.env);

@@ -48,7 +48,7 @@ test('cliente criado pelo admin é obrigado a trocar a senha no primeiro acesso'
   const temp = /<code>([^<]+)<\/code>/.exec(res.body)![1]!;
   const cookie = await login(ctx.app, 'nova', temp);
 
-  const blocked = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
+  const blocked = await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } });
   assert.equal(blocked.statusCode, 303);
   assert.equal(blocked.headers.location, '/senha');
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/senha', headers: { cookie } })).statusCode, 200);
@@ -63,12 +63,12 @@ test('cliente criado pelo admin é obrigado a trocar a senha no primeiro acesso'
     const r = await ctx.app.inject({ method: 'POST', url: '/senha', ...form(cookie, data) });
     assert.equal(r.statusCode, 400);
   }
-  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } })).statusCode, 303);
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } })).statusCode, 303);
 
   const ok = await ctx.app.inject({ method: 'POST', url: '/senha', ...form(cookie, { current: temp, next: 'senha-nova-123', confirm: 'senha-nova-123' }) });
   assert.equal(ok.statusCode, 303);
   assert.equal(ok.headers.location, '/painel');
-  assert.notEqual((await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } })).headers.location, '/senha');
+  assert.notEqual((await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } })).headers.location, '/senha');
   await login(ctx.app, 'nova', 'senha-nova-123');
   const old = await ctx.app.inject({ method: 'POST', url: '/login', ...form('', { username: 'nova', password: temp }) });
   assert.equal(old.statusCode, 401);
@@ -89,11 +89,11 @@ test('admin desativa e reativa cliente', async () => {
   const admin = await login(ctx.app, 'admin', 'admin-pass-123');
   const store = await login(ctx.app, 'loja', 'loja-pass-123');
   const id = ctx.client.id;
-  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie: store } })).statusCode, 200);
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie: store } })).statusCode, 200);
 
   const off = await ctx.app.inject({ method: 'POST', url: `/admin/c/${id}/desativar`, ...form(admin, {}) });
   assert.equal(off.statusCode, 303);
-  const after = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie: store } });
+  const after = await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie: store } });
   assert.equal(after.statusCode, 303);
   assert.equal(after.headers.location, '/login');
   const denied = await ctx.app.inject({ method: 'POST', url: '/login', ...form('', { username: 'loja', password: 'loja-pass-123' }) });

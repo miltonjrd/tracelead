@@ -103,6 +103,9 @@ test('NPC-01 AC1: a página traz cabeçalho, chip, filtros, contatos e Marcados 
   assert.match((await page.locator('.ledger-row').textContent())!, /Paulo ReisVendeu R\$\s150,00Desfazer/);
   assert.match((await page.locator('.ledger-total').textContent())!, /Total do dia · 1 vendaR\$\s150,00/);
   assert.equal(await page.locator('.side-link.active').textContent(), 'Contatos');
+  // "Orçamento" is a funnel stage like any other: no button or list of its own.
+  assert.equal(await page.getByRole('button', { name: /orçamento/i }).count(), 0);
+  assert.doesNotMatch((await page.locator('#painel-lista').textContent())!, /Orçamentos/);
   assert.deepEqual(problems, []);
 });
 
@@ -142,6 +145,7 @@ test('NPC-01 AC4: busca, origem, etapa, atalho e De/até listam só os que casam
   assert.equal(param('de'), param('ate'));
   assert.equal(param('origem'), 'maps', 'o atalho mantém os outros filtros');
   assert.deepEqual(await names(), ['Caio']);
+  assert.equal(await page.locator('.period-link.active').textContent(), 'Ontem');
   const yesterday = param('de')!;
   await go(() => page.getByRole('link', { name: 'Limpar' }).click());
   await page.getByLabel('De', { exact: true }).fill(yesterday);
@@ -217,6 +221,7 @@ test('NPC-01 AC11: desconectado e sem estar conectando mostra o aviso; conectand
   await ctx.sessions.disconnect(ctx.client.id);
   await open();
   await page.getByText(OFF).waitFor();
+  assert.equal(await page.locator('.page-head .chip.chip-error').count(), 1);
   assert.equal(await page.locator('.page-head .chip').textContent(), 'WhatsApp desconectado');
   await ctx.sessions.connect(ctx.client.id);
   await open();

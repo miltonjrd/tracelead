@@ -35,8 +35,6 @@ async function screen(contentStore: ContentStore | null = null) {
   return { ...ctx, client, cookie, get, feed, dismiss, setState: (s: typeof state) => (state = s) };
 }
 
-/** The "Sem resposta" container of the contacts page. */
-const block = (page: string) => page.match(/<div id="sem-resposta">([\s\S]*?)<div id="painel-lista">/)?.[1] ?? null;
 const badge = (page: string) => page.match(/<span id="alert-count"[^>]*>(\d*)<\/span>/)?.[1] ?? null;
 
 async function store(set: Parameters<typeof alertStore>[2] = {}) {
@@ -49,7 +47,7 @@ test('ALRT C1: o bloco mostra o lead em aberto com espera estourada, com nome ou
   const now = Date.now();
   await addLead(s.db, s.client, [['c', now - 45 * MIN]], { name: 'Marina Souza' });
   const anon = await addLead(s.db, s.client, [['c', now - 125 * MIN]], { name: null });
-  const html = block((await s.get('/painel')).body)!;
+  const html = (await s.feed()).blockHtml;
   assert.match(html, /<strong>Marina Souza<\/strong> <span class="muted">espera há 45 min<\/span>/);
   assert.ok(html.includes(`<strong>${formatPhone(anon.phone)}</strong> <span class="muted">espera há 2 h 05 min</span>`));
   assert.match(html, /Sem resposta <span class="count">2<\/span>/);
@@ -58,8 +56,7 @@ test('ALRT C1: o bloco mostra o lead em aberto com espera estourada, com nome ou
 test('ALRT C2: com menos minutos úteis que o prazo o lead fica fora', async () => {
   const s = await screen();
   await addLead(s.db, s.client, [['c', Date.now() - 25 * MIN]], { name: 'Cedo Demais' });
-  const res = await s.get('/painel');
-  assert.doesNotMatch(block(res.body)!, /Cedo Demais|Sem resposta/);
+  assert.doesNotMatch((await s.feed()).blockHtml, /Cedo Demais|Sem resposta/);
   assert.equal((await s.feed()).count, 0);
 });
 
@@ -86,7 +83,7 @@ test('ALRT C5: a resposta da loja tira o lead do bloco', async () => {
   assert.match((await s.feed()).blockHtml, /Respondido/);
   await addMessage(s.db, s.client, lead.conversationId, ['l', Date.now()]);
   assert.equal((await s.feed()).count, 0);
-  assert.doesNotMatch((await s.get('/painel')).body.match(/<div id="sem-resposta">[\s\S]*?<div id="painel-lista">/)![0], /Respondido/);
+  assert.doesNotMatch((await s.feed()).blockHtml, /Respondido/);
 });
 
 test('ALRT C6: marcar Vendeu ou Não comprou tira o lead do bloco', async () => {
@@ -134,7 +131,7 @@ test('ALRT C10: loja Desligado, Cloud API ou inativa não tem bloco, contador ne
     const s = await screen();
     await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
     await alertStore(s.db, s.client, off);
-    const res = await s.get('/painel');
+    const res = await s.get('/painel/funil');
     assert.equal(res.statusCode, 200, JSON.stringify(off));
     for (const mark of ['id="sem-resposta"', 'id="alert-count"', 'data-alert-feed', 'data-alert-controls', STALE]) {
       assert.ok(!res.body.includes(mark), `${JSON.stringify(off)} ${mark}`);
@@ -147,7 +144,7 @@ test('ALRT C10: loja Desligado, Cloud API ou inativa não tem bloco, contador ne
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
   const inactive = await alertStore(s.db, s.client, { active: false });
   assert.deepEqual(await overdueLeads(s.db, inactive), []);
-  for (const url of ['/painel', '/painel/sem-resposta']) assert.equal((await s.get(url)).statusCode, 303, url);
+  for (const url of ['/painel/funil', '/painel/sem-resposta']) assert.equal((await s.get(url)).statusCode, 303, url);
 });
 
 test('ALRT C11: o bloco vai da espera mais antiga para a mais nova', async () => {
@@ -155,14 +152,13 @@ test('ALRT C11: o bloco vai da espera mais antiga para a mais nova', async () =>
   for (const [name, ago] of [['Meio', 90], ['Nova', 40], ['Antiga', 300]] as const) {
     await addLead(s.db, s.client, [['c', Date.now() - ago * MIN]], { name });
   }
-  const html = block((await s.get('/painel')).body)!;
+  const html = (await s.feed()).blockHtml;
   assert.deepEqual([...html.matchAll(/<strong>([^<]*)<\/strong>/g)].map((m) => m[1]), ['Antiga', 'Meio', 'Nova']);
 });
 
 test('ALRT C12: sem espera estourada não há bloco nem contador', async () => {
   const s = await screen();
-  const body = (await s.get('/painel')).body;
-  assert.equal(block(body)!.replace(/\s|<\/div>/g, ''), '');
+  const body = (await s.get('/painel/funil')).body;
   assert.match(body, /<span id="alert-count" class="count alert-count" hidden><\/span>/);
   assert.equal((await s.feed()).blockHtml.trim(), '');
 });
@@ -171,7 +167,7 @@ test('ALRT C13: o item Contatos mostra a quantidade em todas as páginas do pain
   const s = await screen();
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
   await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]]);
-  for (const url of ['/painel', '/painel/resultados', '/painel/funil', '/painel/whatsapp']) {
+  for (const url of ['/painel/resultados', '/painel/funil', '/painel/whatsapp']) {
     const body = (await s.get(url)).body;
     assert.match(body, /href="\/painel"[^>]*>Contatos<span id="alert-count" class="count alert-count">2<\/span><\/a>/, url);
     assert.match(body, /data-alert-feed="\/painel\/sem-resposta"/, url);
@@ -180,9 +176,8 @@ test('ALRT C13: o item Contatos mostra a quantidade em todas as páginas do pain
 
 test('ALRT C17: WhatsApp não conectado mostra o aviso de lista desatualizada', async () => {
   const s = await screen();
-  assert.ok(!(await s.get('/painel')).body.includes(STALE));
+  assert.ok(!(await s.feed()).blockHtml.includes(STALE));
   s.setState('desconectado');
-  assert.ok(block((await s.get('/painel')).body)!.includes(STALE));
   const feed = await s.feed();
   assert.equal(feed.connected, false);
   assert.ok(feed.blockHtml.includes(STALE));
@@ -203,7 +198,7 @@ test('ALRT C18: cada loja vê só as próprias esperas', async () => {
   const fromB = await s.feed(b.cookie);
   assert.deepEqual(a.items.map((i) => i.body), ['Da Loja A espera há 1 h 00 min']);
   assert.deepEqual(fromB.items.map((i) => i.body), ['Da Loja B espera há 1 h 00 min']);
-  assert.doesNotMatch((await s.get('/painel', b.cookie)).body, /Da Loja A/);
+  assert.doesNotMatch(fromB.blockHtml, /Da Loja A/);
 });
 
 test('ALRT C19: bloco e consulta não trazem texto nem áudio de conversa', async () => {
@@ -216,7 +211,7 @@ test('ALRT C19: bloco e consulta não trazem texto nem áudio de conversa', asyn
   contentStore.putText(s.client.id, msg!.id, 'SEGREDO-DA-CONVERSA');
   await s.db.update(conversationMessages).set({ content: 'guardado' }).where(eq(conversationMessages.id, msg!.id));
   const raw = (await s.get('/painel/sem-resposta')).body;
-  assert.doesNotMatch(raw + (await s.get('/painel')).body, /SEGREDO-DA-CONVERSA|<audio/);
+  assert.doesNotMatch(raw + (await s.get('/painel/funil')).body, /SEGREDO-DA-CONVERSA|<audio/);
   assert.deepEqual(Object.keys((await s.feed()).items[0]!).sort(), ['body', 'key', 'title']);
 });
 
@@ -229,8 +224,8 @@ test('ALRT C33: Não precisa responder tira o lead e atualiza o contador sem mud
   await s.db.update(contacts).set({ stageId: stage!.id }).where(eq(contacts.id, lead.contactId));
   const snapshot = async () => [await s.db.select().from(contacts), await s.db.select().from(sales), await s.db.select().from(exportRows)];
   const before = await snapshot();
-  assert.match((await s.get('/painel')).body, new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="${at}">\\s*<button[^>]*>Não precisa responder</button>`));
-  const shown = (await s.get('/painel')).body.match(new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="(\\d+)"`))![1]!;
+  assert.match((await s.feed()).blockHtml, new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="${at}">\\s*<button[^>]*>Não precisa responder</button>`));
+  const shown = (await s.feed()).blockHtml.match(new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="(\\d+)"`))![1]!;
   const res = await s.dismiss(lead.contactId, Number(shown));
   assert.equal(res.statusCode, 200);
   assert.doesNotMatch(res.body, /Dispensada/);

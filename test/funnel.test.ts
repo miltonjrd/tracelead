@@ -12,10 +12,9 @@ import {
   renameStage,
   setContactStage,
 } from '../src/services/funnel.js';
-import { listPanel, PanelError } from '../src/services/panel.js';
+import { listPanel, PanelError, parsePanelQuery } from '../src/services/panel.js';
+import { toPanelDto } from '../src/services/panelView.js';
 import { form, login, setup } from './helpers.js';
-
-const HX = { 'hx-request': 'true' };
 
 async function addContact(db: Awaited<ReturnType<typeof setup>>['db'], clientId: number, phone: string, name = 'Maria') {
   const now = Date.now();
@@ -107,23 +106,15 @@ test('tela do funil: cria, categoriza o contato pela lista e filtra', async () =
   assert.match(dup.body, /Já existe/);
 
   const stage = (await listStages(db, client.id)).find((s) => s.name === 'Visita agendada');
-  const list = await app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
-  assert.match(list.body, /Visita agendada/);
-  assert.match(list.body, /Todas as etapas/);
+  const list = async (etapa = '') => toPanelDto(await listPanel(db, client, Date.now(), parsePanelQuery({ etapa })), client, Date.now());
+  assert.ok((await list()).etapas.some((e) => e.nome === 'Visita agendada'));
 
-  const pick = await app.inject({
-    method: 'POST',
-    url: `/painel/contatos/${contact.id}/etapa`,
-    ...form(cookie, { etapa: String(stage!.id) }, HX),
-  });
-  assert.equal(pick.statusCode, 200);
-  assert.match(pick.body, new RegExp(`<option value="${stage!.id}" selected>`));
+  await setContactStage(db, client.id, contact.id, stage!.id);
+  assert.equal((await list()).pendentes[0]!.etapaId, stage!.id);
   assert.equal((await db.query.contacts.findFirst({ where: eq(contacts.id, contact.id) }))?.stageId, stage!.id);
 
-  const filtered = await app.inject({ method: 'GET', url: `/painel?etapa=${stage!.id}`, headers: { cookie } });
-  assert.match(filtered.body, /Carla/);
-  const none = await app.inject({ method: 'GET', url: '/painel?etapa=sem', headers: { cookie } });
-  assert.doesNotMatch(none.body, /Carla/);
+  assert.deepEqual((await list(String(stage!.id))).pendentes.map((r) => r.titulo), ['Carla']);
+  assert.deepEqual((await list('sem')).pendentes, []);
 
   const del = await app.inject({ method: 'POST', url: `/painel/funil/${stage!.id}/excluir`, ...form(cookie, {}) });
   assert.match(del.body, /1 contato ficou sem etapa/);

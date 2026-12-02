@@ -72,6 +72,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | Dispensa de lead que não grava | “Não deu para salvar. Confira a conexão e toque de novo.” no topo do bloco "Sem resposta"; o lead e o contador ficam como estavam | A tela de hoje diz isso no aviso; a spec não trata a falha da dispensa | n |
 | Bloco "Sem resposta" antes da primeira consulta | Vai no HTML com os leads lidos no servidor, sem o aviso de lista desatualizada, que depende da primeira consulta (feita ao abrir) | A tela de hoje já abre com o bloco; o layout não consulta o worker | n |
 | Instalar como app | O layout do Next mantém o `manifest.webmanifest` e registra o `/sw.js` em toda tela, como as telas do Fastify | O toque na notificação depende do service worker, e o `/painel` de hoje é instalável | n |
+| Marcar sem JavaScript | Sai junto com a tela do Fastify: os formulários da lista que voltavam por 303 não têm equivalente no Next, cujas ações pedem JavaScript. Os testes de sessão que usavam `GET /painel` passam a usar `/painel/funil`, e os de texto e estrutura da lista passam a conferir os serviços e a tela do Next | O design remove as rotas e manda trocar os testes que dependiam daquele HTML | n |
 
 **Open questions:** none - todas resolvidas na tabela acima; as linhas `n` são defaults para o usuário corrigir na aprovação.
 

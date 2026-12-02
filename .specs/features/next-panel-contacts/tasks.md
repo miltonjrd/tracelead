@@ -721,12 +721,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `GET /painel` e `POST /painel/contatos/:id/{venda,nao-comprou,reabrir,etapa,origem}` respondem 404
-- [ ] Testes de `flow`, `funnel`, `adminCreateClient`, `alertRefresh` e `alertNotify` que dependiam dessa tela passam a usar a API do Next ou os serviços, sem perder cobertura
-- [ ] Gate `full` passa
+- [x] `GET /painel` e `POST /painel/contatos/:id/{venda,nao-comprou,reabrir,etapa,origem}` respondem 404
+- [x] Testes de `flow`, `funnel`, `adminCreateClient`, `alertRefresh` e `alertNotify` que dependiam dessa tela passam a usar a API do Next ou os serviços, sem perder cobertura
+- [x] Gate `full` passa
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `refactor(panel): drop the contact list from fastify`
 
 ---

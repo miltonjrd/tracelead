@@ -7,7 +7,7 @@ test('ALRT C14: a página consulta a cada 30 s e troca bloco e contador sem reca
   // The panel really loads this script.
   const ctx = await setup();
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  assert.ok(await loadsAlertScript(ctx.app, (await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } })).body));
+  assert.ok(await loadsAlertScript(ctx.app, (await ctx.app.inject({ method: 'GET', url: '/painel/funil', headers: { cookie } })).body));
 
   const processed: unknown[] = [];
   const page = openPage({ htmx: { process: (el: { innerHTML: string }) => processed.push(el.innerHTML) } });

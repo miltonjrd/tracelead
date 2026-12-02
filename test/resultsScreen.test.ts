@@ -120,7 +120,7 @@ test('RES-06 AC1: o menu mostra Resultados entre Contatos e Funil e o marca na p
   const labels = [...res.text.matchAll(/<a class="side-link[^"]*"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
   assert.deepEqual(labels, ['Contatos', 'Resultados', 'Funil', 'WhatsApp']);
   assert.match(res.text, /<a class="side-link active" href="\/painel\/resultados" aria-current="page">Resultados<\/a>/);
-  const contatos = await get('/painel');
+  const contatos = await get('/painel/funil');
   assert.match(contatos.text, /href="\/painel\/resultados">Resultados<\/a>/);
 });
 

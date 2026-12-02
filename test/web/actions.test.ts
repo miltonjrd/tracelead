@@ -289,6 +289,8 @@ test('NPC-02 AC2: o valor confirmado registra a venda, move o contato e atualiza
   await marked('Bruno Nunes').waitFor();
   await dialog().waitFor({ state: 'detached' });
   await toast().filter({ hasText: /Venda de R\$\s150,00 registrada\./ }).waitFor();
+  assert.deepEqual([await toast().getAttribute('role'), await toast().getAttribute('aria-live')], ['status', 'polite']);
+  assert.equal(await page.locator('.ledger-row.moved').count(), 1);
   assert.equal(await toast().getByRole('button', { name: 'Desfazer' }).count(), 1);
   assert.match((await marked('Bruno Nunes').textContent())!, /Vendeu R\$\s150,00/);
   assert.match((await page.locator('.ledger-total').textContent())!, /Total do dia · 1 vendaR\$\s150,00/);
@@ -346,6 +348,8 @@ test('NPC-02 AC8: "Alterar origem" de um contato sem clique rastreado grava a or
   const bruno = await addContact('Bruno Nunes', { origem: 'desconhecida' });
   await open();
   const opener = row('Bruno Nunes').getByRole('button', { name: 'Alterar origem' });
+  // The choice stays folded away until asked for.
+  assert.equal(await dialog().count(), 0);
   await opener.click();
   await dialog().waitFor();
   assert.equal(await dialog().locator('h3').textContent(), 'Alterar origem');

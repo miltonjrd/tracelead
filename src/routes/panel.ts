@@ -2,20 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
 import { clients, type Client } from '../db/schema.js';
-import { parseMoney } from '../lib/format.js';
-import {
-  getPanelRow,
-  hasAnyContact,
-  isOrigem,
-  listPanel,
-  parsePanelQuery,
-  markNotBought,
-  markSold,
-  PanelError,
-  reopen,
-  setOrigem,
-} from '../services/panel.js';
-import { actionMessage } from '../services/panelView.js';
+import { PanelError } from '../services/panel.js';
 import QRCode from 'qrcode';
 import { SessionLimitError, type WhatsAppSessions } from '../services/whatsappSessions.js';
 import { attendanceReport } from '../services/attendance.js';
@@ -23,17 +10,14 @@ import { resolveResultsPeriod, resultsReport } from '../services/results.js';
 import { addDays, fromLocal, localDate } from '../lib/time.js';
 import { page } from '../views/layout.js';
 import { resultsPage } from '../views/results.js';
-import { avisoRegion, contactCard, contactLists, ledgerRow, panelNav, panelPage } from '../views/panel.js';
+import { panelNav } from '../views/panel.js';
 import {
   createStage,
   createTemplateStages,
   deleteStage,
-  listStages,
   listStagesWithCounts,
   moveStage,
-  parseStageId,
   renameStage,
-  setContactStage,
 } from '../services/funnel.js';
 import { funnelPage } from '../views/funnel.js';
 import { connectionHealth } from '../services/connectionHealth.js';
@@ -52,20 +36,6 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const client = await db.query.clients.findFirst({ where: eq(clients.id, req.user!.clientId!) });
     if (!client) throw new Error('Usuário sem cliente');
     return client;
-  }
-
-  /** Search, period and page of the list the user is looking at; marks re-render it from the page's own URL. */
-  function listQuery(req: FastifyRequest) {
-    const current = req.headers['hx-current-url'];
-    if (typeof current === 'string') {
-      try {
-        const sp = new URL(current).searchParams;
-        return parsePanelQuery(Object.fromEntries(sp));
-      } catch {
-        /* fall through */
-      }
-    }
-    return parsePanelQuery((req.query ?? {}) as Record<string, unknown>);
   }
 
   const connected = (client: Client) => sessions.status(client.id).state === 'conectado';
@@ -92,14 +62,6 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
     const leads = await overdueLeads(db, client, now);
     if (wantsJson && !isHtmx(req)) return alertFeed(leads, connected(client), now);
     return reply.type('text/html').send(alertBlock(leads, connected(client), now).value + alertBadge(leads.length, true).value);
-  });
-
-  app.get('/painel', async (req, reply) => {
-    const client = await currentClient(req);
-    const now = Date.now();
-    const data = await listPanel(db, client, now, listQuery(req));
-    const waiting = hasAlert(client) ? alertBlock(await overdueLeads(db, client, now), connected(client), now) : null;
-    return reply.type('text/html').send(page({ title: 'Contatos', user: req.user, nav: await nav(client, 'contatos'), body: panelPage(data, client, now, sessions.status(client.id), await hasAnyContact(db, client.id), await connectionHealth(db, client, sessions.status(client.id), sessions.lastEventAt(client.id)), waiting) }));
   });
 
   app.get('/painel/resultados', async (req, reply) => {
@@ -212,78 +174,4 @@ export async function panelRoutes(app: FastifyInstance, opts: { db: Db; sessions
   whatsappAction('/painel/whatsapp/conectar', (client) => sessions.connect(client.id));
   whatsappAction('/painel/whatsapp/desconectar', (client) => sessions.disconnect(client.id));
 
-  /** HTMX gets the re-rendered card; a plain form post (no JS) goes back to the list. */
-  function action(
-    path: string,
-    run: (client: Client, contactId: number, req: ContactReq) => Promise<string | void>,
-    opts: { moves?: boolean; undoable?: boolean } = {},
-  ) {
-    app.post(path, async (req: ContactReq, reply: FastifyReply) => {
-      const client = await currentClient(req);
-      const contactId = Number(req.params.id);
-      let error: string | undefined;
-      let message: string | void = undefined;
-      try {
-        message = await run(client, contactId, req);
-      } catch (err) {
-        if (!(err instanceof PanelError)) throw err;
-        error = err.message;
-      }
-      if (!isHtmx(req)) return reply.redirect('/painel', 303);
-      if (opts.moves && !error) {
-        // The mark moved the contact between lists: re-render both lists (and counts) and announce it.
-        const now = Date.now();
-        const data = await listPanel(db, client, now, listQuery(req));
-        const status = sessions.status(client.id);
-        const off = client.whatsappMode === 'baileys' && status.state !== 'conectado';
-        const lists = contactLists(data, client, now, { movedId: contactId, whatsappOff: off });
-        const aviso = avisoRegion(message || undefined, true, opts.undoable ? contactId : undefined).value.replace(
-          '<p ',
-          '<p hx-swap-oob="true" ',
-        );
-        return reply
-          .header('HX-Retarget', '#painel-lista')
-          .header('HX-Reswap', 'outerHTML')
-          .type('text/html')
-          .send(lists.value + aviso);
-      }
-      const row = await getPanelRow(db, client.id, contactId);
-      if (!row) return reply.code(404).send('Contato não encontrado');
-      const stages = await listStages(db, client.id);
-      const body =
-        row.contact.status === 'aberto'
-          ? contactCard(row, client, Date.now(), error, false, stages).value
-          : ledgerRow(row, client, error, false, stages).value;
-      // A card swap that succeeded (origin change) still reports, so focus and screen readers are not left behind.
-      const aviso =
-        !error && message
-          ? avisoRegion(message, true).value.replace('<p ', '<p hx-swap-oob="true" ')
-          : '';
-      return reply.type('text/html').send(body + aviso);
-    });
-  }
-
-  action('/painel/contatos/:id/venda', async (client, id, req) => {
-    const cents = parseMoney(req.body?.valor);
-    if (cents === null) throw new PanelError('Digite o valor da venda, por exemplo 150 ou 1.250,90.');
-    await markSold(db, client.id, id, cents, req.user!.id);
-    return actionMessage('venda', { centavos: cents, currency: client.currency });
-  }, { moves: true, undoable: true });
-  action('/painel/contatos/:id/nao-comprou', async (client, id) => {
-    await markNotBought(db, client.id, id);
-    return actionMessage('nao-comprou');
-  }, { moves: true, undoable: true });
-  action('/painel/contatos/:id/reabrir', async (client, id) => {
-    await reopen(db, client.id, id);
-    return actionMessage('reabrir');
-  }, { moves: true });
-  action('/painel/contatos/:id/etapa', async (client, id, req) => {
-    await setContactStage(db, client.id, id, parseStageId(req.body?.etapa));
-  });
-  action('/painel/contatos/:id/origem', async (client, id, req) => {
-    const origem = req.body?.origem;
-    if (!isOrigem(origem) || origem === 'anuncio') throw new PanelError('Origem inválida');
-    await setOrigem(db, client.id, id, origem, { overrideTracked: false });
-    return actionMessage('origem');
-  });
 }
