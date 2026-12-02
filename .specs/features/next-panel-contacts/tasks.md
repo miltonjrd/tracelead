@@ -804,11 +804,12 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `output: "standalone"` com `outputFileTracingRoot` na raiz do repositório; o build gera o servidor com os arquivos de `src/` que importa
-- [ ] Gate `full` passa
+- [x] `output: "standalone"` com `outputFileTracingRoot` na raiz do repositório; o build gera o servidor com os arquivos de `src/` que importa
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `build(web): emit a standalone server`
 
 ---
