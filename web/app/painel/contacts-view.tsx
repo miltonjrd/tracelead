@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 import { FilterBar } from './filter-bar.js';
+import { NewContactsNotice } from './new-contacts-notice.js';
 import { OriginDialog } from './origin-dialog.js';
 import { Pager } from './pager.js';
 import { ContactRow, LedgerRow } from './rows.js';
@@ -18,22 +19,32 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
   const [sale, setSale] = useState<RowDto | null>(null);
   /** The same for the origin window. */
   const [origin, setOrigin] = useState<RowDto | null>(null);
+  const openWindow = (set: (row: RowDto) => void) => (row: RowDto) => {
+    contacts.hold();
+    set(row);
+  };
+  const closeWindow = () => {
+    setSale(null);
+    setOrigin(null);
+    contacts.release();
+  };
   return (
     <>
       <FilterBar {...contacts.dados} />
       <Toast aviso={contacts.aviso} busy={contacts.busy} onUndo={(id) => contacts.act(id, 'reabrir')} />
+      <NewContactsNotice {...contacts.dados} />
       <Lists
         contacts={contacts}
         whatsappOff={whatsappOff}
-        onSell={setSale}
-        onOrigin={setOrigin}
+        onSell={openWindow(setSale)}
+        onOrigin={openWindow(setOrigin)}
         originWindow={(id) =>
           origin?.id === id && (
             <OriginDialog
               row={origin}
               busy={contacts.busy.has(origin.id)}
-              onChoose={(origem) => contacts.act(origin.id, 'origem', { origem }, { quiet: true, saved: () => setOrigin(null) })}
-              onClose={() => setOrigin(null)}
+              onChoose={(origem) => contacts.act(origin.id, 'origem', { origem }, { quiet: true, saved: closeWindow })}
+              onClose={closeWindow}
             />
           )
         }
@@ -42,8 +53,8 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
             <SaleDialog
               row={sale}
               busy={contacts.busy.has(sale.id)}
-              onConfirm={(valor) => contacts.act(sale.id, 'venda', { valor }, { quiet: true, saved: () => setSale(null) })}
-              onClose={() => setSale(null)}
+              onConfirm={(valor) => contacts.act(sale.id, 'venda', { valor }, { quiet: true, saved: closeWindow })}
+              onClose={closeWindow}
             />
           )
         }

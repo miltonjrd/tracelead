@@ -616,13 +616,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Consulta a cada 15 s com a aba visível, de imediato ao voltar, e em silêncio quando falha
-- [ ] Mostra “1 novo contato” ou “N novos contatos” sem mexer nas linhas; tocar mostra a página 1 com os filtros atuais
-- [ ] Não troca a lista com janela aberta
-- [ ] Gate `full` passa
+- [x] Consulta a cada 15 s com a aba visível, de imediato ao voltar, e em silêncio quando falha
+- [x] Mostra “1 novo contato” ou “N novos contatos” sem mexer nas linhas; tocar mostra a página 1 com os filtros atuais
+- [x] Não troca a lista com janela aberta
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): announce new contacts without moving the list`
 
 ---

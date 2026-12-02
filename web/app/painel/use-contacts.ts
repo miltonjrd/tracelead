@@ -32,6 +32,8 @@ export function useContacts(inicial: PanelDto) {
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [moved, setMoved] = useState<number | null>(null);
   const reading = useRef(0);
+  /** While a window is open the rows stay put; a reading that arrives meanwhile waits here. */
+  const held = useRef<{ next?: PanelDto } | null>(null);
 
   async function reread() {
     const mine = ++reading.current;
@@ -41,7 +43,9 @@ export function useContacts(inicial: PanelDto) {
       if (!res.ok) return;
       const next = (await res.json()) as PanelDto;
       // An older reading that arrives late must not undo a newer one.
-      if (mine === reading.current) setDados(next);
+      if (mine !== reading.current) return;
+      if (held.current) held.current.next = next;
+      else setDados(next);
     } catch {
       /* the list stays as it was; the next action or reload reads it again */
     }
@@ -82,5 +86,15 @@ export function useContacts(inicial: PanelDto) {
     return error;
   }
 
-  return { dados, busy, errors, aviso, moved, act };
+  function hold() {
+    held.current ??= {};
+  }
+
+  function release() {
+    const next = held.current?.next;
+    held.current = null;
+    if (next) setDados(next);
+  }
+
+  return { dados, busy, errors, aviso, moved, act, hold, release };
 }

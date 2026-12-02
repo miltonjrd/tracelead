@@ -67,6 +67,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | Imagens das telas antes dos alertas | `contatos-*.running.png` tiradas na T20 ainda não têm "Ativar alertas", o bloco "Sem resposta" nem o contador, que chegam nas T26 a T28; o passeio final as refaz | A captura mostra a tela completa e a T20 vem antes dos alertas | n |
 | Ação sem resposta utilizável (rede ou servidor fora) | “Não deu para salvar. Confira a conexão e toque de novo.”, o texto da tela de hoje, junto do contato | A spec pede a mensagem junto do contato e não dá o texto para a falha de rede | n |
 | "Próxima leitura" com o worker fora do ar | É a próxima leitura da página (F5, filtro, paginação ou menu); as releituras da lista depois de uma ação não consultam o WhatsApp | A API da lista não traz o estado da conexão, e o design não pede que traga | n |
+| Releitura que chega com a janela de venda ou de origem aberta | Fica guardada e é aplicada quando a janela fecha | NPC-04 AC4 proíbe trocar as linhas, e NPC-02 AC14 pede a releitura ao fim da ação | n |
+| Tocar no aviso de contatos novos | Carrega a página 1 com os filtros atuais, como um clique na paginação | A primeira leitura já vem no HTML, e o endereço continua dizendo o que está na tela | n |
 
 **Open questions:** none - todas resolvidas na tabela acima; as linhas `n` são defaults para o usuário corrigir na aprovação.
 
