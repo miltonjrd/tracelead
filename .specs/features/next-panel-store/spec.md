@@ -47,6 +47,8 @@ A etapa 1 levou Contatos para o Next (AD-003). Resultados e Funil seguem no Fast
 | Origem atual "Anúncio" na janela | Mostrada selecionada e desabilitada | Corrige a causa (a janela abria já em "Site") sem texto novo | n |
 | Endereço de um período mostrado com aviso | Leva o período mostrado, não o pedido: `atalho=7` na data invertida, as datas já cortadas no limite | O critério pede `atalho` ou `de` e `ate` desse período | n |
 | Falha ao tocar no aviso de novos | Aviso permanece para tocar de novo, sem mensagem | A consulta de novos já falha em silêncio | n |
+| Onde aparece o texto de rede no Funil | Como a mensagem de validação: junto do formulário em "Adicionar" e no modelo, junto da etapa nas ações dela | A spec dá o texto e não o lugar | n |
+| Mensagem de etapa que sumiu da lista relida | Aparece acima do formulário "Nova etapa" | A linha da etapa não existe mais para carregá-la | n |
 | Falha numa ação do Funil | Texto de rede que Contatos já usa | Sem texto novo | n |
 
 **Open questions:** none - as linhas `n` são defaults para o usuário corrigir na aprovação.

@@ -1,8 +1,9 @@
 // The funnel screen and its api, against the production build.
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { eq } from 'drizzle-orm';
-import { contacts, funnelStages } from '../../src/db/schema.js';
+import { contacts, funnelStages, sessions as sessionRows } from '../../src/db/schema.js';
 import { createClient, createUser } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { createStage, listStages, listStagesWithCounts, TEMPLATE_STAGES } from '../../src/services/funnel.js';
@@ -12,12 +13,15 @@ import { listen, seed, startNext, startProxy } from './harness.js';
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
 let proxy: Awaited<ReturnType<typeof startProxy>>;
+let browser: Browser;
 before(async () => {
   ctx = await seed();
   next = await startNext({ DATABASE_PATH: ctx.path, BASE_URL: 'http://localhost' });
   proxy = await startProxy({ next: next.url, fastify: await listen(ctx.app) });
+  browser = await chromium.launch();
 });
 after(async () => {
+  await browser.close();
   await proxy.stop();
   await next.stop();
   await ctx.app.close();
@@ -247,4 +251,300 @@ test('NPS-03 AC13: com 20 etapas o campo "Nova etapa" e "Adicionar" ficam desabi
   await createStage(ctx.db, s.client.id, 'Vigésima');
   form = add(await screen(s));
   assert.deepEqual([disabled(tag(form, 'id="nova-etapa"')), disabled(tag(form, 'type="submit"'))], [true, true]);
+});
+
+// ---- the actions, in the browser ----
+
+let bctx: BrowserContext;
+let page: Page;
+let problems: string[];
+/** The questions the browser asked, and what the next one gets. */
+let questions: string[];
+let accept: boolean;
+beforeEach(async () => {
+  bctx = await browser.newContext();
+  await bctx.addInitScript(`document.addEventListener('securitypolicyviolation', (e) => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))`);
+  page = await bctx.newPage();
+  page.setDefaultTimeout(10_000);
+  problems = [];
+  questions = [];
+  accept = true;
+  page.on('pageerror', (e) => void problems.push(e.message));
+  page.on('console', (m) => void (m.type() === 'error' && /CSP|hydrat/i.test(m.text()) && problems.push(m.text())));
+  page.on('dialog', (d) => {
+    questions.push(d.message());
+    void (accept ? d.accept() : d.dismiss());
+  });
+});
+afterEach(async () => {
+  await bctx.close();
+});
+
+async function open(s: Shop) {
+  await bctx.addCookies([{ name: 'sid', value: s.sid, url: next.url }]);
+  await page.goto(`${next.url}/painel/funil`, { waitUntil: 'networkidle' });
+  await page.evaluate('window.sameDocument = true');
+}
+const notReloaded = async () => assert.equal(await page.evaluate('window.sameDocument === true'), true, 'a página não recarregou');
+const text = (value: string) => page.getByText(value, { exact: true }).waitFor();
+const field = () => page.getByLabel('Nova etapa');
+const button = (name: string) => page.getByRole('button', { name, exact: true });
+const row = (position: number) => page.locator('.stage-row').nth(position);
+const nameIn = (position: number) => row(position).locator('input[name="nome"]');
+const onScreen = () => page.locator('.stage-row input[name="nome"]').evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+const counts = () => page.locator('.stage-count').allTextContents();
+const flashes = () => page.locator('.flash:not(.sound-blocked):visible').allTextContents();
+/** Waits until the list on the screen reads like this. */
+async function listIs(names: string[]) {
+  for (let i = 0; i < 50 && JSON.stringify(await onScreen()) !== JSON.stringify(names); i++) await page.waitForTimeout(100);
+  assert.deepEqual(await onScreen(), names);
+}
+
+test('NPS-03 AC5: "Adicionar" cria a etapa no fim, esvazia o campo e mostra a mensagem sem recarregar', async () => {
+  const s = await shop(['Novo']);
+  await open(s);
+  await field().fill('Visita agendada');
+  await button('Adicionar').click();
+  await text('Etapa “Visita agendada” criada.');
+  await listIs(['Novo', 'Visita agendada']);
+  assert.equal(await field().inputValue(), '');
+  assert.equal(await page.locator('.section-title .count').textContent(), '2');
+  assert.deepEqual(await s.names(), ['Novo', 'Visita agendada']);
+  await notReloaded();
+  assert.deepEqual(problems, []);
+});
+
+test('NPS-03 AC6: "Salvar" renomeia a etapa e mostra "Etapa renomeada." sem recarregar', async () => {
+  const s = await shop(['Novo', 'Orçamento']);
+  await open(s);
+  await nameIn(1).fill('  Proposta   enviada ');
+  await row(1).getByRole('button', { name: 'Salvar' }).click();
+  await text('Etapa renomeada.');
+  await listIs(['Novo', 'Proposta enviada']);
+  assert.deepEqual(await s.names(), ['Novo', 'Proposta enviada']);
+  await notReloaded();
+});
+
+test('NPS-03 AC7: as setas trocam a etapa com a vizinha sem recarregar', async () => {
+  const s = await shop(['A', 'B', 'C']);
+  await open(s);
+  await button('Mover C para cima').click();
+  await listIs(['A', 'C', 'B']);
+  await button('Mover A para baixo').click();
+  await listIs(['C', 'A', 'B']);
+  assert.deepEqual(await s.names(), ['C', 'A', 'B']);
+  assert.deepEqual([await button('Mover C para cima').isDisabled(), await button('Mover B para baixo').isDisabled()], [true, true]);
+  assert.deepEqual(await flashes(), []);
+  await notReloaded();
+});
+
+test('NPS-03 AC8: "Excluir" pede a confirmação do navegador com o texto de hoje, com a contagem quando há contatos', async () => {
+  const s = await shop(['Vazia', 'Cheia']);
+  await s.contactsIn('Cheia', 3);
+  await open(s);
+  accept = false;
+  await row(0).getByRole('button', { name: 'Excluir' }).click();
+  await row(1).getByRole('button', { name: 'Excluir' }).click();
+  assert.deepEqual(questions, ['Excluir a etapa “Vazia”?', 'Excluir a etapa “Cheia”? Os 3 contatos continuam no sistema, só ficam sem etapa.']);
+});
+
+test('NPS-03 AC9: a exclusão confirmada apaga a etapa e diz quantos contatos ficaram sem etapa', async () => {
+  const s = await shop(['Vazia', 'Uma', 'Duas']);
+  await s.contactsIn('Uma', 1);
+  await s.contactsIn('Duas', 2);
+  await open(s);
+  await row(2).getByRole('button', { name: 'Excluir' }).click();
+  await text('Etapa excluída. 2 contatos ficaram sem etapa.');
+  await listIs(['Vazia', 'Uma']);
+  await row(1).getByRole('button', { name: 'Excluir' }).click();
+  await text('Etapa excluída. 1 contato ficou sem etapa.');
+  await listIs(['Vazia']);
+  await row(0).getByRole('button', { name: 'Excluir' }).click();
+  await text('Etapa excluída.');
+  await button('Usar modelo sugerido').waitFor();
+  assert.deepEqual(await s.names(), []);
+  await notReloaded();
+});
+
+test('NPS-03 AC10: a confirmação cancelada não exclui nem pede nada ao servidor', async () => {
+  const s = await shop(['Fica']);
+  await open(s);
+  let writes = 0;
+  page.on('request', (r) => void (r.method() === 'POST' && r.url().includes('/painel/api/funil') && writes++));
+  accept = false;
+  await button('Excluir').click();
+  await page.waitForTimeout(500);
+  assert.equal(questions.length, 1);
+  assert.equal(writes, 0);
+  assert.deepEqual(await s.names(), ['Fica']);
+  await listIs(['Fica']);
+});
+
+test('NPS-03 AC11: "Usar modelo sugerido" cria as etapas do modelo e mostra a mensagem', async () => {
+  const s = await shop();
+  await open(s);
+  await button('Usar modelo sugerido').click();
+  await text('Modelo criado. Renomeie, reordene ou exclua as etapas como quiser.');
+  await listIs([...TEMPLATE_STAGES]);
+  assert.deepEqual(await s.names(), [...TEMPLATE_STAGES]);
+  await notReloaded();
+  assert.deepEqual(problems, []);
+});
+
+test('NPS-03 AC12: tocar no número de contatos abre Contatos filtrado pela etapa', async () => {
+  const s = await shop(['Novo', 'Outra']);
+  await s.contactsIn('Novo', 2);
+  await open(s);
+  await page.getByRole('link', { name: '2 contatos' }).click();
+  await page.waitForURL((url) => url.pathname === '/painel');
+  assert.equal(new URL(page.url()).search, `?etapa=${await s.id('Novo')}`);
+  assert.equal(await page.getByLabel('Filtrar por etapa').inputValue(), String(await s.id('Novo')));
+});
+
+test('NPS-03 AC13: a vigésima etapa desabilita o campo e "Adicionar", e excluir uma os reabre', async () => {
+  const s = await shop(Array.from({ length: 19 }, (_, i) => `Etapa ${i}`));
+  await open(s);
+  await field().fill('Vigésima');
+  await button('Adicionar').click();
+  await text('Etapa “Vigésima” criada.');
+  assert.deepEqual([await field().isDisabled(), await button('Adicionar').isDisabled()], [true, true]);
+  await row(19).getByRole('button', { name: 'Excluir' }).click();
+  await text('Etapa excluída.');
+  assert.deepEqual([await field().isDisabled(), await button('Adicionar').isDisabled()], [false, false]);
+});
+
+test('NPS-03 AC14: o nome recusado mostra a mensagem junto do formulário ou da etapa, mantém o texto e não grava', async () => {
+  const s = await shop(['Novo', 'Orçamento']);
+  await open(s);
+  for (const [typed, erro] of [['novo', 'Já existe uma etapa chamada "Novo".'], ['   ', 'Digite o nome da etapa.']] as const) {
+    await field().fill(typed);
+    await button('Adicionar').click();
+    await text(erro);
+    assert.equal(await field().inputValue(), typed);
+    assert.equal(await page.locator('.stage-add').evaluate((el) => el.previousElementSibling!.textContent), erro);
+    assert.deepEqual(await flashes(), [erro]);
+  }
+  // The field stops at 40 letters; without that stop the service still refuses.
+  await field().evaluate((el) => el.removeAttribute('maxlength'));
+  await field().fill('x'.repeat(41));
+  await button('Adicionar').click();
+  await text('O nome da etapa pode ter até 40 letras.');
+  assert.equal(await field().inputValue(), 'x'.repeat(41));
+  for (const [typed, erro] of [['NOVO', 'Já existe uma etapa chamada "Novo".'], ['  ', 'Digite o nome da etapa.']] as const) {
+    await nameIn(1).fill(typed);
+    await row(1).getByRole('button', { name: 'Salvar' }).click();
+    await row(1).locator('.stage-error', { hasText: erro }).waitFor();
+    assert.equal(await nameIn(1).inputValue(), typed);
+    assert.deepEqual(await flashes(), [erro]);
+  }
+  assert.deepEqual(await s.names(), ['Novo', 'Orçamento']);
+  await notReloaded();
+});
+
+test('NPS-03 AC15: o texto digitado e não salvo nas outras etapas continua depois de cada ação', async () => {
+  const s = await shop(['A', 'B', 'C']);
+  await open(s);
+  await nameIn(0).fill('rascunho de A');
+  await field().fill('D');
+  await button('Adicionar').click();
+  await listIs(['rascunho de A', 'B', 'C', 'D']);
+  await field().fill('ainda não criada');
+  await nameIn(1).fill('Bê');
+  await row(1).getByRole('button', { name: 'Salvar' }).click();
+  await text('Etapa renomeada.');
+  await listIs(['rascunho de A', 'Bê', 'C', 'D']);
+  await button('Mover A para baixo').click();
+  await listIs(['Bê', 'rascunho de A', 'C', 'D']);
+  await row(3).getByRole('button', { name: 'Excluir' }).click();
+  await listIs(['Bê', 'rascunho de A', 'C']);
+  assert.equal(await field().inputValue(), 'ainda não criada');
+  assert.deepEqual(await s.names(), ['Bê', 'A', 'C']);
+});
+
+test('NPS-03 AC16: com uma ação em andamento os controles de ação do funil ficam desabilitados', async () => {
+  const s = await shop(['A', 'B', 'C']);
+  await open(s);
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  let writes = 0;
+  await page.route('**/painel/api/funil/**', async (route) => {
+    writes++;
+    await held;
+    await route.continue();
+  });
+  const enabled = () => page.locator('main button').evaluateAll((els) => els.filter((el) => !(el as HTMLButtonElement).disabled).length);
+  assert.ok((await enabled()) > 0);
+  await button('Mover B para cima').click();
+  await page.waitForTimeout(200);
+  assert.equal(await enabled(), 0);
+  // Enter in a field asks for nothing either.
+  await field().fill('Enquanto isso');
+  await field().press('Enter');
+  await nameIn(2).press('Enter');
+  await page.waitForTimeout(200);
+  assert.equal(writes, 1);
+  release();
+  await listIs(['B', 'A', 'C']);
+  assert.equal(await button('Adicionar').isDisabled(), false);
+  assert.equal(await field().inputValue(), 'Enquanto isso');
+});
+
+test('NPS-03 AC17: a ação que falha por rede ou erro do servidor mantém a lista e mostra o texto de rede', async () => {
+  const s = await shop(['A', 'B']);
+  await open(s);
+  const NETWORK = 'Não deu para salvar. Confira a conexão e toque de novo.';
+  let mode: 'abort' | '500' = 'abort';
+  await page.route('**/painel/api/funil**', (route) => (mode === 'abort' ? route.abort() : route.fulfill({ status: 500, body: 'erro' })));
+  for (mode of ['abort', '500']) {
+    await field().fill('Nova');
+    await button('Adicionar').click();
+    await text(NETWORK);
+    assert.deepEqual(await flashes(), [NETWORK]);
+    assert.equal(await field().inputValue(), 'Nova');
+    await button('Mover A para baixo').click();
+    await row(0).locator('.stage-error', { hasText: NETWORK }).waitFor();
+    assert.deepEqual(await flashes(), [NETWORK]);
+    await row(1).getByRole('button', { name: 'Excluir' }).click();
+    await row(1).locator('.stage-error', { hasText: NETWORK }).waitFor();
+    await listIs(['A', 'B']);
+    assert.equal(await button('Adicionar').isDisabled(), false);
+  }
+  assert.deepEqual(await s.names(), ['A', 'B']);
+  await notReloaded();
+});
+
+test('NPS-03 AC18: a ação numa etapa que não existe mais mostra "Etapa não encontrada." e relê a lista', async () => {
+  const s = await shop(['A', 'B']);
+  await open(s);
+  // Another tab deletes A and creates C.
+  await ctx.db.delete(funnelStages).where(eq(funnelStages.id, await s.id('A')));
+  await createStage(ctx.db, s.client.id, 'C');
+  await nameIn(0).fill('Outro nome');
+  await row(0).getByRole('button', { name: 'Salvar' }).click();
+  await text('Etapa não encontrada.');
+  await listIs(['B', 'C']);
+  assert.deepEqual(await s.names(), ['B', 'C']);
+  await notReloaded();
+});
+
+test('NPS-03 AC20: depois de uma ação a lista e as contagens são as do servidor', async () => {
+  const s = await shop(['A']);
+  await open(s);
+  await s.contactsIn('A', 4);
+  await createStage(ctx.db, s.client.id, 'De outra aba');
+  assert.deepEqual(await counts(), ['0 contatos']);
+  await field().fill('B');
+  await button('Adicionar').click();
+  await listIs(['A', 'De outra aba', 'B']);
+  assert.deepEqual(await counts(), ['4 contatos', '0 contatos', '0 contatos']);
+});
+
+test('NPS EDGE2: com a sessão vencida, a próxima ação no Funil leva a /login', async () => {
+  const s = await shop(['A']);
+  await open(s);
+  await ctx.db.delete(sessionRows).where(eq(sessionRows.userId, s.user.id));
+  await field().fill('Depois');
+  await button('Adicionar').click();
+  await page.waitForURL('**/login');
+  assert.deepEqual(await s.names(), ['A']);
 });

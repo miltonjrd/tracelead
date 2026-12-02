@@ -298,6 +298,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T12: Ações do Funil sem recarregar
 
+**Status**: Done
 **What**: Ações do Funil sem recarregar
 **Where**: `web/app/painel/funil/funnel-view.tsx`
 **Depends on**: T11
@@ -305,8 +306,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Cada critério de NPS-03 no navegador, com texto digitado preservado e controles desabilitados durante a ação
-- [ ] Gate `full` passa
+- [x] Cada critério de NPS-03 no navegador, com texto digitado preservado e controles desabilitados durante a ação
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
