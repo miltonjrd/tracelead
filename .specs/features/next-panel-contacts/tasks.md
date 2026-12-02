@@ -104,13 +104,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Dentro da transação, contato já `vendeu` não recebe outra venda e a função devolve sem erro
-- [ ] A transação das gravações do painel abre como `IMMEDIATE`
-- [ ] Teste com 100 chamadas simultâneas ao mesmo contato termina com uma venda
-- [ ] Gate `quick` passa
+- [x] Dentro da transação, contato já `vendeu` não recebe outra venda e a função devolve sem erro
+- [x] A transação das gravações do painel abre como `IMMEDIATE`
+- [x] Teste com 100 chamadas simultâneas ao mesmo contato termina com uma venda
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `fix(panel): never record a second sale for a sold contact`
 
 ---

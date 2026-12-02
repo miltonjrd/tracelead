@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { count, eq } from 'drizzle-orm';
+import { contacts, sales } from '../src/db/schema.js';
+import { createUser } from '../src/services/accounts.js';
+import { markSold } from '../src/services/panel.js';
+import { addContact, newClient, newDb } from './resultsSeed.js';
+
+async function setup() {
+  const db = newDb();
+  const client = await newClient(db);
+  const contactId = await addContact(db, client, '2026-11-28');
+  const user = await createUser(db, { username: 'loja', password: 'loja-pass-123', role: 'client', clientId: client.id });
+  return { db, client, contactId, userId: user.id };
+}
+
+const saleCount = (db: ReturnType<typeof newDb>, contactId: number) =>
+  db.select({ n: count() }).from(sales).where(eq(sales.contactId, contactId)).get()!.n;
+
+test('NPC-02 AC11: a second sale mark of the same contact keeps a single sale', async () => {
+  const { db, client, contactId, userId } = await setup();
+  await markSold(db, client.id, contactId, 15000, userId);
+  await markSold(db, client.id, contactId, 99900, userId);
+  assert.equal(saleCount(db, contactId), 1);
+  const [sale] = await db.select().from(sales).where(eq(sales.contactId, contactId));
+  assert.equal(sale!.valorCentavos, 15000);
+  const contact = await db.query.contacts.findFirst({ where: eq(contacts.id, contactId) });
+  assert.equal(contact!.status, 'vendeu');
+});
+
+test('NPC-02 AC11: 100 simultaneous sale marks of the same contact end with one sale in the database', async () => {
+  const { db, client, contactId, userId } = await setup();
+  const results = await Promise.allSettled(Array.from({ length: 100 }, () => markSold(db, client.id, contactId, 15000, userId)));
+  assert.ok(results.every((r) => r.status === 'fulfilled'), 'no call fails');
+  assert.equal(saleCount(db, contactId), 1);
+});
+
+test('NPC-02 AC11: a mark of another store contact is refused and records no sale', async () => {
+  const { db, contactId, userId } = await setup();
+  const other = await newClient(db, 'Loja B');
+  await assert.rejects(markSold(db, other.id, contactId, 15000, userId));
+  assert.equal(saleCount(db, contactId), 0);
+});

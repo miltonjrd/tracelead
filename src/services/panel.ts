@@ -155,6 +155,9 @@ async function requireContact(db: Db, clientId: number, contactId: number): Prom
   return contact;
 }
 
+/** Panel writes take the database write lock up front, so another process waits instead of failing on a stale snapshot. */
+const WRITE = { behavior: 'immediate' } as const;
+
 export async function markSold(
   db: Db,
   clientId: number,
@@ -165,12 +168,15 @@ export async function markSold(
 ): Promise<void> {
   await requireContact(db, clientId, contactId);
   db.transaction((tx) => {
+    // Read inside the write lock: a second mark (double click, two tabs) finds the sale already there.
+    const current = tx.select({ status: contacts.status }).from(contacts).where(eq(contacts.id, contactId)).get();
+    if (current?.status === 'vendeu') return;
     tx.insert(sales)
       .values({ clientId, contactId, valorCentavos, soldAt: now, marcadoPor: userId, createdAt: now, updatedAt: now })
       .run();
     keepMark(tx, contactId, now);
     tx.update(contacts).set({ status: 'vendeu', statusAt: now }).where(eq(contacts.id, contactId)).run();
-  });
+  }, WRITE);
 }
 
 export async function markNotBought(db: Db, clientId: number, contactId: number, now = Date.now()): Promise<void> {
@@ -178,7 +184,7 @@ export async function markNotBought(db: Db, clientId: number, contactId: number,
   db.transaction((tx) => {
     keepMark(tx, contactId, now);
     tx.update(contacts).set({ status: 'nao_comprou', statusAt: now }).where(eq(contacts.id, contactId)).run();
-  });
+  }, WRITE);
 }
 
 /** Undoes "vendeu" / "não comprou". A sale already sent to Google Ads can only be fixed by the admin. */
@@ -197,13 +203,13 @@ export async function reopen(db: Db, clientId: number, contactId: number, now = 
       if (sale) tx.delete(sales).where(eq(sales.id, sale.id)).run();
       keepMark(tx, contactId, now);
       tx.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId)).run();
-    });
+    }, WRITE);
     return;
   }
   db.transaction((tx) => {
     keepMark(tx, contactId, now);
     tx.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId)).run();
-  });
+  }, WRITE);
 }
 
 export function isOrigem(v: unknown): v is Origem {
