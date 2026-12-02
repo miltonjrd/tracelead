@@ -69,8 +69,8 @@ export function useContacts(inicial: PanelDto) {
     }
   }
 
-  /** `quiet` leaves the error to the caller, which shows it in its own window. */
-  async function act(id: number, acao: Action, body: Record<string, unknown> = {}, opts: { quiet?: boolean; saved?: () => void } = {}): Promise<string | null> {
+  /** `quiet` says whether the caller's window is still there to show the error; if not, it goes to the contact. */
+  async function act(id: number, acao: Action, body: Record<string, unknown> = {}, opts: { quiet?: () => boolean; saved?: () => void } = {}): Promise<string | null> {
     setBusy((now) => new Set(now).add(id));
     setErrors(({ [id]: _, ...rest }) => rest);
     const error = await request(id, acao, body);
@@ -79,7 +79,7 @@ export function useContacts(inicial: PanelDto) {
     if (error === null) opts.saved?.();
     else {
       setAviso(null);
-      if (!opts.quiet) setErrors((now) => ({ ...now, [id]: error }));
+      if (!opts.quiet?.()) setErrors((now) => ({ ...now, [id]: error }));
     }
     await reread();
     setBusy((now) => new Set([...now].filter((other) => other !== id)));

@@ -381,3 +381,34 @@ test('NPC-02 AC10: a origem que não grava deixa a janela aberta com o erro, sem
   assert.equal(await row('Bruno Nunes').locator('.badge').textContent(), 'Desconhecido');
   assert.equal((await read(bruno.id)).origem, 'desconhecida');
 });
+
+test('NPC-02 AC11: "Não comprou" numa aba desatualizada mantém a venda e mostra o estado atual', async () => {
+  const ana = await addContact('Ana Lima');
+  await open();
+  await markSold(ctx.db, ctx.client.id, ana.id, 15000, ctx.user.id);
+  await row('Ana Lima').getByRole('button', { name: 'Não comprou' }).click();
+  await marked('Ana Lima').getByRole('alert').filter({ hasText: 'Esse contato já foi marcado como vendido.' }).waitFor();
+  assert.match((await marked('Ana Lima').textContent())!, /Vendeu/);
+  assert.equal(await toast().isVisible(), false);
+  assert.equal((await read(ana.id)).status, 'vendeu');
+  assert.equal((await ctx.db.select().from(sales)).length, 1);
+});
+
+test('NPC-02 AC10: venda que falha com a janela já fechada mostra o erro junto do contato', async () => {
+  const ana = await addContact('Ana Lima');
+  await open();
+  let release!: () => void;
+  const gate = new Promise<void>((done) => (release = done));
+  await page.route('**/painel/api/contatos/*/venda', async (route) => {
+    await gate;
+    await route.abort();
+  });
+  await row('Ana Lima').getByRole('button', { name: 'Vendeu' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('15000');
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  release();
+  await row('Ana Lima').getByRole('alert').filter({ hasText: NETWORK }).waitFor();
+  assert.equal((await read(ana.id)).status, 'aberto');
+});

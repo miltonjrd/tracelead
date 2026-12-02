@@ -1,6 +1,6 @@
 // @jsxRuntime automatic
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 import { AlertsBlock } from '../../lib/alerts/alerts-block.js';
@@ -20,15 +20,25 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
   const [sale, setSale] = useState<RowDto | null>(null);
   /** The same for the origin window. */
   const [origin, setOrigin] = useState<RowDto | null>(null);
+  /** The contact of whichever window is open now; an answer may arrive after its window is gone. */
+  const open = useRef<RowDto | null>(null);
   const openWindow = (set: (row: RowDto) => void) => (row: RowDto) => {
     contacts.hold();
+    open.current = row;
     set(row);
   };
   const closeWindow = () => {
+    open.current = null;
     setSale(null);
     setOrigin(null);
     contacts.release();
   };
+  /** An action sent from a window: it shows the error while open, and a late success closes no other one. */
+  const fromWindow = (row: RowDto, acao: 'venda' | 'origem', body: Record<string, unknown>) =>
+    contacts.act(row.id, acao, body, {
+      quiet: () => open.current === row,
+      saved: () => void (open.current === row && closeWindow()),
+    });
   return (
     <>
       <FilterBar {...contacts.dados} />
@@ -45,7 +55,7 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
             <OriginDialog
               row={origin}
               busy={contacts.busy.has(origin.id)}
-              onChoose={(origem) => contacts.act(origin.id, 'origem', { origem }, { quiet: true, saved: closeWindow })}
+              onChoose={(origem) => fromWindow(origin, 'origem', { origem })}
               onClose={closeWindow}
             />
           )
@@ -55,7 +65,7 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
             <SaleDialog
               row={sale}
               busy={contacts.busy.has(sale.id)}
-              onConfirm={(valor) => contacts.act(sale.id, 'venda', { valor }, { quiet: true, saved: closeWindow })}
+              onConfirm={(valor) => fromWindow(sale, 'venda', { valor })}
               onClose={closeWindow}
             />
           )
