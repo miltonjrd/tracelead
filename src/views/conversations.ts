@@ -36,11 +36,14 @@ export function formatSpan(ms: number): string {
   return `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
+/** Share of the conversations in a band, whole percent. */
+export const bandShare = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : '—');
+
 export function bandsTable(counts: BucketCounts, total: number): SafeHtml {
   return html`<div class="table-wrap"><table>
     <thead><tr><th>Primeira resposta</th><th class="num">Conversas</th><th class="num">%</th></tr></thead>
     <tbody>${BUCKETS.map(
-      (b) => html`<tr><td>${BUCKET_LABEL[b]}</td><td class="num">${counts[b]}</td><td class="num">${total ? `${Math.round((counts[b] / total) * 100)}%` : '—'}</td></tr>`,
+      (b) => html`<tr><td>${BUCKET_LABEL[b]}</td><td class="num">${counts[b]}</td><td class="num">${bandShare(counts[b], total)}</td></tr>`,
     )}</tbody>
   </table></div>`;
 }

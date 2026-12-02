@@ -121,6 +121,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T3: Dados de Resultados no serviço
 
+**Status**: Done
 **What**: Dados de Resultados no serviço
 **Where**: `src/services/resultsDto.ts`
 **Depends on**: T2
@@ -128,9 +129,9 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] `loadResults` devolve período, cartões, gráfico, quebras, atendimento e esperas
-- [ ] Os casos de `client-results` cobertos em `test/resultsView.test.ts` passam contra o serviço
-- [ ] Gate `quick` passa
+- [x] `loadResults` devolve período, cartões, gráfico, quebras, atendimento e esperas
+- [x] Os casos de `client-results` cobertos em `test/resultsView.test.ts` passam contra o serviço
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
