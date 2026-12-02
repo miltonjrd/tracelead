@@ -361,14 +361,15 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] Menu com Contatos, Resultados, Funil e WhatsApp, o item atual marcado, contador de leads sem resposta só para loja com alerta, “Trocar senha” e “Sair”
-- [ ] Carrega o estilo por `cssUrl()` e nenhum estilo em linha
-- [ ] `/painel/whatsapp` passa a usar o layout
-- [ ] Teste compara itens, ordem e endereços com `panelNav` do Fastify
-- [ ] Gate `full` passa
+- [x] Menu com Contatos, Resultados, Funil e WhatsApp, o item atual marcado, contador de leads sem resposta só para loja com alerta, “Trocar senha” e “Sair”
+- [x] Carrega o estilo por `cssUrl()` e nenhum estilo em linha
+- [x] `/painel/whatsapp` passa a usar o layout
+- [x] Teste compara itens, ordem e endereços com `panelNav` do Fastify
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(web): add the panel shell with the menu`
 
 ---

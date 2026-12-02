@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { startInternalApi } from '../../src/internalApi.js';
 import { login } from '../helpers.js';
-import { seed, startNext } from './harness.js';
+import { listen, seed, startNext, startProxy } from './harness.js';
 
 const TOKEN = 'token-do-navegador';
 const CONFIRM = 'Desconectar o WhatsApp? Novos contatos deixam de chegar.';
@@ -12,6 +12,8 @@ const UNAVAILABLE = 'Não foi possível consultar o WhatsApp. Tente de novo em i
 
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
+/** The stylesheet and fonts of the screen come from Fastify, as they do behind Caddy. */
+let proxy: Awaited<ReturnType<typeof startProxy>>;
 let api: NonNullable<Awaited<ReturnType<typeof startInternalApi>>>;
 let apiPort: number;
 let browser: Browser;
@@ -42,10 +44,11 @@ before(async () => {
   api = await startApi(0);
   apiPort = (api.server.address() as { port: number }).port;
   next = await startNext({ DATABASE_PATH: ctx.path, INTERNAL_API_TOKEN: TOKEN, INTERNAL_API_URL: `http://127.0.0.1:${apiPort}` });
+  proxy = await startProxy({ next: next.url, fastify: await listen(ctx.app) });
   browser = await chromium.launch();
   bctx = await browser.newContext();
   const sid = (await login(ctx.app, 'loja', 'loja-pass-123')).slice('sid='.length);
-  await bctx.addCookies([{ name: 'sid', value: sid, url: next.url }]);
+  await bctx.addCookies([{ name: 'sid', value: sid, url: proxy.url }]);
   // Runs in the browser, outside the page's policy.
   await bctx.addInitScript(`document.addEventListener('securitypolicyviolation', (e) => console.error('CSP ' + e.violatedDirective + ' ' + e.blockedURI))`);
 });
@@ -59,6 +62,7 @@ beforeEach(async () => {
 });
 after(async () => {
   await browser?.close();
+  await proxy?.stop();
   await next?.stop();
   await api?.close();
   await ctx.app.close();
@@ -72,7 +76,7 @@ const qr = () => page.getByRole('img', { name: 'QR code para conectar o WhatsApp
 
 /** Opens the screen and marks the document, so a reload would be noticed. */
 async function openScreen() {
-  await page.goto(`${next.url}/painel/whatsapp`);
+  await page.goto(`${proxy.url}/painel/whatsapp`);
   await page.waitForLoadState('networkidle');
   await page.evaluate('window.__semRecarga = true');
 }

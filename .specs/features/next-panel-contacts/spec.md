@@ -56,6 +56,11 @@ Explicitly excluded. Documented to prevent scope creep.
 | Texto "Sai da lista em N dias" | Mantida a regra da tela de hoje: o aviso aparece só nos últimos 2 dias da janela, então N é 1 ou 2 (ou "Sai da lista hoje"); "em 3 dias" da tarefa T3 é só exemplo de formato | O pedido é a tela igual à de hoje, e mudar a regra mudaria o HTML do Fastify | n |
 | Dados extras no `PanelDto` | Além dos campos do design, o DTO traz `tituloMarcados`, `periodoRotulo`, `atalhos`, `totalMarcados.valor` e aceita `hasContacts` opcional para `semContatoAinda` | A tela do Next não repete texto nem regra; só acrescenta campos | n |
 | Execução sem o usuário | Decisões que a spec e o design não fecham são tomadas pelo agente e registradas nesta tabela, com o motivo, no mesmo commit da tarefa | Usuário: "Não pergunte nada, pois vou estar fora do PC. Só execute e deixe na spec suas assumptions" | y |
+| Testes do spike diante do menu | Os testes da tela de WhatsApp (`screen.test.ts` C18 e C19) conferem o botão só dentro do corpo da tela, e os do navegador (`browser.test.ts`) abrem a tela pelo proxy do harness, com o `app.css` do Fastify | O menu traz o botão "Sair" e o estilo vem do Fastify; as afirmações do spike seguem as mesmas, sobre o corpo da tela | n |
+| Marcar o item ativo do menu | Componente de navegador (`web/app/painel/nav.tsx`) que lê o caminho; um layout não vê o caminho | A `Where` da T13 só cita o layout; o arquivo a mais é o que a marcação do item exige | n |
+| Ícone do menu | `/static/icon.svg` sem o hash da versão | `web/lib/assets.ts` só devolve o hash do `app.css`; o ícone quase não muda | n |
+| Filtros guardados e etapa excluída | `decodeFilters` aceita a lista de etapas da loja e descarta a etapa que não existe mais; a data só é validada pelo formato, como `parsePanelQuery` faz | O proxy lê as etapas da loja para aplicar NPC-03 AC6 | n |
+| `/painel?` sem nada depois | Tratado como `/painel` sem parâmetro | O Next entrega o endereço sem o `?` vazio | n |
 
 **Open questions:** none - todas resolvidas na tabela acima; as linhas `n` são defaults para o usuário corrigir na aprovação.
 

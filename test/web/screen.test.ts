@@ -194,12 +194,15 @@ test('C17: com o limite atingido a tela mostra "Limite de conexões atingido"', 
   }
 });
 
+/** The screen itself: the menu around it has its own buttons ("Sair"). */
+const inScreen = (html: string) => html.match(/<main\b[\s\S]*<\/main>/)![0];
+
 test('C18: loja cloud vê que não há nada para conectar, sem botão', async () => {
   await ctx.db.update(clients).set({ whatsappMode: 'cloud' }).where(eq(clients.id, ctx.client.id));
   const calls = apiLog.length;
   const body = await page();
   assert.match(body, /Este cliente usa a Cloud API da Meta.*Não há nada para conectar aqui\./);
-  assert.doesNotMatch(body, /<button/);
+  assert.doesNotMatch(inScreen(body), /<button/);
   assert.equal(apiLog.length, calls);
 });
 
@@ -227,7 +230,7 @@ test('C19: worker com erro, fora do ar ou mudo gera a mensagem de falha, sem "De
     const start = performance.now();
     const body = await page();
     assert.ok(body.includes(UNAVAILABLE), what);
-    assert.doesNotMatch(body, /Desconectado|ainda não está conectado|<button/, what);
+    assert.doesNotMatch(inScreen(body), /Desconectado|ainda não está conectado|<button/, what);
     return performance.now() - start;
   };
   try {
