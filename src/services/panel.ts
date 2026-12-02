@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, funnelStages, ORIGENS, sales, type Client, type Contact, type Origem, type Sale } from '../db/schema.js';
 import { keepMark } from './marks.js';
@@ -60,7 +60,7 @@ export function parsePanelQuery(raw: Record<string, unknown> = {}): Required<Pan
   };
 }
 
-export async function listPanel(db: Db, client: Client, now = Date.now(), query: PanelQuery = {}) {
+function listFilters(client: Client, query: PanelQuery, now: number) {
   const startOfToday = fromLocal(localDate(now, client.timezone), client.timezone);
   const q = (query.q ?? '').trim();
   const digits = q.replace(/\D/g, '');
@@ -87,6 +87,25 @@ export async function listPanel(db: Db, client: Client, now = Date.now(), query:
     search,
     origem,
   );
+  return { startOfToday, q, de, ate, search, origem, periodo, open };
+}
+
+/** The "open contacts" condition of the list for these filters; the list and the new-contact count share it. */
+export function openFilter(client: Client, query: PanelQuery, now: number) {
+  return listFilters(client, query, now).open;
+}
+
+/** Open contacts that match the list filters and first wrote after `since`: what the list would gain on a reload. */
+export async function countNewContacts(db: Db, client: Client, query: PanelQuery, since: number, now = Date.now()): Promise<number> {
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(contacts)
+    .where(and(openFilter(client, query, now), gt(contacts.firstMessageAt, since)));
+  return n;
+}
+
+export async function listPanel(db: Db, client: Client, now = Date.now(), query: PanelQuery = {}) {
+  const { startOfToday, q, de, ate, search, origem, periodo, open } = listFilters(client, query, now);
   const [{ total }] = await db.select({ total: count() }).from(contacts).where(open);
   const size = query.size ?? PAGE_SIZE;
   const pages = Math.max(1, Math.ceil(total / size));

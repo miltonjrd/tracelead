@@ -126,13 +126,14 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `openFilter(client, query, now)` extraído de `listPanel`, sem mudar o resultado da lista
-- [ ] `countNewContacts(db, client, query, since, now)` conta contatos em aberto que casam com os filtros e têm `firstMessageAt > since`
-- [ ] Testes: filtro de busca, origem, etapa e período; marcado e de outra loja não contam
-- [ ] Gate `quick` passa
+- [x] `openFilter(client, query, now)` extraído de `listPanel`, sem mudar o resultado da lista
+- [x] `countNewContacts(db, client, query, since, now)` conta contatos em aberto que casam com os filtros e têm `firstMessageAt > since`
+- [x] Testes: filtro de busca, origem, etapa e período; marcado e de outra loja não contam
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(panel): count new contacts with the list filters`
 
 ---
