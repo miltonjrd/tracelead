@@ -234,12 +234,13 @@ T31 → T32 → T33 → T34 → T35 → T36 → T37 → T38
 
 **Done when**:
 
-- [ ] `startProxy` reencaminha `/painel`, `/painel/api/`, `/painel/whatsapp` e `/_next/` ao Next e o resto ao Fastify, com a regra que diferencia maiúsculas e minúsculas
-- [ ] Os testes do spike seguem verdes
-- [ ] Gate `full` passa
+- [x] `startProxy` reencaminha `/painel`, `/painel/api/`, `/painel/whatsapp` e `/_next/` ao Next e o resto ao Fastify, com a regra que diferencia maiúsculas e minúsculas
+- [x] Os testes do spike seguem verdes
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `test(web): add a proxy that mirrors the Caddy routes`
 
 ---
