@@ -279,6 +279,7 @@ T15 → T16 → T17 → T18 → T19
 
 ### T11: Tela Funil
 
+**Status**: Done
 **What**: Tela Funil
 **Where**: `web/app/painel/funil/page.tsx`
 **Depends on**: T10
@@ -286,8 +287,8 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [ ] Lista e estado vazio com o conteúdo de `.specs/features/next-panel-store/captures/funil-desktop.png`, `.specs/features/next-panel-store/captures/funil-mobile.png`, `.specs/features/next-panel-store/captures/funil-vazio-desktop.png` e `.specs/features/next-panel-store/captures/funil-vazio-mobile.png`
-- [ ] Gate `full` passa
+- [x] Lista e estado vazio com o conteúdo de `.specs/features/next-panel-store/captures/funil-desktop.png`, `.specs/features/next-panel-store/captures/funil-mobile.png`, `.specs/features/next-panel-store/captures/funil-vazio-desktop.png` e `.specs/features/next-panel-store/captures/funil-vazio-mobile.png`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
