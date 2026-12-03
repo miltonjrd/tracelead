@@ -100,6 +100,9 @@ test('NAR-01 AC17: a 1280 px, a coluna lateral da ficha fica dentro da largura, 
   const page = await screen(talk, 1280);
   assert.deepEqual(await problems(page), []);
   assert.equal(await page.getByLabel('Motivo de perda').count(), 1);
+  // The side column keeps about the width of its capture; the messages are the ones that give way.
+  const side = await page.locator('main aside').evaluate((el) => el.getBoundingClientRect().width);
+  assert.ok(side >= 370 && side <= 376, `coluna lateral com ${side} px`);
   // The cards of the side column end inside the content, which keeps its own margin to the window.
   const main = await page.locator('main').evaluate((el) => el.getBoundingClientRect().right);
   const cards = await page.locator('main aside .card, main aside select, main aside textarea').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().right));

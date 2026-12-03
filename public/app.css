@@ -1409,6 +1409,13 @@ tbody tr:last-child td {
   }
 }
 
+/* A wide window keeps the side column of the reading note at the width of its capture. */
+@media (min-width: 1100px) {
+  .conv-layout {
+    grid-template-columns: minmax(0, 1fr) 374px;
+  }
+}
+
 .thread {
   display: flex;
   flex-direction: column;
