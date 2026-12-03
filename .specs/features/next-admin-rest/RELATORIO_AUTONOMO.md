@@ -48,3 +48,33 @@
 
 ## Fechamento
 - check_proofs em 364d00e: 49 provas com teste verdes, 14 fotos aguardando julgamento, build limpo. `Run web` saiu com 1 falha: `test/web/alerts.test.ts` NPC-EDGE 2 (`net::ERR_ABORTED` no `waitForURL`). Instável e anterior à feature: falhou 2 de 8 vezes em 4969c9c e 2 de 5 no HEAD. Teste não alterado.
+
+## Passada de correção (rodada 1 do Verifier e das telas)
+
+Onde esta seção diverge das anteriores (largura a 1280 px, coluna de 304 px, critérios em 3 e 2), vale esta.
+
+### Fechados
+- Achado 2 e as três linhas `differs` das telas: `7f3fc12`.
+- Coluna lateral da ficha: `0d5ae4a`.
+- Achado 3 (C22): `e852b0c`.
+- Achado 4: `1feb915`. Achado 5: `1e71e4a`. Achado 6: `138206f`.
+- Achado 7: `2d4bcb7`.
+- Os testes dos achados 4 a 7 foram conferidos contra o código quebrado de propósito (ou o anterior) e falharam; o C22 novo falhou com regras escritas à mão em `web/lib/adminAnalysis.ts`.
+
+### Decisões do orquestrador, com o usuário ausente, e como desfazer
+- Largura dos campos (`.grid-form`): o conserto vale só até 760 px. Acima disso, Sistema, Conversas, Novo cliente e Vendas voltam ao layout das capturas aprovadas, com a sobreposição e o placeholder inteiro. Nenhuma linha em `Differences from the source` e nenhum AD. Desfazer: `git revert 7f3fc12` (a sobreposição some em qualquer largura; falta então a aprovação e a linha na tabela).
+- Coluna lateral da ficha: 374 px a partir de 1100 px de janela, terminando em x=1214; a coluna das mensagens encolheu de cerca de 608 para 538 px. Os critérios quebram como na captura, não mais em 3 e 2. Entre 761 e 1099 px fica a proporção 2:1 de antes. Desfazer: `git revert 0d5ae4a`.
+- C22: o teste fixa o que o servidor do Next importa dos serviços e proíbe contas de data, limite, ordenação e corte nas telas do admin. É uma checagem de texto: pega os modos comuns de reescrever uma regra, não todos (um `.filter` novo, por exemplo, passa). Um import novo e legítimo exige atualizar a lista. Desfazer: `git revert e852b0c`.
+- Achado 7: critério novo NAR-06 AC1 (C64), **não aprovado pelo usuário**, com história própria na spec. Vale para Google Ads, análise e Opções; os campos secretos enviados continuam esvaziando. Em `verification.md`, a linha C64 diz que o Verifier não a julgou. Desfazer: `git revert 2d4bcb7`.
+- Fotos retiradas de novo: `sistema-desktop`, `conversas-desktop` e `conversa-desktop` (`.running.png`). `screens.md` não foi alterado: a rodada 2 é do agente de telas.
+
+### Pendências para o usuário
+- Achado 1, aberto: `test/web/alerts.test.ts` NPC-EDGE 2 é instável e anterior à feature (falhou 2 de 8 em 4969c9c). O teste não foi alterado; a coluna `Closed` fica vazia, e por isso `validate_verification.py` não vai passar.
+- A sobreposição dos campos a 1280 px (Sistema e Conversas) continua, como nas capturas. Consertar pede aprovação e linha em `Differences from the source`.
+- "Salvar" da análise, "Limpar conversa" e "Ignorar contato" usam o limite de 3 s em `web/lib/worker.ts`: um apagamento demorado responderia como falha de rede com o worker ainda apagando. Observação sem reprodução; não alterado.
+
+### Testes desta passada
+- `npm run typecheck` e `npm run web:build` limpos.
+- `test/web/`: adminConversation, adminSystem, adminOptions e adminWidth, 62 de 62; adminScreens, adminSales e adminNewStore, 19 de 19.
+- `test/`: adminSystemView 8 de 8; webAssets passou.
+- `check_proofs.py` e a suíte inteira não rodaram (passo seguinte do orquestrador).
