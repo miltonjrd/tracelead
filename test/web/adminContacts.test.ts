@@ -50,7 +50,7 @@ const answer = (page: Page, accept: boolean) => {
   return seen;
 };
 
-test('NAD-02 AC1 AC3 AC4: "Sem origem", "Todos (60 dias)", voltar e avançar mostram a lista sem recarregar, com filtro no endereço', async () => {
+test('NAD-02 AC3: "Sem origem", "Todos (60 dias)", voltar e avançar mostram a lista sem recarregar, com filtro no endereço', async () => {
   await lead('Sem Origem');
   await lead('Do Maps', { origem: 'maps' });
   const { page } = await admin.window();
