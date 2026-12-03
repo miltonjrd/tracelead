@@ -347,7 +347,16 @@ test('NPS-01 AC7: voltar e avançar mostram o período do endereço', async () =
 });
 
 test('NPS-01 AC8: a leitura que falha mantém a tela e o endereço, sem mensagem, e repete a cada 5 segundos', async () => {
+  // The browser's clock is the test's: the interval is exact whatever the load of the machine.
+  await page.clock.install();
   await open('?atalho=7');
+  await page.clock.pauseAt(Date.now() + 60_000);
+  /** Waits in real time for the request, and for the screen to deal with its answer. */
+  const asks = async (n: number) => {
+    for (let i = 0; calls < n && i < 100; i++) await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(calls, n);
+  };
   const before = await shown();
   const body = await page.locator('main').innerText();
   let calls = 0;
@@ -358,23 +367,24 @@ test('NPS-01 AC8: a leitura que falha mantém a tela e o endereço, sem mensagem
     return route.continue();
   });
   await shortcut('30 dias').click();
-  await page.waitForTimeout(1_000);
+  await asks(1);
   assert.deepEqual(await shown(), before);
   assert.equal(await page.locator('main').innerText(), body, 'nenhuma mensagem');
   assert.equal(search(), '?atalho=7');
-  await page.waitForTimeout(5_000);
-  assert.equal(calls, 2);
+  await page.clock.runFor(4_900);
+  await asks(1);
+  await page.clock.runFor(100);
+  await asks(2);
   assert.deepEqual(await shown(), before);
-  assert.equal(await page.locator('main').innerText(), body);
+  assert.equal(await page.locator('main').innerText(), body, 'nenhuma mensagem');
   assert.equal(search(), '?atalho=7');
+  await page.clock.runFor(4_900);
+  await asks(2);
+  await page.clock.runFor(100);
   await text(range(day(29), day(0)));
   assert.equal(search(), '?atalho=30');
   assert.equal(await conversas(), '4');
   assert.deepEqual(asked.map((a) => a.search), ['?atalho=30', '?atalho=30', '?atalho=30']);
-  for (const i of [1, 2]) {
-    const gap = asked[i]!.at - asked[i - 1]!.at;
-    assert.ok(gap >= 4_900 && gap < 7_000, `intervalo de ${gap} ms`);
-  }
   await notReloaded();
 });
 
