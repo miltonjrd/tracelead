@@ -522,3 +522,46 @@ test('NAR-04 AC7: recarregar ou fechar a aba com a ficha não salva mostra o avi
   assert.equal(page.isClosed(), false);
   await inPlace(page);
 });
+
+test('NAR-04 AC1: o que é digitado com o "Salvar ficha" pendente continua não salvo', async () => {
+  const c = await talk();
+  const page = await screen(c.path);
+  const held = await hold(page, '**/admin/api/lojas/*/conversas/*/ficha');
+  await obs(page).fill('enviado');
+  await save(page).click();
+  await obs(page).fill('digitado depois');
+  await held.release();
+  await notice(page, 'Ficha salva.');
+  assert.deepEqual([await obs(page).inputValue(), (await notes())[0]!.observation], ['digitado depois', 'enviado']);
+  const seen = dialogs(page);
+  seen.accept = false;
+  await page.getByRole('link', { name: '← Conversas' }).click();
+  await until(() => seen.asked, [ASK]);
+  assert.equal(address(page), c.path);
+});
+
+test('NAR-04 AC5: salvar a ficha com a outra página de mensagens pendente relê a página e não volta à ficha antiga', async () => {
+  const c = await talk({ texts: 201 });
+  const page = await screen(c.path);
+  // The first answer of page 2 is taken before the note is saved, and delivered after.
+  let asked = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((done) => (release = done));
+  await page.route(/\/admin\/api\/lojas\/\d+\/conversas\/\d+\?pagina=2/, async (route) => {
+    if (asked++) return route.continue();
+    const old = await route.fetch();
+    await gate;
+    await route.fulfill({ response: old }).catch(() => {});
+  });
+  await page.getByRole('link', { name: '↑ Mensagens anteriores' }).click();
+  await page.locator('.skeleton').waitFor();
+  await obs(page).fill('salvo na espera');
+  await save(page).click();
+  await notice(page, 'Ficha salva.');
+  await page.getByText('Página 2 de 2.').waitFor();
+  release();
+  await page.waitForTimeout(500);
+  assert.equal(asked, 2, 'a página foi lida de novo');
+  assert.equal(await obs(page).inputValue(), 'salvo na espera');
+  assert.match((await page.locator('#ficha').textContent())!, /Salva em /);
+});
