@@ -3,17 +3,17 @@
 **Verifier**: independent sub-agent (author != verifier)
 **Round**: 2
 
-Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Round 1 pictures taken at 364d00e after `npm run web:build`, Chromium, 1280x800 and 390x844 at 1x, full page, on `startAdmin` with a temporary database and the walk seed.
+Pictures taken after `npm run web:build`, Chromium, 1280x800 and 390x844 at 1x, full page, on `startAdmin` with a temporary database and the walk seed. `sistema-desktop`, `sistema-mobile`, `conversas-desktop`, `conversas-mobile` and `conversa-desktop` were taken at 3cdf0de and judged with AD-005; the other nine at 364d00e.
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
 | `captures/exportacoes-desktop.running.png` | `captures/exportacoes-desktop.png` | matches | none |
 | `captures/exportacoes-mobile.running.png` | `captures/exportacoes-mobile.png` | matches | none |
-| `captures/sistema-desktop.running.png` | `captures/sistema-desktop.png` | matches | round 2: the 2 rows that differed are the same |
+| `captures/sistema-desktop.running.png` | `captures/sistema-desktop.png` | matches | none |
 | `captures/sistema-mobile.running.png` | `captures/sistema-mobile.png` | matches | none |
 | `captures/atendimento-desktop.running.png` | `captures/atendimento-desktop.png` | matches | none |
 | `captures/atendimento-mobile.running.png` | `captures/atendimento-mobile.png` | matches | none |
-| `captures/conversas-desktop.running.png` | `captures/conversas-desktop.png` | matches | round 2: the 1 row that differed is the same |
+| `captures/conversas-desktop.running.png` | `captures/conversas-desktop.png` | matches | none |
 | `captures/conversas-mobile.running.png` | `captures/conversas-mobile.png` | matches | none |
 | `captures/conversa-desktop.running.png` | `captures/conversa-desktop.png` | matches | none |
 | `captures/conversa-mobile.running.png` | `captures/conversa-mobile.png` | matches | none |
@@ -64,9 +64,9 @@ Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Roun
 | card `Gasto do Google Ads`: disabled `Sincronizar agora`, `Credenciais da API` chip `faltando`, `Customer ID deste cliente` | same |  |
 | sentence `Roda todo dia às 6h…` and table Quando, Status, Detalhe with chip `erro`, `invalid_grant` | same | dates, times and the file or script identifiers follow the day and the run |
 | card `Configuração do Google Ads deste cliente`: title and intro with inline code | same |  |
-| eight config fields with these labels and values, five in the first row and three in the second | same |  |
-| config fields: width and overlap at 1280 px | same | round 2: fixed-width inputs overlapping their neighbours, `OAuth client secret` passing the card edge, as the capture draws |
-| placeholder `usa o padrão do servidor` (Developer token, OAuth client secret, Refresh token) | same | round 2: whole text |
+| eight config fields with these labels and values | same | listed difference (AD-005): four and four; the capture draws five and three. `OAuth client secret` opens the second row, same reading order |
+| config fields: width and overlap at 1280 px | same | listed difference (AD-005): separated, all inside the card |
+| placeholder `usa o padrão do servidor` (Developer token, OAuth client secret, Refresh token) | same | whole text |
 | sentence about secret fields with the `google-auth` command | same |  |
 | buttons `Salvar` and `Voltar ao padrão do servidor` | same |  |
 | card `Análise de conversas`: intro, `Modo`, three radios with descriptions, `Conteúdo` selected | same |  |
@@ -90,7 +90,7 @@ Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Roun
 | card `Gasto do Google Ads`: disabled `Sincronizar agora`, `Credenciais da API` chip `faltando`, `Customer ID deste cliente` | same |  |
 | sentence `Roda todo dia às 6h…` and table Quando, Status, Detalhe with chip `erro`, `invalid_grant` | same | dates, times and the file or script identifiers follow the day and the run |
 | card `Configuração do Google Ads deste cliente`: title and intro with inline code | same |  |
-| eight config fields in two columns, four rows | same | listed difference (AD-004): no overlap, inside the card; the placeholder is cut as `usa o padrão do serv` in the narrower input |
+| eight config fields in two columns, four rows | same | no overlap, inside the card; placeholder cut as `usa o padrão do serv`, as in the capture |
 | sentence about secret fields with the `google-auth` command | same |  |
 | buttons `Salvar` and `Voltar ao padrão do servidor` | same |  |
 | card `Análise de conversas`: intro, `Modo`, three radios with descriptions, `Conteúdo` selected | same |  |
@@ -102,7 +102,7 @@ Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Roun
 | label `RETENÇÃO`, sentence, table with `ok`, `0 conversas apagadas` | same | dates, times and the file or script identifiers follow the day and the run |
 | card `Backup do banco`: `Fazer backup agora`, sentence, table with `ok` and file | same | dates, times and the file or script identifiers follow the day and the run |
 | hours table scrolls inside its frame, cut at `Fim` | same |  |
-| page within 390 px | same | listed difference: the capture is 398 px wide, the picture 390 px |
+| page within 390 px | same | capture and picture are 390 px wide |
 
 ### `captures/atendimento-desktop.running.png`
 
@@ -155,7 +155,7 @@ Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Roun
 | title `Conversas` and button `Opções da ficha` on the right | same |  |
 | filter card: Buscar telefone ou nome, Última mensagem de, até, Origem, Resultado, Situação, Ficha, in this order | same |  |
 | filter grid: five fields in the first row, two in the second | same |  |
-| filter fields: width and overlap at 1280 px | same | round 2: `Buscar` under `Última mensagem de` and `Situação` under `Ficha`, as the capture draws |
+| filter fields: width and overlap at 1280 px | same | listed difference (AD-005): separated, all inside the card |
 | buttons `Filtrar`, `Limpar filtros`; `Sortear [5] conversas sem ficha`; `Sortear conversas` | same |  |
 | sentence `4 conversas, da mais recente para a mais antiga.` | same |  |
 | table: Contato, Origem, Resultado, Ficha, Última mensagem, Falou por último | same |  |
@@ -169,7 +169,7 @@ Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Roun
 | menu strip: Clientes, Sem resposta `1`, Relatório, `Atend` cut at the right edge, no item underlined in the visible part | same | picture taken on opening the address; see Notes |
 | title `Conversas` and button `Opções da ficha` on the right | same |  |
 | filter card: Buscar telefone ou nome, Última mensagem de, até, Origem, Resultado, Situação, Ficha, in this order | same |  |
-| filter grid in two columns | same | listed difference (AD-004): no overlap, `Situação` inside the card, page 390 px (capture 460 px) |
+| filter grid in two columns | same | no overlap, `Situação` inside the card; capture and picture are 390 px wide |
 | buttons `Filtrar`, `Limpar filtros`; `Sortear [5] conversas sem ficha`; `Sortear conversas` | same |  |
 | sentence `4 conversas, da mais recente para a mais antiga.` | same |  |
 | buttons wrap: `Sortear conversas` on its own line | same |  |
@@ -191,12 +191,12 @@ Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Roun
 | `Qualidade do lead`: four radios, `Bom` | same |  |
 | `Motivo de perda` select `Preço` | same |  |
 | `Objeções`: seven boxes, first checked | same |  |
-| `Atendimento da loja`: six criteria, five radios each with the same one selected | same | consequence of the narrower column: wraps as `— Fez Parcial` / `Não fez Não se aplica`; the capture wraps `— Fez Parcial Não fez` / `Não se aplica` |
+| `Atendimento da loja`: six criteria, five radios each with the same one selected | same | wraps `— Fez Parcial Não fez` / `Não se aplica`, as the capture |
 | `Bom exemplo` checked, `Precisa de treinamento` unchecked | same |  |
 | `Observação` textarea with text | same |  |
 | button `Salvar ficha` | same |  |
 | card `Encerrar análise`: sentence, `Limpar conversa`, `Ignorar contato` in red | same |  |
-| two columns: messages left, side cards right | same | listed difference (AD-004): side column ends at x=1214, aligned with `← Conversas`. It is 304 px wide; in the capture 374 px, ending at 1284. Messages column unchanged. See Notes |
+| two columns: messages left, side cards right | same | as the capture: side column ends at x=1214, aligned with `← Conversas` |
 
 ### `captures/conversa-mobile.running.png`
 
@@ -296,7 +296,7 @@ Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Roun
 
 ## Notes
 
-- The three rows that differed in round 1 (fields at 1280 px in Sistema and Conversas) are the same in round 2.
-- Ficha at 1280 px, checked again at 9406a11 outside the rounds (verdict and inventory above are from round 1): the side column is now 374 px (x=840 to 1214), as wide as in the capture, and the criteria radios wrap as in the capture. The messages column gave up the space (608 to 538 px). Page `scrollWidth` 1280. Nothing there diverges beyond the listed difference; the notes in the `conversa-desktop` inventory about a 304 px column and the other wrap no longer describe the app.
+- `conversa-desktop.png`, `conversas-mobile.png` and `sistema-mobile.png` were retaken from the repaired screens (AD-005). For these three the comparison shows that the app still draws what the new capture draws, not that it matches the Fastify screen.
+- Sistema at 1280 px, config fields in four and four: follows from the AD-005 repair. In the 896 px of the card, five columns leave about 172 px for each field, which cut the placeholder in round 1; four columns leave about 216 px and show it whole. Five and three with narrower fields would also keep them apart, so this is the layout chosen for the repair, not the only possible one.
 - Menu strip at 390 px: opening an address draws it from the start, as in the captures. Moving between screens by tapping keeps the strip where the tap left it, with the current item visible and underlined. That is not the state the captures draw and was not counted.
-- No page errors; at 390 px every one of the seven pages measured `scrollWidth` 390.
+- At 390 px every one of the seven pages measured `scrollWidth` 390 when it was taken.
