@@ -67,8 +67,8 @@ test('NPS-06 AC7: os dois Caddyfiles levam /painel/resultados e /painel/funil ao
 });
 
 test('NAD-01 AC15: os dois Caddyfiles levam as telas migradas do /admin ao Next, e o resto do /admin continua no Fastify', async () => {
-  const moved = ['/admin', '/admin/api/lojas', '/admin/novo', '/admin/c/1', '/admin/c/1?semana=2026-01-05', '/admin/c/1/contatos', '/admin/c/1/contatos?filtro=todos', '/admin/c/1/vendas', '/admin/sem-resposta', '/admin/c/1/exportacoes', '/admin/c/1/sistema', '/admin/c/1/atendimento', '/admin/c/1/atendimento?atalho=7', '/admin/c/1/leituras', '/admin/c/1/leituras/opcoes', '/admin/c/1/conversas', '/admin/c/1/conversas?q=ana'];
-  const kept = ['/admin/', '/admin/sem-resposta/', '/admin/Sem-resposta', '/admin/c/1/vendas/', '/admin/c/1/vendas/1', '/admin/c/1/contatos/', '/admin/c/1/Contatos', '/admin/c/1/contatos/1/origem', '/admin/c/1/', '/admin/c/1/atendimento/', '/admin/c/1/Atendimento', '/admin/c/1/leituras/', '/admin/c/1/Leituras', '/admin/c/1/leituras/opcoes/', '/admin/c/1/leituras/opcoes/novo', '/admin/C/1', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema/', '/admin/c/1/sistema/backup', '/admin/c/1/ativar', '/admin/c/1/desativar', '/admin/c/1/exportacoes/', '/admin/c/1/exportacoes/x.csv', '/admin/c/1/exportacoes/x.csv/importado', '/admin/c/1/conversas/', '/admin/c/1/Conversas', '/admin/c/1/conversas/1/audio/1'];
+  const moved = ['/admin', '/admin/api/lojas', '/admin/novo', '/admin/c/1', '/admin/c/1?semana=2026-01-05', '/admin/c/1/contatos', '/admin/c/1/contatos?filtro=todos', '/admin/c/1/vendas', '/admin/sem-resposta', '/admin/c/1/exportacoes', '/admin/c/1/sistema', '/admin/c/1/atendimento', '/admin/c/1/atendimento?atalho=7', '/admin/c/1/leituras', '/admin/c/1/leituras/opcoes', '/admin/c/1/conversas', '/admin/c/1/conversas?q=ana', '/admin/c/1/conversas/1', '/admin/c/1/conversas/1?pagina=2'];
+  const kept = ['/admin/', '/admin/sem-resposta/', '/admin/Sem-resposta', '/admin/c/1/vendas/', '/admin/c/1/vendas/1', '/admin/c/1/contatos/', '/admin/c/1/Contatos', '/admin/c/1/contatos/1/origem', '/admin/c/1/', '/admin/c/1/atendimento/', '/admin/c/1/Atendimento', '/admin/c/1/leituras/', '/admin/c/1/Leituras', '/admin/c/1/leituras/opcoes/', '/admin/c/1/leituras/opcoes/novo', '/admin/C/1', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema/', '/admin/c/1/sistema/backup', '/admin/c/1/ativar', '/admin/c/1/desativar', '/admin/c/1/exportacoes/', '/admin/c/1/exportacoes/x.csv', '/admin/c/1/exportacoes/x.csv/importado', '/admin/c/1/conversas/', '/admin/c/1/Conversas', '/admin/c/1/conversas/1/audio/1', '/admin/c/1/conversas/1/', '/admin/c/1/conversas/1/ficha', '/admin/c/1/conversas/1/limpar', '/admin/c/1/conversas/1/ignorar'];
   for (const file of ['Caddyfile', 'Caddyfile.spike']) {
     const rule = new RegExp(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').match(/@next path_regexp (\S+)/)![1]!);
     for (const path of moved) assert.ok(rule.test(path.split('?')[0]!), `${file} ${path}`);
@@ -126,6 +126,9 @@ test('o Fastify responde 404 à tela e às ações antigas das Opções da ficha
 
 test('NAD-02 AC2: o Fastify responde 404 ao relatório antigo', async () => {
   const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const talk = `/admin/c/${ctx.client.id}/conversas/1`;
+  assert.equal((await ctx.app.inject({ method: 'GET', url: talk, headers: { cookie: admin } })).statusCode, 404, talk);
+  for (const action of ['ficha', 'limpar', 'ignorar']) assert.equal((await ctx.app.inject({ method: 'POST', url: `${talk}/${action}`, ...form(admin, {}) })).statusCode, 404, action);
   assert.equal((await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}`, headers: { cookie: admin } })).statusCode, 404);
 });
 

@@ -17,9 +17,10 @@ import { listen, seed, startNext, startProxy } from './harness.js';
 const TOKEN = 'token-das-telas';
 
 export async function startAdmin() {
-  const ctx = await seed();
   const dir = mkdtempSync(join(tmpdir(), 'tracelead-telas-'));
   const content = openContentStore({ dbPath: join(dir, 'c.db'), audioDir: join(dir, 'audio'), key: randomBytes(32) });
+  // Fastify serves the audio, so it opens the same content store as the worker.
+  const ctx = await seed({ contentStore: content });
   /** What stands for Google's api behind the worker: by default no call goes out. */
   const google: { fetch: FetchLike } = { fetch: async () => Promise.reject(new Error('sem rede nos testes')) };
   const startApi = async (port: number) =>

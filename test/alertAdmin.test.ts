@@ -5,7 +5,7 @@ import { waitingView } from '../src/services/adminView.js';
 import { markNotBought } from '../src/services/panel.js';
 import { addLead, addMessage, alertStore, MIN } from './alertSeed.js';
 import { answer, browser, item, openPage, settle } from './alertBrowser.js';
-import { loadsAlertScript, login, setup } from './helpers.js';
+import { login, setup } from './helpers.js';
 
 const STALE = 'WhatsApp desconectado: a lista pode estar desatualizada.';
 const EMPTY = 'Nenhum lead sem resposta acima do prazo.';
@@ -63,20 +63,9 @@ test('ALRT C44: a página lista as lojas ativas sem alerta e o motivo', async ()
   assert.deepEqual(list.map((l) => l.nome).sort(), ['Loja Cloud', 'Loja Desligada']);
 });
 
+// The menu of each admin screen, all of them Next's, is checked in the `web/admin*.test.ts` files; the one of
+// the conversations and what the admin never gets (sound, permission, notification) in `web/adminConversation.test.ts`.
 test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualizado a cada 30 s', async () => {
-  const s = await screen();
-  const talk = (await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]])).conversationId;
-  await addLead(s.db, s.b, [['c', Date.now() - 60 * MIN]]);
-  const base = `/admin/c/${s.a.id}`;
-  // The report, the contacts, the sales, the exports, "Sistema", "Atendimento", "Conversas", "Leituras" and "Sem resposta" are Next's: their menu is checked in the `web/admin*.test.ts` files.
-  const urls = [`${base}/conversas/${talk}`];
-  for (const url of urls) {
-    const res = await s.get(url);
-    assert.equal(res.statusCode, 200, url);
-    assert.match(res.body, /href="\/admin\/sem-resposta"[^>]*>Sem resposta<span id="alert-count" class="count alert-count">2<\/span><\/a>/, url);
-    assert.match(res.body, /data-alert-feed="\/admin\/sem-resposta\/estado" data-alert-silent/, url);
-    assert.ok(await loadsAlertScript(s.app, res.body), url);
-  }
   const page = openPage({}, { 'data-alert-feed': '/admin/sem-resposta/estado', 'data-alert-silent': '' });
   page.state.next = { count: 2, blockHtml: 'duas' };
   await page.start();
@@ -108,12 +97,6 @@ test('ALRT C47: loja com WhatsApp desconectado leva o aviso junto do nome', asyn
 });
 
 test('ALRT C48: no admin não há som, pedido de permissão nem notificação', async () => {
-  const s = await screen();
-  const talk = (await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]])).conversationId;
-  for (const url of [`/admin/c/${s.a.id}/conversas/${talk}`]) {
-    const body = (await s.get(url)).body;
-    for (const mark of ['data-alert-controls', 'data-alert-enable', 'data-alert-gesture', 'Ativar alertas']) assert.ok(!body.includes(mark), `${url} ${mark}`);
-  }
   // Even in a browser that activated the store alerts, the admin menu stays silent.
   const b = browser({ permission: 'granted' });
   b.store.set('tl-alertas', JSON.stringify({ sound: true, notify: true }));

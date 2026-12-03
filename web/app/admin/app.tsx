@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { ExportsDto, SystemDto } from '../../../src/services/adminSystemView.js';
 import type { AttendanceDto, OptionsDto, ReadingsDto } from '../../../src/services/analysisView.js';
+import type { ConversationDto } from '../../../src/services/conversationContent.js';
 import type { ConversationsDto } from '../../../src/services/conversationScreens.js';
 import type { ContactsDto, ReportDto, SalesDto, StoresDto, WaitingDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
 import { AttendanceView } from './attendance-view.js';
 import { ContactsView } from './contacts-view.js';
+import { ConversationMissing, ConversationView } from './conversation-view.js';
 import { ConversationsView } from './conversations-view.js';
 import { ExportsView } from './exports-view.js';
 import { keepList } from './last-list.js';
@@ -28,9 +30,16 @@ export interface Screen {
   route: Route;
   /** Undefined while it is being read. */
   data: unknown;
-  /** The address names a store that does not exist: `data` is the list of the ones that do. */
+  /** The address names a store that does not exist, and `data` is the list of the ones that do; or a conversation that does not. */
   missing?: boolean;
+  /** Another page of the same conversation is being read: what is on screen stays. */
+  pending?: boolean;
+  /** What an action of the screen before left to be said on this one. */
+  aviso?: string;
 }
+
+const sameConversation = (screen: Screen, to: Route) =>
+  to.tela === 'conversa' && screen.route.tela === 'conversa' && !screen.missing && screen.route.id === to.id && screen.route.conversa === to.conversa;
 
 export interface AdminProps {
   inicial: Screen;
@@ -44,7 +53,12 @@ export interface AdminProps {
  * without loading a page. The skeleton, the silent retry and dropping the older reading live only here.
  */
 export function AdminApp({ inicial, usuario, espera }: AdminProps) {
-  const [screen, setScreen] = useState({ ...inicial, seq: 0 });
+  // The server brings null for a conversation it could not read yet: the same wait as any reading.
+  const unread = inicial.data === null && apiPath(inicial.route) !== null;
+  const [screen, setScreen] = useState<Screen & { seq: number }>({ ...inicial, data: unread ? undefined : inicial.data, seq: 0 });
+  /** The screen as it is now, for what runs outside a render. */
+  const shown = useRef(screen);
+  shown.current = screen;
   /** Which visit is on screen, so that nothing an older one still brings is shown. */
   const seq = useRef(0);
   const stop = useRef<() => void>(() => {});
@@ -65,11 +79,11 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
         if (res.status === 401) return toLogin();
         const body = await res.json();
         if (abort.signal.aborted) return;
-        if (res.status === 404 && body.lojas) return setScreen({ route, seq: mine, data: body, missing: true });
+        if (res.status === 404 && (body.lojas || route.tela === 'conversa')) return setScreen({ route, seq: mine, data: body, missing: true });
         if (!res.ok) throw new Error(String(res.status));
         const only = route.tela === 'lojas' && !route.todos ? (body as StoresDto).unica : null;
         if (only !== null) return go(`/admin/c/${only}`, 'replace');
-        setScreen({ route, seq: mine, data: body });
+        setScreen((now) => ({ route, seq: mine, data: body, aviso: now.seq === mine ? now.aviso : undefined }));
       } catch {
         if (!abort.signal.aborted) timer = window.setTimeout(ask, RETRY_MS);
       }
@@ -78,7 +92,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   }
 
   /** `none` is back and forward, whose address is already in the history. */
-  function go(href: string, history: 'push' | 'replace' | 'none') {
+  function go(href: string, history: 'push' | 'replace' | 'none', aviso?: string) {
     const url = new URL(href, window.location.href);
     const route = parseRoute(url.pathname, url.searchParams);
     if (!route) return history === 'replace' ? window.location.replace(url) : window.location.assign(url);
@@ -87,9 +101,14 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       window.history[same || history === 'replace' ? 'replaceState' : 'pushState'](null, '', url);
       window.scrollTo(0, 0);
     }
+    // Another page of messages is the same visit: the note and what was typed in it stay.
+    if (sameConversation(shown.current, route)) {
+      setScreen((now) => ({ ...now, route, pending: now.data !== undefined }));
+      return read(route, seq.current);
+    }
     const mine = ++seq.current;
     const reads = apiPath(route) !== null;
-    setScreen({ route, seq: mine, data: reads ? undefined : null });
+    setScreen({ route, seq: mine, data: reads ? undefined : null, aviso });
     if (reads) read(route, mine);
     else stop.current();
   }
@@ -99,6 +118,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     navigator.serviceWorker?.register('/sw.js').catch(() => {});
     const back = () => go(window.location.href, 'none');
     window.addEventListener('popstate', back);
+    if (unread) read(inicial.route, 0);
     return () => {
       window.removeEventListener('popstate', back);
       stop.current();
@@ -132,7 +152,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
 
   // The same screens that have a menu today: the list, "Novo cliente" and the 404 have none.
   // The options of the reading note are under "Conversas" in the menu.
-  const store = 'id' in screen.route && !screen.missing ? { id: screen.route.id, section: screen.route.tela === 'opcoes' ? ('conversas' as const) : screen.route.tela } : null;
+  const store = 'id' in screen.route && !screen.missing ? { id: screen.route.id, section: screen.route.tela === 'opcoes' || screen.route.tela === 'conversa' ? ('conversas' as const) : screen.route.tela } : null;
   const [waiting, setWaiting] = useWaitingCount(espera, store !== null);
   // "Sem resposta" brings the number with its own list.
   const total = screen.route.tela === 'espera' ? (screen.data as WaitingDto | undefined)?.total : undefined;
@@ -157,9 +177,19 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     [screen.seq],
   );
 
+  /** Like `update`, from what is on screen when the answer arrives. */
+  const patch = (change: (now: ConversationDto) => ConversationDto) => {
+    if (seq.current === screen.seq) setScreen((now) => (now.data ? { ...now, data: change(now.data as ConversationDto) } : now));
+  };
+
   /** Reads this visit again after an action, keeping what is on screen until it arrives. */
   const reread = () => {
-    if (seq.current === screen.seq) read(screen.route, screen.seq);
+    if (seq.current === screen.seq) read(shown.current.route, screen.seq);
+  };
+
+  /** The conversation was ignored, and so erased: the list says so. */
+  const ignored = (message: string) => {
+    if (seq.current === screen.seq && 'id' in screen.route) go(`/admin/c/${screen.route.id}/conversas`, 'push', message);
   };
 
   const push = (href: string) => go(href, 'push');
@@ -177,8 +207,10 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       if (screen.route.tela === 'atendimento') return <AttendanceView data={screen.data as AttendanceDto} go={push} />;
       if (screen.route.tela === 'leituras') return <ReadingsView data={screen.data as ReadingsDto} go={push} />;
       if (screen.route.tela === 'opcoes') return <OptionsView data={screen.data as OptionsDto} update={update} />;
-      if (screen.route.tela === 'conversas') return <ConversationsView data={screen.data as ConversationsDto} go={push} />;
+      if (screen.route.tela === 'conversas') return <ConversationsView data={screen.data as ConversationsDto} aviso={screen.aviso} go={push} />;
+      if (screen.route.tela === 'conversa') return <ConversationView data={screen.data as ConversationDto} loading={!!screen.pending} patch={patch} reread={reread} ignored={ignored} />;
     }
+    if (screen.route.tela === 'conversa' && !(screen.data as { lojas?: unknown }).lojas) return <ConversationMissing />;
     return <StoresView data={screen.data as StoresDto} update={update} />;
   }
 

@@ -8,11 +8,12 @@ import { join, resolve } from 'node:path';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { openDb } from '../../src/db/client.js';
+import type { ContentStore } from '../../src/services/conversations/contentStore.js';
 import { createClient, createUser } from '../../src/services/accounts.js';
 import { WhatsAppSessions } from '../../src/services/whatsappSessions.js';
 import { FakeTimers, fakeFactory, silentLog } from '../fakeWhatsApp.js';
 
-export async function seed(opts: { maxSessions?: number } = {}) {
+export async function seed(opts: { maxSessions?: number; contentStore?: ContentStore } = {}) {
   const path = tempDbPath();
   const db = openDb(path);
   const config = loadConfig({ BASE_URL: 'http://localhost', BACKUP_DIR: join(path, '..', 'backups') });
@@ -20,7 +21,7 @@ export async function seed(opts: { maxSessions?: number } = {}) {
   const fake = fakeFactory();
   const log = silentLog();
   const sessions = new WhatsAppSessions(db, { maxSessions: opts.maxSessions ?? 5, socketFactory: fake.factory, log, schedule: timers.schedule });
-  const app = await buildApp({ config, db, sessions });
+  const app = await buildApp({ config, db, sessions, contentStore: opts.contentStore });
   const client = await createClient(db, { name: 'Loja Teste' });
   await createUser(db, { username: 'admin', password: 'admin-pass-123', role: 'admin' });
   const user = await createUser(db, { username: 'loja', password: 'loja-pass-123', role: 'client', clientId: client.id });
@@ -77,7 +78,7 @@ export async function startNext(env: Record<string, string>) {
  * Which server gets a path, as in the Caddyfile: the screens already in Next, and Next's own files.
  * The match is case-sensitive, because Fastify's routes are and Caddy's `path` is not.
  */
-export const NEXT_PATHS = /^\/(painel$|painel\/api\/|painel\/resultados$|painel\/funil$|painel\/whatsapp$|admin$|admin\/api\/|admin\/novo$|admin\/sem-resposta$|admin\/c\/[^/]+$|admin\/c\/[^/]+\/contatos$|admin\/c\/[^/]+\/vendas$|admin\/c\/[^/]+\/exportacoes$|admin\/c\/[^/]+\/sistema$|admin\/c\/[^/]+\/atendimento$|admin\/c\/[^/]+\/leituras$|admin\/c\/[^/]+\/leituras\/opcoes$|admin\/c\/[^/]+\/conversas$|_next\/)/;
+export const NEXT_PATHS = /^\/(painel$|painel\/api\/|painel\/resultados$|painel\/funil$|painel\/whatsapp$|admin$|admin\/api\/|admin\/novo$|admin\/sem-resposta$|admin\/c\/[^/]+$|admin\/c\/[^/]+\/contatos$|admin\/c\/[^/]+\/vendas$|admin\/c\/[^/]+\/exportacoes$|admin\/c\/[^/]+\/sistema$|admin\/c\/[^/]+\/atendimento$|admin\/c\/[^/]+\/leituras$|admin\/c\/[^/]+\/leituras\/opcoes$|admin\/c\/[^/]+\/conversas$|admin\/c\/[^/]+\/conversas\/[^/]+$|_next\/)/;
 
 /** Starts Fastify's listener on a free port, for a proxy to reach; the app's `close` stops it. */
 export async function listen(app: Awaited<ReturnType<typeof seed>>['app']): Promise<string> {

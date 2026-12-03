@@ -314,10 +314,10 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] `captures/conversa-desktop.png` e `captures/conversa-mobile.png`
-- [ ] Ficha, paginação, limpar, ignorar; áudio continua ao salvar
-- [ ] Caddy passa a rota (o áudio fica no Fastify); a tela e os POSTs saem
-- [ ] Gate `full` passa
+- [x] `captures/conversa-desktop.png` e `captures/conversa-mobile.png`
+- [x] Ficha, paginação, limpar, ignorar; áudio continua ao salvar
+- [x] Caddy passa a rota (o áudio fica no Fastify); a tela e os POSTs saem
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

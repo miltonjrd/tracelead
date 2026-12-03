@@ -1,87 +1,18 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
-import type { Client } from '../db/schema.js';
-import { LEAD_QUALITIES, RATINGS, type LeadQuality, type Rating } from '../db/schema.js';
-import { endConversation } from '../services/conversationContent.js';
-import { NOTE_MESSAGES, noteFromBody } from '../services/conversationScreens.js';
-import { conversationAudio, conversationDetail } from '../services/conversationView.js';
+import { conversationAudio } from '../services/conversationView.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
-import { html } from '../lib/html.js';
-import { flash, page } from '../views/layout.js';
-import { conversationHasSale, listOptions, loadNote, saveNote, type NoteView } from '../services/readingNotes.js';
-import { scoreNote } from '../services/readingScore.js';
-import { conversationPage } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
-type Req = FastifyRequest<{ Params: { cid: string; id?: string }; Querystring: Record<string, string | undefined>; Body: Record<string, string | undefined> }>;
+type Req = FastifyRequest<{ Params: { cid: string } }>;
 
-// Fixed texts for ?ok=, so the query string can't inject arbitrary messages.
-const CONVERSATION_MESSAGES: Record<string, string> = NOTE_MESSAGES;
-
+// The conversation screens are Next's; the audio stays here, which has the key, `Range` and `no-store`.
 export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; contentStore?: ContentStore | null }) {
   const { db } = opts;
   const store = opts.contentStore ?? null;
   app.addHook('preHandler', requireRole('admin'));
-  const { render, loadClient } = adminKit(db);
-
-  app.get('/admin/c/:cid/conversas/:id', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const detail = await conversationDetail(db, store, client, Number(req.params.id), Math.floor(Number(req.query.pagina)) || 1);
-    if (!detail) return reply.code(404).type('text/html').send(notFoundPage(req));
-    const ok = req.query.ok && CONVERSATION_MESSAGES[req.query.ok];
-    return render(req, reply, client, 'conversas', 'Conversa', conversationPage({ client, detail, ficha: await readingFormData(client, detail.id), msg: flash('ok', ok) }));
-  });
-
-  async function readingFormData(client: Client, conversationId: number, note?: NoteView | null) {
-    return {
-      note: note === undefined ? await loadNote(db, conversationId) : note,
-      motivos: await listOptions(db, 'motivo', { includeHidden: true }),
-      objecoes: await listOptions(db, 'objecao', { includeHidden: true }),
-      criterios: await listOptions(db, 'criterio', { includeHidden: true }),
-      hasSale: await conversationHasSale(db, client, conversationId),
-    };
-  }
-
-  app.post('/admin/c/:cid/conversas/:id/ficha', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const id = Number(req.params.id);
-    const detail = await conversationDetail(db, store, client, id);
-    if (!detail) return reply.code(404).type('text/html').send(notFoundPage(req));
-    const input = noteFromBody((req.body ?? {}) as Record<string, string | string[] | undefined>);
-    const result = await saveNote(db, client, id, input);
-    if (!result.ok) {
-      // The refused values come back in the form so nothing typed is lost.
-      const shown: NoteView = {
-        leadQuality: input.leadQuality && (LEAD_QUALITIES as readonly string[]).includes(input.leadQuality) ? input.leadQuality : null,
-        lossReasonId: input.lossReasonId ?? null,
-        objectionIds: input.objectionIds ?? [],
-        criteria: Object.fromEntries(Object.entries(input.criteria ?? {}).filter(([, r]) => (RATINGS as readonly string[]).includes(r))),
-        goodExample: Boolean(input.goodExample),
-        needsTraining: Boolean(input.needsTraining),
-        observation: input.observation ?? '',
-        updatedAt: Date.now(),
-        score: scoreNote(Object.values(input.criteria ?? {})),
-      };
-      reply.code(400);
-      return render(req, reply, client, 'conversas', 'Conversa', conversationPage({ client, detail, ficha: await readingFormData(client, id, shown), msg: flash('erro', result.error) }));
-    }
-    return reply.redirect(`/admin/c/${client.id}/conversas/${id}?ok=fichaSalva#ficha`, 303);
-  });
-
-  // Both actions are final: the confirmation is in the button, and a repeated request is just "already done".
-  for (const action of ['limpar', 'ignorar'] as const) {
-    app.post(`/admin/c/:cid/conversas/:id/${action}`, async (req: Req, reply) => {
-      const client = await loadClient(req, reply);
-      if (!client) return;
-      const done = await endConversation(db, store, client, req.params.id ?? '', action);
-      if (!done) return reply.code(404).type('text/html').send(notFoundPage(req));
-      const path = action === 'limpar' ? `conversas/${Number(req.params.id)}` : 'conversas';
-      return reply.redirect(`/admin/c/${client.id}/${path}?ok=${done.chave}`, 303);
-    });
-  }
+  const { loadClient } = adminKit(db);
 
   // The decrypted audio goes straight to the response: no file on disk and nothing for the browser to keep.
   app.get('/admin/c/:cid/conversas/:id/audio/:msgId', async (req: FastifyRequest<{ Params: { cid: string; id: string; msgId: string }; Headers: { range?: string } }>, reply) => {
@@ -101,8 +32,4 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     }
     return reply.send(bytes);
   });
-}
-
-function notFoundPage(req: Req): string {
-  return page({ title: 'Não encontrado', user: req.user, body: html`<h1>Conversa não encontrada</h1><p><a href="/admin">Voltar</a></p>` });
 }

@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import type { WAMessage } from 'baileys';
 import { eq } from 'drizzle-orm';
 import { clients, contacts, exports as exportsTable, sales } from '../src/db/schema.js';
+import { conversationScreen } from '../src/services/conversationContent.js';
 import { processUpsert } from '../src/services/baileysInbound.js';
 import { openContentStore } from '../src/services/conversations/contentStore.js';
 import { login, setup } from './helpers.js';
@@ -58,25 +59,29 @@ async function screen() {
   const msgs = await ctx.db.query.conversationMessages.findMany({ orderBy: (m, { asc }) => asc(m.sentAt) });
   const page = `/admin/c/${ctx.client.id}/conversas/${conv.id}`;
   const get = (url: string, cookie = admin, headers: Record<string, string> = {}) => ctx.app.inject({ method: 'GET', url, headers: { cookie, ...headers } });
-  return { ...ctx, store, logs, admin, lojaCookie, conv, msgs, page, get, client };
+  /** The conversation as the screen of Next draws it, read by the worker's service. */
+  const view = async (id: string | number = conv.id, p?: string) => conversationScreen(ctx.db, store, (await ctx.db.query.clients.findFirst({ where: eq(clients.id, ctx.client.id) }))!, id, p);
+  return { ...ctx, store, logs, admin, lojaCookie, conv, msgs, page, get, client, view };
 }
 
+// The markup of the screen and who may open it are Next's: `web/adminConversation.test.ts`.
 test('LER-01 AC05: a conversa abre com texto, player de áudio e o contexto do contato', async () => {
   const s = await screen();
-  const res = await s.get(s.page);
-  assert.equal(res.statusCode, 200);
-  assert.match(res.body, new RegExp(SECRET_TEXT));
-  assert.match(res.body, /resposta SEGREDO/);
+  const view = (await s.view())!;
+  const bodies = JSON.stringify(view.mensagens.map((m) => m.corpo));
+  assert.match(bodies, new RegExp(SECRET_TEXT));
+  assert.match(bodies, /resposta SEGREDO/);
   const audio = s.msgs.find((m) => m.waId === 'A1')!;
-  assert.match(res.body, new RegExp(`<audio controls preload="none" src="${s.page}/audio/${audio.id}"`));
-  assert.match(res.body, /Conteúdo indisponível|\[Áudio/, 'o áudio que não baixou não tem player');
-  assert.equal((res.body.match(/<audio /g) ?? []).length, 1);
-  assert.match(res.body, /Loja<\/dt|Cliente · /);
-  assert.match(res.body, /Origem<\/dt><dd>/);
-  assert.ok(res.body.indexOf('(ref. AB2CD)') < res.body.indexOf('resposta SEGREDO'), 'em ordem de horário');
-  assert.equal((await s.get(`${s.page}?pagina=abc`)).statusCode, 200);
-  assert.equal((await s.get(`/admin/c/${s.client.id}/conversas/99999`)).statusCode, 404);
-  assert.equal((await s.get(`/admin/c/${s.client.id}/conversas/abc`)).statusCode, 404);
+  const players = view.mensagens.flatMap((m) => (m.corpo.tipo === 'audio' ? [m.corpo.src] : []));
+  assert.deepEqual(players, [`${s.page}/audio/${audio.id}`], 'o áudio que não baixou não tem player');
+  assert.match(bodies, /Conteúdo indisponível|\[Áudio/);
+  assert.deepEqual([...new Set(view.mensagens.map((m) => m.quem))].sort(), ['Cliente', 'Loja']);
+  // The ref of the first message resolves to no click here, so the contact's origin is unknown.
+  assert.equal(view.contato!.origem, 'Desconhecido');
+  assert.ok(bodies.indexOf('(ref. AB2CD)') < bodies.indexOf('resposta SEGREDO'), 'em ordem de horário');
+  assert.equal((await s.view(s.conv.id, 'abc'))!.pagina, 1);
+  assert.equal(await s.view(99999), null);
+  assert.equal(await s.view('abc'), null);
 });
 
 test('LER-01 AC08: o player toca o áudio decifrado, sem cache, e aceita pedir um pedaço', async () => {
@@ -100,10 +105,10 @@ test('LER-01 AC08: o player toca o áudio decifrado, sem cache, e aceita pedir u
   assert.equal((await s.get(`${s.page}/audio/${s.msgs[0]!.id}`)).statusCode, 404, 'texto não é áudio');
 });
 
-test('LER-01 AC09: quem não é admin recebe acesso negado na conversa e no áudio', async () => {
+test('LER-01 AC09: quem não é admin recebe acesso negado no áudio', async () => {
   const s = await screen();
   const audio = s.msgs.find((m) => m.waId === 'A1')!;
-  for (const url of [s.page, `${s.page}/audio/${audio.id}`]) {
+  for (const url of [`${s.page}/audio/${audio.id}`]) {
     const loja = await s.get(url, s.lojaCookie);
     assert.equal(loja.statusCode, 303);
     assert.equal(loja.headers.location, '/painel');
@@ -117,7 +122,7 @@ test('LER-01 AC09: quem não é admin recebe acesso negado na conversa e no áud
 
 test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relatórios nem nos logs', async () => {
   const s = await screen();
-  assert.equal((await s.get(s.page)).body.includes(SECRET_TEXT), true, 'só a tela da conversa mostra');
+  assert.equal(JSON.stringify(await s.view()).includes(SECRET_TEXT), true, 'só a tela da conversa mostra');
   const [contact] = await s.db.select().from(contacts);
   await s.db.insert(exportsTable).values({ clientId: s.client.id, tipo: 'lead', referenciaId: contact!.id, arquivo: 'lead-x.csv', gclid: 'G1', conversaoEm: Date.now(), exportadoEm: Date.now() });
   const urls = [
@@ -175,17 +180,17 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
 test('Conversa: loja fora de Conteúdo mostra horários e o aviso', async () => {
   const s = await screen();
   await s.db.update(clients).set({ conversationMode: 'metrics' }).where(eq(clients.id, s.client.id));
-  const res = await s.get(s.page);
-  assert.equal(res.statusCode, 200);
-  assert.match(res.body, /não está em “Conteúdo”/);
+  const view = (await s.view())!;
+  assert.equal(view.conteudo, false);
+  assert.ok(view.mensagens.every((m) => m.quando));
 });
 
 test('Conversa: apagada pela limpeza mostra "Conteúdo apagado" e horários', async () => {
   const s = await screen();
   const { clearConversation } = await import('../src/services/conversations/lifecycle.js');
   await clearConversation({ db: s.db, store: s.store }, s.client.id, `+${PHONE}`);
-  const res = await s.get(s.page);
-  assert.match(res.body, /Conteúdo apagado/);
-  assert.doesNotMatch(res.body, new RegExp(SECRET_TEXT));
+  const view = (await s.view())!;
+  assert.equal(view.apagado, true);
+  assert.doesNotMatch(JSON.stringify(view), new RegExp(SECRET_TEXT));
   assert.equal((await s.get(`${s.page}/audio/${s.msgs.find((m) => m.waId === 'A1')!.id}`)).statusCode, 404);
 });
