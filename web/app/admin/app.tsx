@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { ExportsDto, SystemDto } from '../../../src/services/adminSystemView.js';
 import type { AttendanceDto, OptionsDto, ReadingsDto } from '../../../src/services/analysisView.js';
+import type { ConversationsDto } from '../../../src/services/conversationScreens.js';
 import type { ContactsDto, ReportDto, SalesDto, StoresDto, WaitingDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
 import { AttendanceView } from './attendance-view.js';
 import { ContactsView } from './contacts-view.js';
+import { ConversationsView } from './conversations-view.js';
 import { ExportsView } from './exports-view.js';
+import { keepList } from './last-list.js';
 import { AdminMenu } from './menu.js';
 import { NewStoreView, type CreatedStore } from './new-store-view.js';
 import { OptionsView } from './options-view.js';
@@ -102,6 +105,25 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     };
   }, []);
 
+  // A draw becomes the address of what it drew, so that coming back or reloading reads the same sample.
+  // The address of the list as it is now is what "← Conversas" goes back to.
+  useEffect(() => {
+    const { route, data } = screen;
+    if (route.tela !== 'conversas' || !data || screen.missing) return;
+    const query = new URLSearchParams(route.query);
+    const drawn = query.get('acao') === 'sortear';
+    if (drawn) {
+      query.delete('acao');
+      query.delete('pagina');
+      query.set('amostra', (data as ConversationsDto).amostra ?? '');
+    }
+    const href = `/admin/c/${route.id}/conversas${query.size ? `?${query}` : ''}`;
+    keepList(route.id, href);
+    if (!drawn) return;
+    window.history.replaceState(null, '', href);
+    setScreen((now) => (now.seq === screen.seq ? { ...now, route: { ...route, query: query.toString() } } : now));
+  }, [screen]);
+
   const created = screen.route.tela === 'novo' && screen.data;
   const title = screen.missing ? 'Não encontrado' : created ? 'Cliente criado' : TITLES[screen.route.tela];
   useEffect(() => {
@@ -155,6 +177,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       if (screen.route.tela === 'atendimento') return <AttendanceView data={screen.data as AttendanceDto} go={push} />;
       if (screen.route.tela === 'leituras') return <ReadingsView data={screen.data as ReadingsDto} go={push} />;
       if (screen.route.tela === 'opcoes') return <OptionsView data={screen.data as OptionsDto} update={update} />;
+      if (screen.route.tela === 'conversas') return <ConversationsView data={screen.data as ConversationsDto} go={push} />;
     }
     return <StoresView data={screen.data as StoresDto} update={update} />;
   }

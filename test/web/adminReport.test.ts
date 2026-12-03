@@ -46,13 +46,15 @@ test('NAD-01 AC15: o menu do relatório tem os itens, a ordem, os destinos e a c
   for (const leads of [0, 2]) {
     for (let i = 0; i < leads; i++) await addLead(admin.db, admin.client, [['c', Date.now() - 90 * MIN]], { name: `Lead ${i}` });
     const { page } = await admin.window();
-    // "Conversas" is still Fastify's: its menu is today's.
-    await open(admin, page, `${base}/conversas`);
-    const today = await menu(page);
     await open(admin, page, base);
     const mine = await menu(page);
-    const marking = today.items.map(([href, label]) => [href, label, `side-link${href === base ? ' active' : ''}`, href === base ? 'page' : null]);
-    assert.deepEqual(mine, { label: today.label, items: marking, count: today.count });
+    const today = [
+      ['/admin?todos=1', 'Clientes'],
+      ['/admin/sem-resposta', 'Sem resposta'],
+      ...[['', 'Relatório'], ['/atendimento', 'Atendimento'], ['/conversas', 'Conversas'], ['/leituras', 'Leituras'], ['/contatos', 'Contatos'], ['/vendas', 'Vendas'], ['/exportacoes', 'Exportações'], ['/sistema', 'Sistema']].map(([path, label]) => [`${base}${path}`, label]),
+    ];
+    const marking = today.map(([href, label]) => [href, label, `side-link${href === base ? ' active' : ''}`, href === base ? 'page' : null]);
+    assert.deepEqual(mine, { label: 'Admin', items: marking, count: leads ? ['2', false] : ['', true] });
     assert.equal(mine.items.length, 10);
     assert.deepEqual(mine.count, leads ? ['2', false] : ['', true]);
   }

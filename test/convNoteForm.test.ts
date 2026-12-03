@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { contacts, conversationMessages, conversations, readingNotes, readingOptions, sales } from '../src/db/schema.js';
+import { conversationsView } from '../src/services/conversationScreens.js';
 import { form, login, setup } from './helpers.js';
 
 const T = Date.now();
@@ -60,9 +61,8 @@ test('FIC-01 AC02: ler, marcar Preço, dois critérios Fez e um Parcial mostra 5
   assert.match(page.body, /name="bom" value="1" checked/);
   assert.match(page.body, />preço foi o motivo<\/textarea>/);
   assert.match(page.body, /Salva em \d\d\/\d\d\/\d{4}/);
-  const list = await s.app.inject({ method: 'GET', url: s.base, headers: { cookie: s.admin } });
-  assert.match(list.body, /Lead bom/);
-  assert.match(list.body, /5 de 6/);
+  const list = await conversationsView(s.db, s.client, {});
+  assert.deepEqual(list.linhas.find((l) => l.id === id)!.ficha, { titulo: 'Lead bom', nota: '5 de 6' });
 });
 
 test('FIC-01: editar depois troca os valores, e dois marcadores e várias objeções funcionam', async () => {

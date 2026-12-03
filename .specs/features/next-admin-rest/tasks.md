@@ -294,10 +294,10 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] `captures/conversas-desktop.png` e `captures/conversas-mobile.png`
-- [ ] Amostra mantida ao voltar e recarregar
-- [ ] Caddy passa a rota; a versão do Fastify sai
-- [ ] Gate `full` passa
+- [x] `captures/conversas-desktop.png` e `captures/conversas-mobile.png`
+- [x] Amostra mantida ao voltar e recarregar
+- [x] Caddy passa a rota; a versão do Fastify sai
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
@@ -576,5 +576,5 @@ Proof: run web | ✔ NAR-05 AC5:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T6) returned; lote 2 (T7-T11) em 9d63075
+**Dispatched:** lote 1 (T1-T6) returned; lote 2 (T7-T11) returned; lote 3 (T12-T16) em a52f54f
 **Walked:** none

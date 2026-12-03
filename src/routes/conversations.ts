@@ -2,16 +2,15 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
 import type { Client } from '../db/schema.js';
 import { LEAD_QUALITIES, RATINGS, type LeadQuality, type Rating } from '../db/schema.js';
-import { drawConversations, listConversations } from '../services/conversationList.js';
 import { endConversation } from '../services/conversationContent.js';
-import { listFilters, NOTE_MESSAGES, noteFromBody } from '../services/conversationScreens.js';
+import { NOTE_MESSAGES, noteFromBody } from '../services/conversationScreens.js';
 import { conversationAudio, conversationDetail } from '../services/conversationView.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { html } from '../lib/html.js';
 import { flash, page } from '../views/layout.js';
 import { conversationHasSale, listOptions, loadNote, saveNote, type NoteView } from '../services/readingNotes.js';
 import { scoreNote } from '../services/readingScore.js';
-import { conversationPage, conversationsPage } from '../views/conversations.js';
+import { conversationPage } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
@@ -25,20 +24,6 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
   const store = opts.contentStore ?? null;
   app.addHook('preHandler', requireRole('admin'));
   const { render, loadClient } = adminKit(db);
-
-  app.get('/admin/c/:cid/conversas', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const q = req.query;
-    const { filters, form } = listFilters(client, q);
-    const drawn = q.acao === 'sortear';
-    const pageNo = Math.floor(Number(q.pagina)) || 1;
-    const result = drawn
-      ? await drawConversations(db, client, filters, form.n).then((rows) => ({ rows, total: rows.length, pages: 1, page: 1 }))
-      : await listConversations(db, client, filters, pageNo).then((r) => ({ ...r, page: Math.min(Math.max(1, pageNo), r.pages) }));
-    const ok = req.query.ok && CONVERSATION_MESSAGES[req.query.ok];
-    return render(req, reply, client, 'conversas', 'Conversas', conversationsPage({ client, form, ...result, drawn, msg: flash('ok', ok) }));
-  });
 
   app.get('/admin/c/:cid/conversas/:id', async (req: Req, reply) => {
     const client = await loadClient(req, reply);

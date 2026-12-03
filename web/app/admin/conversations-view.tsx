@@ -1,0 +1,182 @@
+// @jsxRuntime automatic
+'use client';
+import type { FormEvent } from 'react';
+import type { ConversationsDto } from '../../../src/services/conversationScreens.js';
+
+const FILTERS = ['q', 'de', 'ate', 'origem', 'resultado', 'situacao', 'ficha'] as const;
+
+interface Props {
+  data: ConversationsDto;
+  /** What an action on another screen left to be said here. */
+  aviso?: string;
+  /** Changes the address without loading a page. */
+  go: (href: string) => void;
+}
+
+export function ConversationsView({ data, aviso, go }: Props) {
+  const base = `/admin/c/${data.loja.id}/conversas`;
+  const { form, opcoes } = data;
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const draw = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'sortear';
+    const typed = new FormData(e.currentTarget);
+    const query = new URLSearchParams([...FILTERS, 'n'].flatMap((k) => (typed.get(k) ? [[k, String(typed.get(k))]] : [])));
+    if (draw) query.set('acao', 'sortear');
+    go(`${base}?${query}`);
+  }
+
+  const pageHref = (page: number) => {
+    const query = new URLSearchParams(FILTERS.flatMap((k) => (form[k] ? [[k, form[k]]] : [])));
+    query.set('pagina', String(page));
+    return `${base}?${query}`;
+  };
+
+  const select = (name: keyof ConversationsDto['opcoes'], label: string) => (
+    <label>
+      {label}
+      <select name={name} defaultValue={form[name]}>
+        <option value="">Todos</option>
+        {opcoes[name].map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.rotulo}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Conversas</h1>
+        <a className="btn btn-secondary btn-small" href={`/admin/c/${data.loja.id}/leituras/opcoes`}>
+          Opções da ficha
+        </a>
+      </div>
+      {aviso && (
+        <p className="flash flash-ok" role="status">
+          {aviso}
+        </p>
+      )}
+      {!data.conteudo && (
+        <p className="flash flash-erro" role="status">
+          Esta loja não está em “Conteúdo”: as conversas mostram só horários e remetentes. Para ler o texto e ouvir os áudios, ligue “Conteúdo” em <a href={`/admin/c/${data.loja.id}/sistema`}>Sistema</a>.
+        </p>
+      )}
+      <form className="card stack" onSubmit={submit}>
+        <div className="grid-form">
+          <label>
+            Buscar telefone ou nome
+            <input name="q" defaultValue={form.q} autoComplete="off" />
+          </label>
+          <label>
+            Última mensagem de
+            <input type="date" name="de" defaultValue={form.de} />
+          </label>
+          <label>
+            até
+            <input type="date" name="ate" defaultValue={form.ate} />
+          </label>
+          {select('origem', 'Origem')}
+          {select('resultado', 'Resultado')}
+          {select('situacao', 'Situação')}
+          {select('ficha', 'Ficha')}
+        </div>
+        <div className="row">
+          <button className="btn btn-primary" type="submit">
+            Filtrar
+          </button>
+          <a className="btn btn-secondary" href={base}>
+            Limpar filtros
+          </a>
+          <label className="inline-field">
+            Sortear <input type="number" name="n" min={1} max={50} defaultValue={form.n} aria-label="Quantas conversas sortear" /> conversas sem ficha
+          </label>
+          <button className="btn btn-secondary" type="submit" name="acao" value="sortear">
+            Sortear conversas
+          </button>
+        </div>
+      </form>
+
+      {data.amostra === null ? <p className="muted small">{data.titulo}</p> : <h2 className="section-title">{data.titulo}</h2>}
+      {data.linhas.length ? (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Contato</th>
+                <th>Origem</th>
+                <th>Resultado</th>
+                <th>Ficha</th>
+                <th>Última mensagem</th>
+                <th>Falou por último</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.linhas.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <a href={`${base}/${r.id}`}>{r.contato}</a>
+                    {r.telefone && (
+                      <>
+                        <br />
+                        <span className="small muted">{r.telefone}</span>
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    {r.origem ?? <span className="muted">sem contato</span>}
+                    {r.campanha && (
+                      <>
+                        <br />
+                        <span className="small muted">{r.campanha}</span>
+                      </>
+                    )}
+                  </td>
+                  <td>{r.resultado}</td>
+                  <td>
+                    {r.ficha ? (
+                      <>
+                        {r.ficha.titulo}
+                        {r.ficha.nota && (
+                          <>
+                            <br />
+                            <span className="small muted">{r.ficha.nota}</span>
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <span className="muted">sem ficha</span>
+                    )}
+                  </td>
+                  <td>{r.ultima}</td>
+                  <td>{r.falouPorUltimo}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="empty">{data.vazio}</p>
+      )}
+      {data.amostra === null && data.paginas > 1 && (
+        <div className="week-nav">
+          {data.pagina > 1 && (
+            <a className="btn btn-secondary btn-small" href={pageHref(data.pagina - 1)}>
+              ← Anterior
+            </a>
+          )}
+          <span className="muted small">
+            Página {data.pagina} de {data.paginas}
+          </span>
+          {data.pagina < data.paginas && (
+            <a className="btn btn-secondary btn-small" href={pageHref(data.pagina + 1)}>
+              Próxima →
+            </a>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

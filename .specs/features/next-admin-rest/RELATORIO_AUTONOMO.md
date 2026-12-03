@@ -13,6 +13,7 @@
 - Lote 2, T9: Atendimento no Next, com o cabeçalho de período compartilhado (`period-head.tsx`). `convAttendanceScreen.test.ts` afirma sobre `attendanceView`; menu, textos, acesso e 404 em `test/web/adminAttendance.test.ts`.
 - Lote 2, T10: Leituras no Next. `convReadingsScreen.test.ts` afirma sobre `readingsView`; menu, textos, acesso e 404 em `test/web/adminReadings.test.ts`.
 - Lote 2, T11: Opções da ficha no Next, com "Conversas" marcado no menu como hoje; saem do Fastify a tela e os quatro POSTs. `convOptionsScreen.test.ts` afirma sobre os serviços; gestos, acesso e 404 em `test/web/adminOptions.test.ts`.
+- Lote 3, T12: Conversas no Next, com a amostra no endereço e o último endereço da lista em `sessionStorage`. `convListScreen.test.ts` afirma sobre `conversationsView`; menu, textos, filtros, amostra, acesso e 404 em `test/web/adminConversations.test.ts`. ALRT C14 passou a usar `/senha` como página do Fastify, e `adminReport` traz o menu escrito por extenso.
 
 ## Decisões e como desfazer
 - Três lotes de subagentes: T1-T6, T7-T11, T12-T16.

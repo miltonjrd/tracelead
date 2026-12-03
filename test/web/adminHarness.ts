@@ -88,6 +88,15 @@ export const address = (page: Page) => {
 /** Changes the address and tells the app, as back and forward do. */
 export const visit = (page: Page, path: string) => page.evaluate(`history.pushState(null, '', ${JSON.stringify(path)}); dispatchEvent(new PopStateEvent('popstate'))`);
 
+/** Waits until `read` gives the expected value. The CSP of the page forbids waiting with a string. */
+export async function until<T>(read: () => T | Promise<T>, expected: T) {
+  for (let i = 0; ; i++) {
+    const got = await read();
+    if (i >= 200 || JSON.stringify(got) === JSON.stringify(expected)) return assert.deepEqual(got, expected);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
 /** The requests that match wait here until `release`; `seen` are their paths. */
 export async function hold(page: Page, pattern: string | RegExp) {
   const seen: string[] = [];

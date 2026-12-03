@@ -71,7 +71,7 @@ test('ENC-01 AC06: "Ignorar contato" aparece na lista de contatos e na tela da c
 
 test('ENC-01 AC07: "Limpar conversa" só existe na tela da conversa e apaga o conteúdo mantendo horários, ficha e contato', async () => {
   const s = await screen();
-  assert.doesNotMatch((await s.get(`${s.base}/conversas`)).body, /Limpar conversa/);
+  // The list, a screen of Next, has no such button: `web/adminConversations.test.ts`.
   assert.match((await s.get(`${s.base}/conversas/${s.conv.id}`)).body, /Limpar conversa/);
   const text = (await s.db.select().from(conversationMessages))[0]!;
   assert.equal(s.store.getText(text.id) !== null, true);
@@ -109,7 +109,6 @@ test('ENC-01: ignorar pela tela da conversa apaga tudo e volta para a lista; só
   assert.equal((await s.post(`${s.base}/conversas/99999/limpar`)).statusCode, 404);
   const res = await s.post(`${s.base}/conversas/${s.conv.id}/ignorar`);
   assert.equal(res.headers.location, `${s.base}/conversas?ok=ignorada`);
-  assert.match((await s.get(String(res.headers.location))).body, /Contato ignorado/);
   assert.deepEqual(await s.db.select().from(conversationMessages), []);
   assert.deepEqual(await s.db.select().from(readingNotes), []);
   assert.equal((await s.get(`${s.base}/conversas/${s.conv.id}`)).statusCode, 404);

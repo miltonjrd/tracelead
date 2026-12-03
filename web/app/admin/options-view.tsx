@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import type { OptionsDto } from '../../../src/services/analysisView.js';
 import { Flash } from './flash.js';
+import { useListHref } from './last-list.js';
 import { useActions } from './use-actions.js';
 
 type Item = OptionsDto['listas'][number]['itens'][number];
@@ -11,6 +12,7 @@ export function OptionsView({ data, update }: { data: OptionsDto; update: (next:
   /** What was typed and is not saved, by item id or by the list of a new item. */
   const [typed, setTyped] = useState<Record<string, string | undefined>>({});
   const { busy, message, run } = useActions();
+  const list = useListHref(data.loja.id);
 
   /** `field` is emptied once saved, so that it shows what the server kept. */
   async function act(key: string, path: string, body: object = {}, field?: string | number) {
@@ -39,7 +41,7 @@ export function OptionsView({ data, update }: { data: OptionsDto; update: (next:
     <>
       <div className="page-head">
         <h1>Opções da ficha</h1>
-        <a className="btn btn-secondary btn-small" href={`/admin/c/${data.loja.id}/conversas`}>
+        <a className="btn btn-secondary btn-small" href={list}>
           ← Conversas
         </a>
       </div>

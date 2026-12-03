@@ -69,8 +69,4 @@ test('FIC-01: ocultar um item em uso pede confirmação e avisa que as fichas an
 });
 
 // A store user and a request without a session kept out of the screen and of every write: `web/adminOptions.test.ts`.
-test('Opções da ficha: o acesso continua na tela Conversas', async () => {
-  const s = await screen();
-  const admin = await login(s.app, 'admin', 'admin-pass-123');
-  assert.match((await s.app.inject({ method: 'GET', url: `/admin/c/${s.client.id}/conversas`, headers: { cookie: admin } })).body, /Opções da ficha/);
-});
+// "Opções da ficha" reached from "Conversas", a screen of Next: `web/adminConversations.test.ts`.
