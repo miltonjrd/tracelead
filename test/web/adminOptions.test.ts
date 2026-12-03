@@ -7,7 +7,7 @@ import { conversations, readingNotes, readingOptions, users } from '../../src/db
 import { createSession } from '../../src/services/auth.js';
 import { saveNote } from '../../src/services/readingNotes.js';
 import { addLead } from '../alertSeed.js';
-import { address, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { address, crossed, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
 
 let admin: Admin;
 let base: string;
@@ -204,4 +204,20 @@ test('NAR-06 AC1: o que é digitado num campo com a própria gravação pendente
   await page.waitForLoadState('networkidle');
   assert.deepEqual([await newItem(page, 'Objeções').inputValue(), await name(page, 'Objeções', 0).inputValue()], ['Segundo', 'Nome digitado depois']);
   assert.ok((await named('Primeiro')) && (await named('Nome enviado')));
+});
+
+test('NAR-06 AC1: respostas de duas gravações fora de ordem não escondem o que a outra gravou', async () => {
+  const page = await screen();
+  const answer = await crossed(page, '**/admin/api/lojas/*/leituras/opcoes/**');
+  const renamed = await name(page, 'Objeções', 0).inputValue();
+  await name(page, 'Objeções', 0).fill('Nome enviado');
+  await button(page, 'Objeções', 0, 'Renomear').click();
+  await newItem(page, 'Objeções').fill('Primeiro');
+  await add(page, 'Objeções').click();
+  await answer();
+  assert.ok((await named('Nome enviado')) && (await named('Primeiro')) && !(await named(renamed)));
+  assert.equal(await list(page, 'Objeções').locator('.option-row').count(), 8);
+  assert.equal(await name(page, 'Objeções', 7).inputValue(), 'Primeiro');
+  assert.equal(await name(page, 'Objeções', 0).inputValue(), 'Nome enviado');
+  await inPlace(page);
 });

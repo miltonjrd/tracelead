@@ -110,11 +110,11 @@ function WhatsAppCard({ w, busy, disconnect }: { w: WhatsAppCardDto; busy: boole
   );
 }
 
-export function SystemView({ data, update }: { data: SystemDto; update: (next: SystemDto) => void }) {
+export function SystemView({ data, update, reread }: { data: SystemDto; update: (next: SystemDto) => void; reread: () => void }) {
   // One per form, so that what a write brings never touches what is typed in the others.
   const [ads, setAds] = useState<Typed>({});
   const [analysis, setAnalysis] = useState<Typed>({});
-  const { busy, message, run } = useActions();
+  const { busy, message, run } = useActions(reread);
   const { whatsapp, gasto, googleAds: g, conversas: c } = data;
 
   /** True when it was saved. A job that ran and failed also answers with the screen as it is now. */

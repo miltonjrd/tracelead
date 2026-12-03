@@ -101,8 +101,6 @@ export function ConversationView({ data, loading, patch, reread, ignored }: Prop
     patch((now) => ({ ...now, ficha: reply.body.ficha }));
     // What was changed while the answer was on its way is still not saved.
     setTyped((now) => Object.fromEntries(Object.entries(now).filter(([name, value]) => sent[name] !== value)));
-    // A page asked before the note was saved would bring the old one.
-    if (loading) reread();
   }
 
   async function end(action: 'limpar' | 'ignorar') {

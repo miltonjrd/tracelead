@@ -5,11 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { after, before, beforeEach, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { Page } from 'playwright';
-import { clicks, contacts, exports as exportRows, sessions, users } from '../../src/db/schema.js';
+import { clicks, contacts, exports as exportRows, sales, sessions, users } from '../../src/db/schema.js';
 import { resolveConversionNames } from '../../src/services/googleAdsSettings.js';
 import { exportFileCsv } from '../../src/services/exports.js';
 import { createSession } from '../../src/services/auth.js';
-import { address, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { address, crossed, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
 
 const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
 const GENERATED = 'Arquivo gerado. Baixe e envie no Google Ads.';
@@ -268,4 +268,22 @@ test('NAR-01 AC21: loja que não existe responde 404 com a lista de clientes', a
   assert.equal(res!.status(), 404);
   await h1(page, 'Clientes');
   assert.equal(await page.getByText('Arquivos gerados').count(), 0);
+});
+
+test('NAR-02: respostas de duas gravações fora de ordem não escondem o arquivo que a outra gerou', async () => {
+  await adLead();
+  await adLead();
+  const [contact] = await admin.db.select().from(contacts);
+  await admin.db.insert(sales).values({ clientId: admin.client.id, contactId: contact!.id, valorCentavos: 10_000, soldAt: Date.now(), createdAt: Date.now(), updatedAt: Date.now() });
+  const { page } = await admin.window();
+  await open(admin, page, base);
+  const answer = await crossed(page, '**/admin/api/lojas/*/exportacoes');
+  await generate(page).click();
+  await generate(page, 'Vendas').click();
+  await answer();
+  // Two files: one with the two leads, one with the sale.
+  assert.equal((await rows()).length, 3);
+  assert.equal(await page.locator('main tbody tr').count(), 2);
+  assert.deepEqual(await page.locator('main .tile-value').allTextContents(), ['0', '0']);
+  await inPlace(page);
 });

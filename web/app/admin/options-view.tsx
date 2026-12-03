@@ -8,10 +8,10 @@ import { useActions } from './use-actions.js';
 
 type Item = OptionsDto['listas'][number]['itens'][number];
 
-export function OptionsView({ data, update }: { data: OptionsDto; update: (next: OptionsDto) => void }) {
+export function OptionsView({ data, update, reread }: { data: OptionsDto; update: (next: OptionsDto) => void; reread: () => void }) {
   /** What was typed and is not saved, by item id or by the list of a new item. */
   const [typed, setTyped] = useState<Record<string, string | undefined>>({});
-  const { busy, message, run } = useActions();
+  const { busy, message, run } = useActions(reread);
   const list = useListHref(data.loja.id);
 
   /** `field` is emptied once saved, so that it shows what the server kept. */

@@ -4,8 +4,8 @@ import type { ExportsDto } from '../../../src/services/adminSystemView.js';
 import { Flash } from './flash.js';
 import { useActions } from './use-actions.js';
 
-export function ExportsView({ data, update }: { data: ExportsDto; update: (next: ExportsDto) => void }) {
-  const { busy, message, run } = useActions();
+export function ExportsView({ data, update, reread }: { data: ExportsDto; update: (next: ExportsDto) => void; reread: () => void }) {
+  const { busy, message, run } = useActions(reread);
 
   async function act(key: string, path: string, body: object = {}) {
     const reply = await run(key, `lojas/${data.loja.id}/exportacoes${path}`, body);

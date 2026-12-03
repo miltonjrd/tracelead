@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type Page, type Route } from 'playwright';
 import { eq } from 'drizzle-orm';
 import { users } from '../../src/db/schema.js';
 import { startInternalApi } from '../../src/internalApi.js';
@@ -115,5 +115,26 @@ export async function hold(page: Page, pattern: string | RegExp) {
       release();
       await page.unroute(pattern);
     },
+  };
+}
+
+/**
+ * Two writes that match are done by the server in the order they were sent and answered in the opposite
+ * one: the answer that arrives last is the one that knows less. Call what it returns after both clicks.
+ */
+export async function crossed(page: Page, pattern: string) {
+  const writes: Route[] = [];
+  await page.route(pattern, (route) => (route.request().method() === 'POST' ? void writes.push(route) : route.continue()));
+  return async () => {
+    await until(() => writes.length, 2);
+    const [older, newer] = [await writes[0]!.fetch(), await writes[1]!.fetch()];
+    const answered = page.waitForResponse((r) => r.request() === writes[1]!.request());
+    await writes[1]!.fulfill({ response: newer });
+    await answered;
+    await writes[0]!.fulfill({ response: older });
+    await page.unroute(pattern);
+    await page.waitForLoadState('networkidle');
+    // What an answer starts, such as a new reading, has the time to arrive and be drawn.
+    await page.waitForTimeout(700);
   };
 }

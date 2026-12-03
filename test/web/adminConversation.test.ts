@@ -583,6 +583,37 @@ async function atLogin(page: Page, kinds: string[]) {
   assert.deepEqual([kinds, await notes()], [[], []]);
 }
 
+test('NAR-04 AC1: a leitura pedida por "Limpar conversa" antes de a ficha gravar não volta à ficha antiga', async () => {
+  const t = await talk();
+  const page = await screen(t.path);
+  dialogs(page);
+  const writing = await hold(page, '**/admin/api/lojas/*/conversas/*/ficha');
+  await lead(page, 'Bom').check();
+  await obs(page).fill('anotado antes de limpar');
+  await save(page).click();
+  // The reading "Limpar conversa" asks for is answered by the server now and arrives after the save.
+  let arrive!: () => void;
+  const gate = new Promise<void>((done) => (arrive = done));
+  let read = false;
+  await page.route(`**/admin/api/lojas/*/conversas/${t.conversationId}`, async (route) => {
+    if (read) return route.continue();
+    const response = await route.fetch();
+    read = true;
+    await gate;
+    await route.fulfill({ response }).catch(() => {});
+  });
+  await page.getByRole('button', { name: 'Limpar conversa' }).click();
+  await until(() => read, true);
+  await writing.release();
+  await notice(page, 'Ficha salva.');
+  arrive();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(700);
+  assert.equal((await notes())[0]!.observation, 'anotado antes de limpar');
+  assert.deepEqual([await obs(page).inputValue(), await lead(page, 'Bom').isChecked()], ['anotado antes de limpar', true]);
+  await inPlace(page);
+});
+
 test('NAR-02 AC9: com a ficha não salva e a sessão vencida, salvar manda para /login sem o aviso de saída', async () => {
   const { page, kinds } = await expiring();
   await save(page).click();

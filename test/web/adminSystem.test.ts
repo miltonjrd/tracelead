@@ -9,7 +9,7 @@ import { clicks, clients, jobRuns, users } from '../../src/db/schema.js';
 import { createClient } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { loadAuthState } from '../../src/services/whatsappAuthState.js';
-import { hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { crossed, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
 
 let admin: Admin;
 let base: string;
@@ -327,4 +327,17 @@ test('NAR-06 AC1: o que é digitado na análise com o "Salvar" pendente fica', a
   await notice(page, 'Análise de conversas salva.');
   assert.deepEqual([await input(page, 'prazo').inputValue(), await input(page, 'inicio_1').inputValue(), await mode(page, 'metrics').isChecked()], ['90', '10:15', true]);
   assert.equal((await stored()).alertMinutes, 45);
+});
+
+test('NAR-03: respostas de duas gravações fora de ordem não desfazem na tela o que a outra salvou', async () => {
+  const page = await screen();
+  const answer = await crossed(page, '**/admin/api/lojas/*/sistema/**');
+  await field(page, 'Conversão de lead').fill('Lead do site');
+  await saveAds(page);
+  await input(page, 'prazo').fill('45');
+  await saveAnalysis(page);
+  await answer();
+  assert.deepEqual([(await stored()).conversionNameLead, (await stored()).alertMinutes], ['Lead do site', 45]);
+  assert.deepEqual([await field(page, 'Conversão de lead').inputValue(), await input(page, 'prazo').inputValue()], ['Lead do site', '45']);
+  await inPlace(page);
 });

@@ -63,6 +63,8 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   /** Which visit is on screen, so that nothing an older one still brings is shown. */
   const seq = useRef(0);
   const stop = useRef<() => void>(() => {});
+  /** True while a reading was asked and has not arrived. */
+  const reading = useRef(false);
   /** The place of this visit in the history, to undo a back or forward that was not confirmed. */
   const place = useRef<number>(typeof window === 'undefined' ? 0 : (window.history.state?.tlIdx ?? 0));
   const undoing = useRef(false);
@@ -73,7 +75,9 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     const path = apiPath(route);
     const abort = new AbortController();
     let timer: number | undefined;
+    reading.current = true;
     stop.current = () => {
+      reading.current = false;
       abort.abort();
       window.clearTimeout(timer);
     };
@@ -86,10 +90,14 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
         }
         const body = await res.json();
         if (abort.signal.aborted) return;
-        if (res.status === 404 && (body.lojas || route.tela === 'conversa')) return setScreen({ route, seq: mine, data: body, missing: true });
+        if (res.status === 404 && (body.lojas || route.tela === 'conversa')) {
+          reading.current = false;
+          return setScreen({ route, seq: mine, data: body, missing: true });
+        }
         if (!res.ok) throw new Error(String(res.status));
         const only = route.tela === 'lojas' && !route.todos ? (body as StoresDto).unica : null;
         if (only !== null) return go(`/admin/c/${only}`, 'replace');
+        reading.current = false;
         setScreen((now) => ({ route, seq: mine, data: body, aviso: now.seq === mine ? now.aviso : undefined }));
       } catch {
         if (!abort.signal.aborted) timer = window.setTimeout(ask, RETRY_MS);
@@ -200,17 +208,29 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     go(link.href, 'push');
   }
 
+  /**
+   * A reading on its way when an action answers may have been asked before the action was done, and
+   * would bring back what it changed: it is asked again.
+   */
+  const readAgain = () => {
+    if (reading.current) read(shown.current.route, seq.current);
+  };
+
   /** What an action of this visit brings; ignored once another screen was chosen. */
   const update = useCallback(
     (data: unknown) => {
-      if (seq.current === screen.seq) setScreen((now) => ({ ...now, data }));
+      if (seq.current !== screen.seq) return;
+      setScreen((now) => ({ ...now, data }));
+      readAgain();
     },
     [screen.seq],
   );
 
   /** Like `update`, from what is on screen when the answer arrives. */
   const patch = (change: (now: ConversationDto) => ConversationDto) => {
-    if (seq.current === screen.seq) setScreen((now) => (now.data ? { ...now, data: change(now.data as ConversationDto) } : now));
+    if (seq.current !== screen.seq) return;
+    setScreen((now) => (now.data ? { ...now, data: change(now.data as ConversationDto) } : now));
+    readAgain();
   };
 
   /** Reads this visit again after an action, keeping what is on screen until it arrives. */
@@ -236,11 +256,11 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       if (screen.route.tela === 'relatorio') return <ReportView data={screen.data as ReportDto} />;
       if (screen.route.tela === 'contatos') return <ContactsView data={screen.data as ContactsDto} reread={reread} />;
       if (screen.route.tela === 'vendas') return <SalesView data={screen.data as SalesDto} update={update} />;
-      if (screen.route.tela === 'exportacoes') return <ExportsView data={screen.data as ExportsDto} update={update} />;
-      if (screen.route.tela === 'sistema') return <SystemView data={screen.data as SystemDto} update={update} />;
+      if (screen.route.tela === 'exportacoes') return <ExportsView data={screen.data as ExportsDto} update={update} reread={reread} />;
+      if (screen.route.tela === 'sistema') return <SystemView data={screen.data as SystemDto} update={update} reread={reread} />;
       if (screen.route.tela === 'atendimento') return <AttendanceView data={screen.data as AttendanceDto} go={push} />;
       if (screen.route.tela === 'leituras') return <ReadingsView data={screen.data as ReadingsDto} go={push} />;
-      if (screen.route.tela === 'opcoes') return <OptionsView data={screen.data as OptionsDto} update={update} />;
+      if (screen.route.tela === 'opcoes') return <OptionsView data={screen.data as OptionsDto} update={update} reread={reread} />;
       if (screen.route.tela === 'conversas') return <ConversationsView data={screen.data as ConversationsDto} aviso={screen.aviso} go={push} />;
       if (screen.route.tela === 'conversa') return <ConversationView data={screen.data as ConversationDto} loading={!!screen.pending} patch={patch} reread={reread} ignored={ignored} />;
     }
