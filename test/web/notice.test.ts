@@ -124,8 +124,10 @@ test('NPS-05 AC3: o toque em "N novos contatos" mostra a página 1 com os filtro
   await open('/painel?origem=maps&pagina=2');
   await page.evaluate('window.__semRecarga = true');
   assert.equal((await names()).length, 5);
-  await arrives('Nova do Maps', { origem: 'maps' });
-  await arrives('Outra do Maps', { origem: 'maps', firstMessageAt: Date.now() - 1 });
+  // Both times are fixed here, so the order the list must show does not depend on how long an insert takes.
+  const chegou = Date.now();
+  await arrives('Nova do Maps', { origem: 'maps', firstMessageAt: chegou });
+  await arrives('Outra do Maps', { origem: 'maps', firstMessageAt: chegou - 1 });
   await arrives('De outro filtro', { origem: 'site' });
   await tick();
   await notice('2 novos contatos').click();
