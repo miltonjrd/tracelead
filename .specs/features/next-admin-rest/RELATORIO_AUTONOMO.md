@@ -18,6 +18,7 @@
 - Lote 3, T14: aviso "Sair sem salvar a ficha?" em link, menu, voltar e avançar, e o aviso do navegador ao recarregar ou fechar; a regra fica em `web/app/admin/unsaved.ts`. Ao voltar para um documento anterior (a ficha aberta por carga completa), quem avisa é o navegador. Com a sessão vencida o aviso é desligado para chegar ao login.
 - Lote 3, T15: saem os POSTs Desativar/Reativar, `src/views/admin.ts`, o menu e a lista do Fastify e `AppDeps.fetchImpl`; CSV e áudio respondem 404 em texto. `adminCreateClient` passa a usar `setClientActive`. Menu, acesso, 404 e `no-store` das sete telas em `test/web/adminScreens.test.ts`. `npm test` mostrou que o código da T12 (`query.delete` em `app.tsx`) fazia `NAD-01 AC19` falhar: reescrito aqui, sem mexer no teste.
 - Lote 3, T16 (AD-004): Sistema, Conversas, ficha, Novo cliente e Vendas dentro de 390 px e a ficha dentro de 1280 px; provas em `test/web/adminWidth.test.ts`, que falhavam antes do conserto.
+- Percurso (passo 9): as cinco stories com cliques reais, 14 fotos `captures/*.running.png` e linha `Walked` em `tasks.md`. Nenhum defeito encontrado; nenhum código mudou. `scrollWidth` 1280/390 em todas as telas, Novo cliente e Vendas incluídas.
 
 ## Decisões e como desfazer
 - Três lotes de subagentes: T1-T6, T7-T11, T12-T16.
@@ -26,7 +27,7 @@
 - T5: a build do Next estava quebrada nos commits de T3 e T4 (a view puxava o Baileys pela cadeia de imports; o gate `quick` não roda `web:build`). Corrigido no commit de T5: o que lê o arquivo de conversas ficou em `src/services/conversationContent.ts` e os rótulos em `src/views/labels.ts`.
 - T5: `test/web/adminApi.test.ts` (NAD-01 AC17) usava `exportacoes` como exemplo de rota inexistente; a rota passou a existir pela spec. Troquei o exemplo por `inexistente`, com a mesma afirmação (404). Alteração de teste sem o usuário: conferir. Desfazer: voltar a linha (o teste passa a falhar).
 - T5: backup ou gasto que roda e falha responde 200 com `erro` (design). O `useActions` atual só mostra `mensagem` num 200: a tela Sistema (T8) precisa mostrar o `erro`.
-- Lote 3, T13: o classificador do ambiente negou um comando meu que trocava, num teste recém-reescrito (`convScreen.test.ts`, LER-01 AC05), uma comparação por `assert.ok`. Não afrouxei: a asserção compara com 'Desconhecido', o valor que a fixture produz (o teste original só exigia o rótulo "Origem").
+- Lote 3, T13: o subagente do lote 3 teve um comando Bash negado pelo classificador do modo automático: trocaria por `sed` uma asserção exata de `test/convScreen.test.ts` (LER-01 AC05) por `assert.ok`. A negativa não foi contornada e a asserção ficou exata: a asserção compara com 'Desconhecido', o valor que a fixture produz (o teste original só exigia o rótulo "Origem").
 - T13: a conversa que não existe, aberta por carga completa, responde 404 com a tela "Não encontrado" do `/admin` (lista de lojas, sem dado de conversa), e não mais com "Conversa não encontrada". Sem recarregar, aparece "Conversa não encontrada". Desfazer: dar à rota da conversa um `not-found` próprio.
 - T13: "Ignorar contato" leva à lista limpa (como o redirecionamento de hoje), não ao último filtro.
 - T16: a coluna lateral da ficha a 1280 px passou a respeitar a coluna do grid (cerca de 304 px, alinhada a "← Conversas"). Na captura ela media cerca de 373 px por transbordar; os critérios agora quebram em duas linhas de 3 e 2. Alternativa, se a tela for julgada diferente da captura: manter a largura antiga e estreitar as mensagens.
@@ -35,7 +36,8 @@
 
 ## Pendências
 - Nada será publicado nem enviado ao remoto.
-- Percurso, fotos `*.running.png`, linha `Walked` e os passos de fechamento (check_proofs, Verifier, telas) não foram feitos pelo lote 3. As 14 provas `browser` (C1-C14) dependem disso.
+- Os passos de fechamento (check_proofs, Verifier, telas) não foram feitos.
+- Para o usuário decidir: a coluna lateral da ficha a 1280 px ficou cerca de 70 px mais estreita que na captura, mais do que os 4 px citados na aprovação (ver T16 acima).
 - A sobreposição do grid-form em Sistema (e em Conversas) a 1280 px, presente nas capturas, sumiu com o conserto de 390 px: diferença esperada contra as capturas.
 - Texto de hoje mantido: "1 mensagen registrada." (erro de português que já existia). Corrigir pede decisão do usuário.
 
