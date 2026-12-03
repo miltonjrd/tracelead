@@ -124,6 +124,22 @@ test('NPC-EDGE 2: sessão expirada leva a /login na próxima consulta de alertas
   await page.waitForURL('**/login');
 });
 
+test('NPC-EDGE 2: com a tela também se relendo, a sessão expirada navega uma vez só para /login', async () => {
+  // With no worker "WhatsApp" asks the server again by itself, beside the alert poll: both find the session gone.
+  await open('/painel/whatsapp');
+  const loads: string[] = [];
+  // The login takes a while to answer, so that the second to find out does so while the first is loading.
+  await page.route('**/login', async (route) => {
+    if (route.request().isNavigationRequest()) loads.push(route.request().url());
+    await new Promise((r) => setTimeout(r, 1_000));
+    await route.continue().catch(() => {});
+  });
+  await ctx.db.delete(sessionRows);
+  await page.clock.runFor(30_000);
+  await new Promise((r) => setTimeout(r, 2_500));
+  assert.deepEqual([loads.length, new URL(page.url()).pathname], [1, '/login']);
+});
+
 const STALE = 'WhatsApp desconectado: a lista de leads sem resposta pode estar desatualizada.';
 const block = () => page.locator('#sem-resposta');
 const waiting = () => page.locator('.waiting-list li');
