@@ -50,6 +50,6 @@
 - **In-progress** (file:line): none
 - **Next step**: publicar as etapas só com o aval do usuário
 - **Blockers**: nenhum
-- **Open points**: NAR-06 AC1 sem aprovação; respostas fora de ordem em Vendas e Clientes; limite de 3 s ao worker; contacts-filters-in-place sem provas e Verifier
+- **Open points**: limite de 3 s ao worker; contacts-filters-in-place sem provas e Verifier
 - **Uncommitted files**: none
 - **Branch**: feat/nextjs-spike

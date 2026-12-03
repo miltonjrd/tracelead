@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import type { Page } from 'playwright';
 import { contacts, sales, sessions } from '../../src/db/schema.js';
 import { fromLocal, localDate } from '../../src/lib/time.js';
-import { address, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { address, crossed, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
 
 const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
 
@@ -196,4 +196,20 @@ test('NAD-02 AC18: enquanto exclui, o mesmo "Excluir" não envia de novo', async
   await notice(page, 'Venda excluída.');
   assert.equal(held.seen.length, 1);
   assert.equal(await stored(a.id), undefined);
+});
+
+test('NAD-02 AC10: respostas de duas vendas salvas fora de ordem não desfazem o que a outra gravou', async () => {
+  const a = await sale('Ana');
+  const b = await sale('Beto');
+  const { page } = await admin.window();
+  await open(admin, page, base);
+  const answer = await crossed(page, '**/admin/api/lojas/*/vendas/*');
+  await field(page, 'Ana', 'Valor').fill('11,00');
+  await button(page, 'Ana', 'Salvar').click();
+  await field(page, 'Beto', 'Valor').fill('22,00');
+  await button(page, 'Beto', 'Salvar').click();
+  await answer();
+  assert.deepEqual([(await stored(a.id))!.valorCentavos, (await stored(b.id))!.valorCentavos], [1100, 2200]);
+  assert.deepEqual([await field(page, 'Ana', 'Valor').inputValue(), await field(page, 'Beto', 'Valor').inputValue()], ['11,00', '22,00']);
+  await inPlace(page);
 });

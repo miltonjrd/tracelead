@@ -9,10 +9,10 @@ import { useActions } from './use-actions.js';
 type Sale = SalesDto['vendas'][number];
 type Fields = Pick<Sale, 'valor' | 'data' | 'hora' | 'telefone'>;
 
-export function SalesView({ data, update }: { data: SalesDto; update: (next: SalesDto) => void }) {
+export function SalesView({ data, update, reread }: { data: SalesDto; update: (next: SalesDto) => void; reread: () => void }) {
   /** What was typed and is not saved: a refusal keeps it on screen. */
   const [typed, setTyped] = useState<Record<number, Partial<Fields>>>({});
-  const { busy, message, run } = useActions();
+  const { busy, message, run } = useActions(reread);
 
   async function submit(e: FormEvent, sale: Sale) {
     e.preventDefault();

@@ -255,7 +255,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     if (!screen.missing) {
       if (screen.route.tela === 'relatorio') return <ReportView data={screen.data as ReportDto} />;
       if (screen.route.tela === 'contatos') return <ContactsView data={screen.data as ContactsDto} reread={reread} />;
-      if (screen.route.tela === 'vendas') return <SalesView data={screen.data as SalesDto} update={update} />;
+      if (screen.route.tela === 'vendas') return <SalesView data={screen.data as SalesDto} update={update} reread={reread} />;
       if (screen.route.tela === 'exportacoes') return <ExportsView data={screen.data as ExportsDto} update={update} reread={reread} />;
       if (screen.route.tela === 'sistema') return <SystemView data={screen.data as SystemDto} update={update} reread={reread} />;
       if (screen.route.tela === 'atendimento') return <AttendanceView data={screen.data as AttendanceDto} go={push} />;
@@ -265,7 +265,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       if (screen.route.tela === 'conversa') return <ConversationView data={screen.data as ConversationDto} loading={!!screen.pending} patch={patch} reread={reread} ignored={ignored} />;
     }
     if (screen.route.tela === 'conversa' && !(screen.data as { lojas?: unknown }).lojas) return <ConversationMissing />;
-    return <StoresView data={screen.data as StoresDto} update={update} />;
+    return <StoresView data={screen.data as StoresDto} update={update} reread={reread} />;
   }
 
   return (

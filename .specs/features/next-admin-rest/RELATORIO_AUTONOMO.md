@@ -110,4 +110,5 @@ Onde esta seção diverge das anteriores (largura a 1280 px, coluna de 304 px, c
 - Decisões do usuário aplicadas: "Decisoes: faz suas recomendações".
 - Em 6de9a7b: 67/67 provas, `npm test` 535/535, web 441/441, typecheck e builds limpos; telas 14/14; `validate_verification.py` com saída 0.
 - A linha do achado `Run web` em verification.md tinha um `|` a mais; corrigido, sem mudar o texto nem o commit citado.
-- Em aberto para o usuário: aprovar NAR-06 AC1; ordem de respostas em Vendas e Clientes; limite de 3 s ao worker; placeholder cortado em Sistema a 390 px. Nada publicado.
+- Depois do fechamento, o usuário: "Aprovo NAR-06 AC1" e "Corrige o risco de resposta fora de ordem" (Vendas e Clientes corrigidos).
+- Em aberto para o usuário: limite de 3 s ao worker; placeholder cortado em Sistema a 390 px. Nada publicado.

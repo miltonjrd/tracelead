@@ -6,7 +6,7 @@ import { clients, sessions } from '../../src/db/schema.js';
 import { createClient } from '../../src/services/accounts.js';
 import { createSession, SESSION_COOKIE } from '../../src/services/auth.js';
 import { loadAuthState } from '../../src/services/whatsappAuthState.js';
-import { address, hold, inPlace, open, startAdmin, visit, type Admin } from './adminHarness.js';
+import { address, crossed, hold, inPlace, open, startAdmin, visit, type Admin } from './adminHarness.js';
 
 const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
 
@@ -205,5 +205,18 @@ test('NAD-02 AC5 AC6: a leitura mostra o skeleton, repete a cada 5 s sem mensage
   assert.equal(asked.length, 3);
   for (const gap of [asked[1]! - asked[0]!, asked[2]! - asked[1]!]) assert.ok(gap >= 4_900 && gap < 7_000, `${asked[1]! - asked[0]!} ${asked[2]! - asked[1]!}`);
   assert.equal(address(page), '/admin?todos=1');
+  await inPlace(page);
+});
+
+test('NAD-02 AC13: respostas de duas lojas desativadas fora de ordem não reativam na tela a outra', async () => {
+  await createClient(admin.db, { name: 'Aurora' });
+  const { page } = await admin.window();
+  await open(admin, page, '/admin?todos=1');
+  const answer = await crossed(page, '**/admin/api/lojas/*/desativar');
+  await button(page, 'Loja Teste', 'Desativar').click();
+  await button(page, 'Aurora', 'Desativar').click();
+  await answer();
+  assert.equal(await items(page).getByRole('button', { name: 'Reativar' }).count(), 2);
+  assert.equal(await items(page).locator('.badge').count(), 2);
   await inPlace(page);
 });

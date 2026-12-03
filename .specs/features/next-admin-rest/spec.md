@@ -1,6 +1,6 @@
 # O resto do /admin no Next Specification
 
-**Approved**: 2026-12-03 - user: "Sim para os 4px, está aprovado"
+**Approved**: 2026-12-03 - user: "Sim para os 4px, está aprovado"; NAR-06 AC1 em 2026-12-03 - user: "Aprovo NAR-06 AC1"
 
 ## Problem Statement
 

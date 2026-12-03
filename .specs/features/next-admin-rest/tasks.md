@@ -578,7 +578,7 @@ Proof: run web | ✔ NAR-06 AC1:
 
 ## Handoff
 
-**Settled mid-build:** "Decisoes: faz suas recomendações": corrigir a resposta fora de ordem em Opções; estabilizar NPC-EDGE 2 sem afrouxar; consertar a sobreposição a 1280 px (AD-005); refazer as três capturas (AD-005). NAR-06 AC1 segue sem aprovação (não houve recomendação).
+**Settled mid-build:** "Decisoes: faz suas recomendações": corrigir a resposta fora de ordem em Opções; estabilizar NPC-EDGE 2 sem afrouxar; consertar a sobreposição a 1280 px (AD-005); refazer as três capturas (AD-005). NAR-06 AC1 aprovado depois: "Aprovo NAR-06 AC1". "Corrige o risco de resposta fora de ordem": Vendas e Clientes.
 **Dispatched:** correção pós-decisões em 1881edb returned (até 68afd08); lote 1 (T1-T6) returned; lote 2 (T7-T11) returned; lote 3 (T12-T16) em a52f54f returned; percurso returned; Verifier e telas rodada 1 em 364d00e
 **Walked:** 2026-12-03, em b4b3902, com `npm run web:build`, Playwright (Chromium) e cliques, sobre a montagem de `test/web/adminHarness.ts` (`startAdmin`: worker, Next de produção, Fastify e o proxy no lugar do Caddy; banco e conteúdo temporários; `./data` intocado). Cinco stories percorridas, nenhum defeito encontrado, nenhum erro de página.
 
