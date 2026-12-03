@@ -28,12 +28,12 @@
 
 ## Handoff
 
-- **Feature**: next-panel-store (`.specs/features/next-panel-store`)
-- **Phase / Task**: fechada em 2026-12-02; `validate_verification.py next-panel-store` saiu com 0
-- **Completed**: T1-T19, Verifier (4 lacunas de teste fechadas), telas iguais às capturas; 67 provas verdes em 96a7b65
+- **Feature**: next-admin-daily (`.specs/features/next-admin-daily`)
+- **Phase / Task**: fechada em 2026-12-03; `validate_verification.py next-admin-daily` saiu com 0
+- **Completed**: T1-T12, Verifier (5 achados fechados em 21e17f5), 14 telas iguais às capturas; 42 provas verdes em c143131
 - **In-progress** (file:line): none
-- **Next step**: publicar as etapas 1 e 2 só com o aval do usuário
+- **Next step**: publicar as etapas só com o aval do usuário; depois, a próxima etapa do /admin
 - **Blockers**: nenhum
-- **Open points**: assumptions com confirmed = n na spec.md; a prova `run unit | ✔ ALRT C13` de unanswered-lead-alert aponta para um teste que agora fica em test/web; a parte de loja do public/alerts.js ficou sem uso
+- **Open points**: sobreposição de campos a 390 px em Novo cliente e Vendas; assumptions `n` da spec; contacts-filters-in-place sem provas e Verifier
 - **Uncommitted files**: none
 - **Branch**: feat/nextjs-spike

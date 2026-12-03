@@ -230,6 +230,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: next-panel-store NPS-05 AC3 (test/web)
 - last seen: 2026-12-03T01:23:27Z
 
+### L-037 - Validate dates and times by value and round-trip, not only by the shape of the string
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `services` · harmful: 0
+- features: next-admin-daily
+- evidence: src/services/adminActions.ts:73 C30 (services)
+- last seen: 2026-12-03T04:30:37Z
+
+### L-038 - Test the one-send rule on every control that writes, not on a sample of them
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-admin-daily
+- evidence: C37 sales-view.tsx:76 (web)
+- last seen: 2026-12-03T04:30:37Z
+
+### L-039 - Test each way of leaving a screen that must forget a secret, including pagehide
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-admin-daily
+- evidence: C34 new-store-view.tsx:23 (web)
+- last seen: 2026-12-03T04:30:37Z
+
+### L-040 - A guard against duplicated rules must scan every file of the layer and forbid value imports of data modules
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: next-admin-daily
+- evidence: C19 adminView.test.ts:147 (tests)
+- last seen: 2026-12-03T04:30:37Z
+
+### L-041 - Give every branch added by a diff a test, including the other mode of each store setting
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-admin-daily
+- evidence: api/[...rota]/route.ts:46 (web)
+- last seen: 2026-12-03T04:30:37Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 37,
+  "next_id": 42,
   "lessons": [
     {
       "id": "L-001",
@@ -653,6 +653,96 @@
       ],
       "created": "2026-12-03T01:23:27Z",
       "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-037",
+      "key": "ac_gap::validate dates and times by value and round trip not only by the shape of the string",
+      "text": "Validate dates and times by value and round-trip, not only by the shape of the string",
+      "signal": "ac_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/services/adminActions.ts:73 C30 (services)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-038",
+      "key": "weak_test::test the one send rule on every control that writes not on a sample of them",
+      "text": "Test the one-send rule on every control that writes, not on a sample of them",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C37 sales-view.tsx:76 (web)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-039",
+      "key": "weak_test::test each way of leaving a screen that must forget a secret including pagehide",
+      "text": "Test each way of leaving a screen that must forget a secret, including pagehide",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C34 new-store-view.tsx:23 (web)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-040",
+      "key": "weak_test::a guard against duplicated rules must scan every file of the layer and forbid value imports of data modules",
+      "text": "A guard against duplicated rules must scan every file of the layer and forbid value imports of data modules",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C19 adminView.test.ts:147 (tests)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-041",
+      "key": "weak_test::give every branch added by a diff a test including the other mode of each store setting",
+      "text": "Give every branch added by a diff a test, including the other mode of each store setting",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "api/[...rota]/route.ts:46 (web)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
     }
   ]
 }

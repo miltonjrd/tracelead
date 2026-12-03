@@ -32,3 +32,7 @@
 - Lote 1: só os testes afetados, todos passando (relato do subagente); typecheck limpo. 
 - Lote 2, em 654649b: `npm test` 514/514, `npm run test:web` 302/302, typecheck e build limpos (relato do subagente).
 - Instável: `flow.test.ts` "filtro de datas…" falhou uma vez à meia-noite de São Paulo (teste antigo, não alterado).
+
+## Fechamento
+- Em c143131: 42/42 provas (`npm test` e `npm run test:web` completos, typecheck e builds) e `validate_verification.py` com saída 0.
+- Contagem do fechamento em `proofs.md`.
