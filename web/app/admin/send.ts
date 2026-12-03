@@ -1,5 +1,6 @@
 'use client';
 import { toLogin } from '../painel/use-contacts.js';
+import { setUnsaved } from './unsaved.js';
 
 export interface Reply {
   /** 0 when no answer came back. */
@@ -12,6 +13,8 @@ export async function send(path: string, body: object = {}): Promise<Reply | nul
   try {
     const res = await fetch(`/admin/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (res.status === 401) {
+      // With no session nothing can be saved: the way to the login is not held.
+      setUnsaved(false);
       toLogin();
       return null;
     }

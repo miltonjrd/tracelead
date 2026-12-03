@@ -1,11 +1,12 @@
 // @jsxRuntime automatic
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { ConversationDto, MessageBodyDto } from '../../../src/services/conversationContent.js';
 import type { NoteFormDto } from '../../../src/services/conversationScreens.js';
 import { Flash } from './flash.js';
 import { useListHref } from './last-list.js';
 import { ScreenSkeleton } from './skeleton.js';
+import { setUnsaved } from './unsaved.js';
 import { useActions } from './use-actions.js';
 
 /** The fields of the reading note by name; each objection and each criterion is a field of its own. */
@@ -78,7 +79,12 @@ export function ConversationView({ data, loading, patch, reread, ignored }: Prop
   const { busy, message, run } = useActions();
   const list = useListHref(data.loja.id);
   const ficha = data.ficha;
-  const values: Fields = { ...stored(ficha), ...typed };
+  const saved = stored(ficha);
+  const values: Fields = { ...saved, ...typed };
+  /** A field typed back to what is stored is not a change. */
+  const dirty = Object.keys(saved).some((name) => values[name] !== saved[name]);
+  useEffect(() => setUnsaved(dirty), [dirty]);
+  useEffect(() => () => setUnsaved(false), []);
   const base = `/admin/c/${data.loja.id}/conversas/${data.id}`;
   const path = `lojas/${data.loja.id}/conversas/${data.id}`;
 

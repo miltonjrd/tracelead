@@ -334,8 +334,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Link, menu, voltar, avançar, recarregar e fechar; cancelar mantém endereço e preenchido
-- [ ] Gate `full` passa
+- [x] Link, menu, voltar, avançar, recarregar e fechar; cancelar mantém endereço e preenchido
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

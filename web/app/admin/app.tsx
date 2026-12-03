@@ -23,6 +23,7 @@ import { SalesView } from './sales-view.js';
 import { ScreenSkeleton } from './skeleton.js';
 import { StoresView } from './stores-view.js';
 import { SystemView } from './system-view.js';
+import { mayLeave, setUnsaved } from './unsaved.js';
 import { useWaitingCount } from './use-waiting-count.js';
 import { WaitingView } from './waiting-view.js';
 
@@ -62,6 +63,9 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   /** Which visit is on screen, so that nothing an older one still brings is shown. */
   const seq = useRef(0);
   const stop = useRef<() => void>(() => {});
+  /** The place of this visit in the history, to undo a back or forward that was not confirmed. */
+  const place = useRef<number>(typeof window === 'undefined' ? 0 : (window.history.state?.tlIdx ?? 0));
+  const undoing = useRef(false);
 
   /** Reads the screen, again every few seconds and without a word until it arrives. */
   function read(route: Route, mine: number) {
@@ -76,7 +80,10 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     const ask = async () => {
       try {
         const res = await fetch(`/admin/api/${path}`, { cache: 'no-store', signal: abort.signal });
-        if (res.status === 401) return toLogin();
+        if (res.status === 401) {
+          setUnsaved(false);
+          return toLogin();
+        }
         const body = await res.json();
         if (abort.signal.aborted) return;
         if (res.status === 404 && (body.lojas || route.tela === 'conversa')) return setScreen({ route, seq: mine, data: body, missing: true });
@@ -96,9 +103,13 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     const url = new URL(href, window.location.href);
     const route = parseRoute(url.pathname, url.searchParams);
     if (!route) return history === 'replace' ? window.location.replace(url) : window.location.assign(url);
+    // Another page of messages keeps the note; anything else leaves it.
+    if (history === 'push' && !sameConversation(shown.current, route) && !mayLeave()) return;
     if (history !== 'none') {
       const same = url.href === window.location.href;
-      window.history[same || history === 'replace' ? 'replaceState' : 'pushState'](null, '', url);
+      const replace = same || history === 'replace';
+      if (!replace) place.current += 1;
+      window.history[replace ? 'replaceState' : 'pushState']({ tlIdx: place.current }, '', url);
       window.scrollTo(0, 0);
     }
     // Another page of messages is the same visit: the note and what was typed in it stay.
@@ -116,11 +127,29 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   useEffect(() => {
     // `public/app.js` registers it on every Fastify screen.
     navigator.serviceWorker?.register('/sw.js').catch(() => {});
-    const back = () => go(window.location.href, 'none');
-    window.addEventListener('popstate', back);
+    window.history.replaceState({ ...window.history.state, tlIdx: place.current }, '');
+    // Back and forward cannot be refused, only undone. Read before Next's own listener, which is
+    // kept from seeing a move that is being undone.
+    const back = (e: PopStateEvent) => {
+      const to: number = window.history.state?.tlIdx ?? 0;
+      if (undoing.current) {
+        undoing.current = false;
+        return e.stopImmediatePropagation();
+      }
+      const url = new URL(window.location.href);
+      const route = parseRoute(url.pathname, url.searchParams);
+      if (!(route && sameConversation(shown.current, route)) && !mayLeave()) {
+        e.stopImmediatePropagation();
+        undoing.current = true;
+        return window.history.go(place.current - to || 1);
+      }
+      place.current = to;
+      go(window.location.href, 'none');
+    };
+    window.addEventListener('popstate', back, true);
     if (unread) read(inicial.route, 0);
     return () => {
-      window.removeEventListener('popstate', back);
+      window.removeEventListener('popstate', back, true);
       stop.current();
     };
   }, []);
@@ -140,7 +169,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     const href = `/admin/c/${route.id}/conversas${query.size ? `?${query}` : ''}`;
     keepList(route.id, href);
     if (!drawn) return;
-    window.history.replaceState(null, '', href);
+    window.history.replaceState({ tlIdx: place.current }, '', href);
     setScreen((now) => (now.seq === screen.seq ? { ...now, route: { ...route, query: query.toString() } } : now));
   }, [screen]);
 
@@ -164,7 +193,12 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   function click(e: MouseEvent) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = (e.target as Element).closest('a');
-    if (!link || link.target || link.origin !== window.location.origin || !parseRoute(link.pathname, new URLSearchParams(link.search))) return;
+    if (!link || link.target) return;
+    if (link.origin !== window.location.origin || !parseRoute(link.pathname, new URLSearchParams(link.search))) {
+      // A full load: asked here, so that the browser does not ask a second time.
+      if (!mayLeave()) e.preventDefault();
+      return;
+    }
     e.preventDefault();
     go(link.href, 'push');
   }
@@ -189,7 +223,10 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
 
   /** The conversation was ignored, and so erased: the list says so. */
   const ignored = (message: string) => {
-    if (seq.current === screen.seq && 'id' in screen.route) go(`/admin/c/${screen.route.id}/conversas`, 'push', message);
+    if (seq.current !== screen.seq || !('id' in screen.route)) return;
+    // The conversation is gone: there is nothing of it left to save.
+    setUnsaved(false);
+    go(`/admin/c/${screen.route.id}/conversas`, 'push', message);
   };
 
   const push = (href: string) => go(href, 'push');

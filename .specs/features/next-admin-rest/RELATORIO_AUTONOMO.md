@@ -15,6 +15,7 @@
 - Lote 2, T11: Opções da ficha no Next, com "Conversas" marcado no menu como hoje; saem do Fastify a tela e os quatro POSTs. `convOptionsScreen.test.ts` afirma sobre os serviços; gestos, acesso e 404 em `test/web/adminOptions.test.ts`.
 - Lote 3, T12: Conversas no Next, com a amostra no endereço e o último endereço da lista em `sessionStorage`. `convListScreen.test.ts` afirma sobre `conversationsView`; menu, textos, filtros, amostra, acesso e 404 em `test/web/adminConversations.test.ts`. ALRT C14 passou a usar `/senha` como página do Fastify, e `adminReport` traz o menu escrito por extenso.
 - Lote 3, T13: ficha da conversa no Next; saem do Fastify a tela e os três POSTs, o áudio fica. `convScreen`, `convNoteForm` e `convButtons` afirmam sobre os serviços; gestos, acesso, 404 e áudio em `test/web/adminConversation.test.ts`. Nenhuma tela do admin com menu resta no Fastify: ALRT C45/C48 ficam com o comportamento de `alerts.js`, e as afirmações sobre as páginas foram para o teste web. O harness web passa o `contentStore` ao Fastify, para o áudio.
+- Lote 3, T14: aviso "Sair sem salvar a ficha?" em link, menu, voltar e avançar, e o aviso do navegador ao recarregar ou fechar; a regra fica em `web/app/admin/unsaved.ts`. Ao voltar para um documento anterior (a ficha aberta por carga completa), quem avisa é o navegador. Com a sessão vencida o aviso é desligado para chegar ao login.
 
 ## Decisões e como desfazer
 - Três lotes de subagentes: T1-T6, T7-T11, T12-T16.

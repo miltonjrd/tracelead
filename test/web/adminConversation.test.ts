@@ -419,3 +419,106 @@ test('NAR-01 AC23: o texto e o áudio saem só em respostas sem cache e não vã
   assert.match(full!.headers()['cache-control']!, /no-store/);
   assert.doesNotMatch(admin.next.logs(), new RegExp(SECRET));
 });
+
+const ASK = 'Sair sem salvar a ficha?';
+
+/** Dirties the note of the conversation reached from the list, so that back stays in this page. */
+async function typing() {
+  const c = await talk();
+  const page = await screen(`${store}/conversas`);
+  await page.getByRole('link', { name: 'Maria' }).click();
+  await obs(page).fill('rascunho');
+  await lead(page, 'Bom').check();
+  const seen = dialogs(page);
+  seen.accept = false;
+  return { c, page, seen };
+}
+
+async function kept(page: Page, path: string) {
+  await page.waitForTimeout(500);
+  assert.deepEqual([address(page), await obs(page).inputValue(), await lead(page, 'Bom').isChecked()], [path, 'rascunho', true]);
+}
+
+test('NAR-04 AC6: link, menu e voltar com a ficha não salva perguntam; cancelar mantém o endereço e o preenchido', async () => {
+  const { c, page, seen } = await typing();
+  const leaving = [
+    () => page.getByRole('link', { name: '← Conversas' }).click(),
+    () => page.locator('nav').getByRole('link', { name: 'Leituras' }).click(),
+    () => page.getByRole('link', { name: 'Trocar senha' }).click(),
+    () => page.evaluate('history.back()'),
+  ];
+  for (const [i, leave] of leaving.entries()) {
+    await leave();
+    await until(() => seen.asked.length, i + 1);
+    await kept(page, c.path);
+  }
+  assert.deepEqual(seen.asked, [ASK, ASK, ASK, ASK]);
+  await inPlace(page);
+  // Confirmed, it leaves; the history is the one from before the refusals.
+  seen.accept = true;
+  await page.evaluate('history.back()');
+  await page.locator('main h1', { hasText: 'Conversas' }).waitFor();
+  assert.equal(address(page), `${store}/conversas`);
+  assert.equal(seen.asked.length, 5);
+  assert.deepEqual(await notes(), []);
+  await inPlace(page);
+});
+
+test('NAR-04 AC6: avançar com a ficha não salva pergunta; cancelar mantém o endereço e o preenchido', async () => {
+  const c = await talk();
+  const page = await screen(`${store}/conversas`);
+  await page.getByRole('link', { name: 'Maria' }).click();
+  await save(page).waitFor();
+  await page.locator('nav').getByRole('link', { name: 'Leituras' }).click();
+  await page.locator('main h1', { hasText: 'Leituras' }).waitFor();
+  await page.goBack();
+  await obs(page).fill('rascunho');
+  await lead(page, 'Bom').check();
+  const seen = dialogs(page);
+  seen.accept = false;
+  await page.evaluate('history.forward()');
+  await until(() => seen.asked.length, 1);
+  await kept(page, c.path);
+  seen.accept = true;
+  await page.evaluate('history.forward()');
+  await page.locator('main h1', { hasText: 'Leituras' }).waitFor();
+  assert.deepEqual(seen.asked, [ASK, ASK]);
+  await inPlace(page);
+});
+
+test('NAR-04 AC6: confirmado, o menu sai uma vez só; sem mudança, ou depois de salvar, não pergunta', async () => {
+  const { page, seen } = await typing();
+  seen.accept = true;
+  await page.locator('nav').getByRole('link', { name: 'Leituras' }).click();
+  await page.locator('main h1', { hasText: 'Leituras' }).waitFor();
+  assert.deepEqual(seen.asked, [ASK]);
+  await page.goBack();
+  await save(page).waitFor();
+  // Typed and put back as it was: nothing to lose.
+  await obs(page).fill('x');
+  await obs(page).fill('');
+  await page.locator('nav').getByRole('link', { name: 'Leituras' }).click();
+  await page.locator('main h1', { hasText: 'Leituras' }).waitFor();
+  await page.goBack();
+  await obs(page).fill('salvo');
+  await save(page).click();
+  await notice(page, 'Ficha salva.');
+  await page.locator('nav').getByRole('link', { name: 'Leituras' }).click();
+  await page.locator('main h1', { hasText: 'Leituras' }).waitFor();
+  assert.deepEqual(seen.asked, [ASK]);
+});
+
+test('NAR-04 AC7: recarregar ou fechar a aba com a ficha não salva mostra o aviso do navegador', async () => {
+  const { c, page } = await typing();
+  const kinds: string[] = [];
+  page.removeAllListeners('dialog');
+  page.on('dialog', (d) => void (kinds.push(d.type()), d.dismiss()));
+  await page.evaluate('setTimeout(() => location.reload(), 0)');
+  await until(() => kinds.length, 1);
+  await kept(page, c.path);
+  await page.close({ runBeforeUnload: true });
+  await until(() => kinds.length, 2);
+  assert.deepEqual(kinds, ['beforeunload', 'beforeunload']);
+  assert.equal(page.isClosed(), false);
+  await inPlace(page);
+});

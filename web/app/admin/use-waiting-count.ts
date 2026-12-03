@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { toLogin } from '../painel/use-contacts.js';
+import { setUnsaved } from './unsaved.js';
 
 /** The interval of `public/alerts.js`. */
 export const POLL_MS = 30_000;
@@ -18,7 +19,10 @@ export function useWaitingCount(inicial: number, ask: boolean) {
       try {
         const res = await fetch('/admin/sem-resposta/estado', { cache: 'no-store', headers: { accept: 'application/json' } });
         // An expired session is redirected to the login page.
-        if (res.status === 401 || (res.redirected && res.url.includes('/login'))) return toLogin();
+        if (res.status === 401 || (res.redirected && res.url.includes('/login'))) {
+          setUnsaved(false);
+          return toLogin();
+        }
         if (!res.ok) return;
         const data = (await res.json()) as { count: number };
         if (!gone) setCount(data.count);
