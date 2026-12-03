@@ -271,6 +271,8 @@ pre {
 
 .stack {
   display: grid;
+  /* A column of `auto` would grow with its widest field, past the window. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -734,6 +736,18 @@ tbody tr:last-child td {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
+}
+
+/* A field is as wide as its column, not as its own size or its longest option. */
+.grid-form label {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.grid-form input,
+.grid-form select {
+  width: 100%;
+  min-width: 0;
 }
 
 .code {
@@ -1388,7 +1402,7 @@ tbody tr:last-child td {
 
 @media (max-width: 760px) {
   .conv-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1453,6 +1467,7 @@ fieldset {
   border: 0;
   margin: 0;
   padding: 0;
+  min-width: 0;
   display: grid;
   gap: 4px;
 }

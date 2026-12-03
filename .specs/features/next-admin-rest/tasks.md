@@ -371,8 +371,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Sistema, Conversas, ficha, Novo cliente e Vendas dentro de 390 px; ficha dentro de 1280 px
-- [ ] Gate `full` passa
+- [x] Sistema, Conversas, ficha, Novo cliente e Vendas dentro de 390 px; ficha dentro de 1280 px
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
