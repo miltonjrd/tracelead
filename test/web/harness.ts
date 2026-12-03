@@ -77,7 +77,7 @@ export async function startNext(env: Record<string, string>) {
  * Which server gets a path, as in the Caddyfile: the screens already in Next, and Next's own files.
  * The match is case-sensitive, because Fastify's routes are and Caddy's `path` is not.
  */
-export const NEXT_PATHS = /^\/(painel$|painel\/api\/|painel\/resultados$|painel\/funil$|painel\/whatsapp$|admin$|admin\/api\/|admin\/novo$|admin\/sem-resposta$|admin\/c\/[^/]+$|admin\/c\/[^/]+\/contatos$|admin\/c\/[^/]+\/vendas$|admin\/c\/[^/]+\/exportacoes$|admin\/c\/[^/]+\/sistema$|admin\/c\/[^/]+\/atendimento$|_next\/)/;
+export const NEXT_PATHS = /^\/(painel$|painel\/api\/|painel\/resultados$|painel\/funil$|painel\/whatsapp$|admin$|admin\/api\/|admin\/novo$|admin\/sem-resposta$|admin\/c\/[^/]+$|admin\/c\/[^/]+\/contatos$|admin\/c\/[^/]+\/vendas$|admin\/c\/[^/]+\/exportacoes$|admin\/c\/[^/]+\/sistema$|admin\/c\/[^/]+\/atendimento$|admin\/c\/[^/]+\/leituras$|_next\/)/;
 
 /** Starts Fastify's listener on a free port, for a proxy to reach; the app's `close` stops it. */
 export async function listen(app: Awaited<ReturnType<typeof seed>>['app']): Promise<string> {

@@ -11,6 +11,7 @@
 - Lote 2, T7: Exportações no Next; saem do Fastify a tela e os dois POSTs, o CSV fica. As afirmações de texto da tela foram para o serviço e para `test/web/adminExports.test.ts`.
 - Lote 2, T8: Sistema no Next; saem do Fastify a tela, os cinco POSTs e `src/views/whatsapp.ts` (sem mais uso). `useActions` mostra o `erro` de um 200. Testes do Fastify dessa tela passaram a afirmar sobre os serviços; marcação e gestos foram para `test/web/adminSystem.test.ts` (inclui o isolamento que estava em `whatsappPanel.test.ts`). `adReport`, `alertRefresh` e ALRT C48 usavam Sistema como exemplo de página do Fastify: agora usam Conversas. A 390 px a tela continua passando da borda como na captura; o conserto é da T16.
 - Lote 2, T9: Atendimento no Next, com o cabeçalho de período compartilhado (`period-head.tsx`). `convAttendanceScreen.test.ts` afirma sobre `attendanceView`; menu, textos, acesso e 404 em `test/web/adminAttendance.test.ts`.
+- Lote 2, T10: Leituras no Next. `convReadingsScreen.test.ts` afirma sobre `readingsView`; menu, textos, acesso e 404 em `test/web/adminReadings.test.ts`.
 
 ## Decisões e como desfazer
 - Três lotes de subagentes: T1-T6, T7-T11, T12-T16.
