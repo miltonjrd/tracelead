@@ -1,3 +1,4 @@
+import { ignoreContact } from '../src/services/conversations/lifecycle.js';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
@@ -52,31 +53,24 @@ test('ENC-01 AC05: limpar e ignorar pedem confirmação dizendo que não podem s
   assert.ok(limpar && ignorar, 'os dois botões existem com data-confirm');
   assert.match(limpar![1]!, /não pode ser desfeito/);
   assert.match(ignorar![1]!, /não pode ser desfeito/);
-  const contacts = await s.get(`${s.base}/contatos?filtro=todos`);
-  assert.match(/<button[^>]*data-confirm="([^"]*)"[^>]*>Ignorar contato<\/button>/.exec(contacts.body)?.[1] ?? '', /não pode ser desfeito/);
+  // The confirmation of the contact list is checked on Next's screen, in `web/adminContacts.test.ts`.
 });
 
 test('ENC-01 AC06: "Ignorar contato" aparece na lista de contatos e na tela da conversa', async () => {
   const s = await screen();
   const contact = (await s.db.select().from(contacts))[0]!;
-  const list = await s.get(`${s.base}/contatos?filtro=todos`);
-  assert.match(list.body, new RegExp(`action="${s.base}/contatos/${contact.id}/ignorar"`));
+  // The button of the contact list, its message and its refusals are in `web/adminContacts.test.ts`.
   assert.match((await s.get(`${s.base}/conversas/${s.conv.id}`)).body, new RegExp(`action="${s.base}/conversas/${s.conv.id}/ignorar"`));
-  const res = await s.post(`${s.base}/contatos/${contact.id}/ignorar`);
-  assert.equal(res.statusCode, 303);
-  assert.match(String(res.headers.location), /contatos\?ok=ignorado/);
-  assert.match((await s.get(String(res.headers.location))).body, /Contato ignorado/);
+  await ignoreContact({ db: s.db, store: s.store }, s.client.id, contact.phone);
   assert.deepEqual(await s.db.select().from(conversations), [], 'a conversa foi apagada');
   assert.equal((await s.db.select().from(contacts)).length, 1, 'o contato segue na lista');
   assert.equal((await s.db.select().from(conversationBlocks))[0]!.kind, 'ignorada');
-  // repetir, ou apontar para um contato que não é desta loja, não dá erro
-  assert.equal((await s.post(`${s.base}/contatos/${contact.id}/ignorar`)).statusCode, 303);
-  assert.equal((await s.post(`${s.base}/contatos/99999/ignorar`)).statusCode, 303);
+  // repetir não dá erro
+  await ignoreContact({ db: s.db, store: s.store }, s.client.id, contact.phone);
 });
 
 test('ENC-01 AC07: "Limpar conversa" só existe na tela da conversa e apaga o conteúdo mantendo horários, ficha e contato', async () => {
   const s = await screen();
-  assert.doesNotMatch((await s.get(`${s.base}/contatos?filtro=todos`)).body, /Limpar conversa/);
   assert.doesNotMatch((await s.get(`${s.base}/conversas`)).body, /Limpar conversa/);
   assert.match((await s.get(`${s.base}/conversas/${s.conv.id}`)).body, /Limpar conversa/);
   const text = (await s.db.select().from(conversationMessages))[0]!;

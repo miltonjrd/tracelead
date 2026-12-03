@@ -235,6 +235,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T9: Contatos do admin
 
+**Status**: Done
 **What**: Contatos do admin
 **Where**: `web/app/admin/contacts-view.tsx`
 **Depends on**: T8
@@ -242,9 +243,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Telas `captures/contatos-desktop.png` e `captures/contatos-mobile.png`
-- [ ] Caddy passa `/contatos`; GET e POSTs do Fastify saem
-- [ ] Gate `full` passa
+- [x] Telas `captures/contatos-desktop.png` e `captures/contatos-mobile.png`
+- [x] Caddy passa `/contatos`; GET e POSTs do Fastify saem
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

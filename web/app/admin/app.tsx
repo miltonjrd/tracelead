@@ -1,8 +1,9 @@
 // @jsxRuntime automatic
 'use client';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { ReportDto, StoresDto } from '../../../src/services/adminView.js';
+import type { ContactsDto, ReportDto, StoresDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
+import { ContactsView } from './contacts-view.js';
 import { AdminMenu } from './menu.js';
 import { NewStoreView, type CreatedStore } from './new-store-view.js';
 import { ReportView } from './report-view.js';
@@ -99,7 +100,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   });
 
   // The same screens that have a menu today: the list, "Novo cliente" and the 404 have none.
-  const store = screen.route.tela === 'relatorio' && !screen.missing ? { id: screen.route.id, section: screen.route.tela } : null;
+  const store = 'id' in screen.route && !screen.missing ? { id: screen.route.id, section: screen.route.tela } : null;
   const [waiting] = useWaitingCount(espera, store !== null);
 
   /** A plain click on a link to a migrated screen stays on this page. */
@@ -119,10 +120,18 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     [screen.seq],
   );
 
+  /** Reads this visit again after an action, keeping what is on screen until it arrives. */
+  const reread = () => {
+    if (seq.current === screen.seq) read(screen.route, screen.seq);
+  };
+
   function view() {
     if (screen.data === undefined) return <ScreenSkeleton />;
     if (screen.route.tela === 'novo') return <NewStoreView data={screen.data as CreatedStore | null} update={update} />;
-    if (screen.route.tela === 'relatorio' && !screen.missing) return <ReportView data={screen.data as ReportDto} />;
+    if (!screen.missing) {
+      if (screen.route.tela === 'relatorio') return <ReportView data={screen.data as ReportDto} />;
+      if (screen.route.tela === 'contatos') return <ContactsView data={screen.data as ContactsDto} reread={reread} />;
+    }
     return <StoresView data={screen.data as StoresDto} update={update} />;
   }
 

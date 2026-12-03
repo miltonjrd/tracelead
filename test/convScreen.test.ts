@@ -1,4 +1,4 @@
-import { reportView } from '../src/services/adminView.js';
+import { contactsView, reportView } from '../src/services/adminView.js';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
@@ -119,7 +119,7 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
   await s.db.insert(exportsTable).values({ clientId: s.client.id, tipo: 'lead', referenciaId: contact!.id, arquivo: 'lead-x.csv', gclid: 'G1', conversaoEm: Date.now(), exportadoEm: Date.now() });
   const urls = [
     `/admin/c/${s.client.id}/atendimento`, `/admin/c/${s.client.id}/conversas`,
-    `/admin/c/${s.client.id}/contatos?filtro=todos`, `/admin/c/${s.client.id}/vendas`, `/admin/c/${s.client.id}/exportacoes`,
+    `/admin/c/${s.client.id}/vendas`, `/admin/c/${s.client.id}/exportacoes`,
     `/admin/c/${s.client.id}/exportacoes/lead-x.csv`, `/admin/c/${s.client.id}/sistema`,
   ];
   for (const url of urls) {
@@ -127,6 +127,11 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
     assert.ok(res.statusCode < 400, `${url} deu ${res.statusCode}`);
     assert.ok(!res.rawPayload.includes(SECRET_TEXT) && !res.rawPayload.includes(SECRET_AUDIO), `${url} mostrou o conteúdo`);
   }
+  // And the admin's contacts.
+  const clientC = (await s.db.query.clients.findFirst({ where: eq(clients.id, contact!.clientId) }))!;
+  const contatos = JSON.stringify(await contactsView(s.db, clientC, 'todos'));
+  assert.ok(contatos.includes(`"id":${contact!.id},`), 'o contato está na lista do admin');
+  assert.ok(!contatos.includes(SECRET_TEXT) && !contatos.includes(SECRET_AUDIO), 'os contatos mostraram o conteúdo');
   // So is the admin report.
   const client0 = (await s.db.query.clients.findFirst({ where: eq(clients.id, contact!.clientId) }))!;
   const relatorio = JSON.stringify(await reportView(s.db, client0));

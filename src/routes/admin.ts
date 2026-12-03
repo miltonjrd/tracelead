@@ -1,8 +1,7 @@
-import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
-import { clients, contacts, type Client } from '../db/schema.js';
+import { type Client } from '../db/schema.js';
 import type { SafeHtml } from '../lib/html.js';
 import { DAY_MS } from '../lib/time.js';
 import { syncAdSpend } from '../jobs/adSpend.js';
@@ -10,12 +9,11 @@ import type { FetchLike } from '../jobs/googleAds.js';
 import { runBackup } from '../jobs/backup.js';
 import { recentRuns, runJob } from '../jobs/runs.js';
 import { createExportFile, exportFileCsv, exportStats, listExportFiles, markFileImported } from '../services/exports.js';
-import { isOrigem, PanelError, setOrigem } from '../services/panel.js';
+import { PanelError } from '../services/panel.js';
 import { deleteSale, listSales } from '../services/sales.js';
 import {
   adminNav,
   adminWaitingNav,
-  contactsPage,
   exportsPage,
   salesPage,
   systemPage,
@@ -25,11 +23,10 @@ import type { WhatsAppSessions } from '../services/whatsappSessions.js';
 import { flash, page } from '../views/layout.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
-import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
 import { countLeads, hasAlert } from '../services/waits.js';
 import { ADMIN_MESSAGES, saveSale } from '../services/adminActions.js';
-import { adminContacts, contactsFilter, waitingStores } from '../services/adminView.js';
+import { waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
@@ -44,7 +41,6 @@ type Req = FastifyRequest<{
 
 // Fixed texts for ?ok= / ?erro=, so the query string can't inject arbitrary messages.
 const MESSAGES: Record<string, string> = {
-  origem: ADMIN_MESSAGES.origem,
   venda: ADMIN_MESSAGES.venda,
   excluida: ADMIN_MESSAGES.excluida,
   arquivo: 'Arquivo gerado. Baixe e envie no Google Ads.',
@@ -55,7 +51,6 @@ const MESSAGES: Record<string, string> = {
   whatsappDesconectado: 'WhatsApp desconectado.',
   googleAdsSalvo: 'Configuração do Google Ads salva.',
   googleAdsLimpo: 'Configuração própria removida; o cliente volta a usar o padrão do servidor.',
-  ignorado: ADMIN_MESSAGES.ignorado,
   conversasSalvas: 'Análise de conversas salva. O novo modo vale para as mensagens a partir de agora.',
   conversasApagadas: 'Análise de conversas salva. O texto e os áudios guardados desta loja foram apagados.',
 };
@@ -103,33 +98,6 @@ export async function adminRoutes(
       return reply.redirect('/admin?todos=1', 303);
     });
   }
-
-  app.get('/admin/c/:cid/contatos', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const filtro = contactsFilter(req.query.filtro);
-    const rows = await adminContacts(db, client.id, filtro);
-    return render(req, reply, client, 'contatos', 'Contatos', contactsPage(rows, client, filtro, messages(req)));
-  });
-
-  app.post('/admin/c/:cid/contatos/:id/ignorar', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const contact = await db.query.contacts.findFirst({ where: and(eq(contacts.id, Number(req.params.id)), eq(contacts.clientId, client.id)) });
-    if (!contact) return reply.redirect(`/admin/c/${client.id}/contatos`, 303);
-    await ignoreContact({ db, store: contentStore }, client.id, contact.phone);
-    return reply.redirect(`/admin/c/${client.id}/contatos?ok=ignorado`, 303);
-  });
-
-  app.post('/admin/c/:cid/contatos/:id/origem', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const origem = req.body?.origem;
-    if (!isOrigem(origem)) return reply.code(400).send('Origem inválida');
-    await setOrigem(db, client.id, Number(req.params.id), origem, { overrideTracked: true });
-    const back = req.headers.referer?.includes('filtro=todos') ? 'todos' : 'desconhecida';
-    return reply.redirect(`/admin/c/${client.id}/contatos?filtro=${back}&ok=origem`, 303);
-  });
 
   async function salesView(req: Req, reply: FastifyReply, client: Client, msg: SafeHtml | '') {
     const rows = await listSales(db, client.id, Date.now() - SIXTY_DAYS);

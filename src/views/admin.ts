@@ -3,15 +3,13 @@ import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { localDateTime } from '../lib/time.js';
 import { siteSnippet } from '../services/adminActions.js';
-import { dateTime, trackingLabel } from '../services/adminView.js';
+import { dateTime } from '../services/adminView.js';
 import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
 import { SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { CONVERSATION_MODES, type ConversationMode } from '../db/schema.js';
 import type { HealthReason } from '../services/connectionHealth.js';
 import type { SessionStatus } from '../services/whatsappSessions.js';
 import { healthNote } from './whatsapp.js';
-import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
-import { ORIGENS } from '../db/schema.js';
 import { ADMIN_FEED_URL, ADMIN_URL, alertBadge } from './alerts.js';
 
 type Section = 'relatorio' | 'atendimento' | 'conversas' | 'leituras' | 'contatos' | 'vendas' | 'exportacoes' | 'sistema';
@@ -68,45 +66,6 @@ export function clientListPage(list: Client[]): SafeHtml {
         </form>
       </li>`,
     )}</ul>`;
-}
-
-export function contactsPage(
-  rows: { contact: Contact; gclid: string | null }[],
-  client: Client,
-  filtro: 'desconhecida' | 'todos',
-  msg?: SafeHtml | '',
-): SafeHtml {
-  return html`<div class="page-head">
-      <h1>Contatos</h1>
-      <div class="segmented">
-        <a class="${filtro === 'desconhecida' ? 'active' : ''}" href="?filtro=desconhecida">Sem origem</a>
-        <a class="${filtro === 'todos' ? 'active' : ''}" href="?filtro=todos">Todos (60 dias)</a>
-      </div>
-    </div>
-    ${msg ?? ''}
-    ${rows.length
-      ? html`<div class="table-wrap"><table>
-          <thead><tr><th>Contato</th><th>Chegou</th><th>Rastreio</th><th>Status</th><th>Origem</th></tr></thead>
-          <tbody>${rows.map(({ contact: c, gclid }) => {
-            const action = `/admin/c/${client.id}/contatos/${c.id}/origem`;
-            return html`<tr>
-              <td><strong>${c.name ?? ''}</strong> <span class="muted nowrap">${formatPhone(c.phone)}</span></td>
-              <td>${dateTime(c.firstMessageAt, client)}</td>
-              <td>${trackingLabel(c, gclid)}</td>
-              <td>${STATUS_LABEL[c.status]}</td>
-              <td><form method="post" action="${action}" class="inline">
-                <select name="origem" aria-label="Origem">${ORIGENS.map(
-                  (o) => html`<option value="${o}"${o === c.origem ? ' selected' : ''}>${ORIGEM_LABEL[o]}</option>`,
-                )}</select>
-                <button class="btn btn-secondary btn-small" type="submit">Salvar</button>
-              </form>
-              <form method="post" action="/admin/c/${client.id}/contatos/${c.id}/ignorar" class="inline">
-                <button class="btn btn-danger btn-small" type="submit" data-confirm="Ignorar este contato? Tudo o que foi registrado da conversa (texto, áudios, horários e ficha) é apagado e as próximas mensagens deste número não serão mais registradas. O contato, o funil e as vendas não mudam. Isto não pode ser desfeito.">Ignorar contato</button>
-              </form></td>
-            </tr>`;
-          })}</tbody>
-        </table></div>`
-      : html`<p class="empty">${filtro === 'desconhecida' ? 'Nenhum contato sem origem nos últimos 60 dias.' : 'Nenhum contato nos últimos 60 dias.'}</p>`}`;
 }
 
 export function salesPage(rows: { sale: Sale; contact: Contact }[], client: Client, msg?: SafeHtml | ''): SafeHtml {
