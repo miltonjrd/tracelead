@@ -571,6 +571,9 @@ Proof: run web | ✔ NAR-05 AC4:
 **C63** - WHEN uma ação de opção termina THEN o Next SHALL manter o digitado e não salvo nos outros campos (NAR-05, AC 5)
 Proof: run web | ✔ NAR-05 AC5:
 
+**C64** - WHEN uma gravação de Sistema (configuração do Google Ads ou análise de conversas) ou de Opções da ficha termina THEN o Next SHALL manter o que foi digitado depois do envio no mesmo formulário (NAR-06, AC 1)
+Proof: run web | ✔ NAR-06 AC1:
+
 ---
 
 ## Handoff

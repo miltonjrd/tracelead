@@ -173,6 +173,22 @@ A primeira etapa levou o dia a dia do `/admin` para o Next. Exportações, Siste
 
 ---
 
+### P1: Digitar enquanto grava
+
+> Acrescentada na passada de correção (achado do Verifier, defeito sem critério). O usuário não a aprovou.
+
+**User Story**: Como gestor, quero que o que digito enquanto uma gravação não terminou não se perca.
+
+**Why P1**: Perda de trabalho.
+
+**Acceptance Criteria**:
+
+1. WHEN uma gravação de Sistema (configuração do Google Ads ou análise de conversas) ou de Opções da ficha termina THEN o Next SHALL manter o que foi digitado depois do envio no mesmo formulário
+
+**Independent Test**: Salvar com a rede lenta e digitar antes da resposta.
+
+---
+
 ## Requirement Traceability
 
 | Requirement ID | Story | Phase | Status |
@@ -182,6 +198,7 @@ A primeira etapa levou o dia a dia do `/admin` para o Next. Exportações, Siste
 | NAR-03 | P1: Exportações e Sistema | - | Pending |
 | NAR-04 | P1: Conversas e ficha | - | Pending |
 | NAR-05 | P1: Opções da ficha | - | Pending |
+| NAR-06 | P1: Digitar enquanto grava | - | Pending |
 
 ## Differences from the source
 

@@ -9,7 +9,7 @@ import { clicks, clients, jobRuns, users } from '../../src/db/schema.js';
 import { createClient } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { loadAuthState } from '../../src/services/whatsappAuthState.js';
-import { inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
 
 let admin: Admin;
 let base: string;
@@ -295,4 +295,36 @@ test('NAR-01 AC21: Sistema de uma loja que não existe responde 404', async () =
   const res = await page.goto(`${admin.proxy.url}/admin/c/999999/sistema`);
   assert.equal(res!.status(), 404);
   assert.equal(await page.getByText('Instalação no site').count(), 0);
+});
+
+test('NAR-06 AC1: o que é digitado no Google Ads com o "Salvar" pendente fica, e os secretos enviados esvaziam', async () => {
+  const page = await screen();
+  const held = await hold(page, '**/admin/api/lojas/*/sistema/google-ads');
+  await field(page, 'Customer ID').fill('111-222-3333');
+  await field(page, 'Developer token').fill('SEGREDO-DEV');
+  await field(page, 'Refresh token').fill('SEGREDO-VELHO');
+  await saveAds(page);
+  await field(page, 'Conversão de lead').fill('depois do envio');
+  await field(page, 'Refresh token').fill('SEGREDO-NOVO');
+  await held.release();
+  await notice(page, 'Configuração do Google Ads salva.');
+  assert.deepEqual(
+    [await field(page, 'Customer ID').inputValue(), await field(page, 'Developer token').inputValue(), await field(page, 'Conversão de lead').inputValue(), await field(page, 'Refresh token').inputValue()],
+    ['1112223333', '', 'depois do envio', 'SEGREDO-NOVO'],
+  );
+  assert.deepEqual([(await stored()).googleAdsRefreshToken, (await stored()).conversionNameLead], ['SEGREDO-VELHO', null]);
+});
+
+test('NAR-06 AC1: o que é digitado na análise com o "Salvar" pendente fica', async () => {
+  const page = await screen();
+  const held = await hold(page, '**/admin/api/lojas/*/sistema/conversas');
+  await mode(page, 'metrics').check();
+  await input(page, 'prazo').fill('45');
+  await saveAnalysis(page);
+  await input(page, 'prazo').fill('90');
+  await input(page, 'inicio_1').fill('10:15');
+  await held.release();
+  await notice(page, 'Análise de conversas salva.');
+  assert.deepEqual([await input(page, 'prazo').inputValue(), await input(page, 'inicio_1').inputValue(), await mode(page, 'metrics').isChecked()], ['90', '10:15', true]);
+  assert.equal((await stored()).alertMinutes, 45);
 });

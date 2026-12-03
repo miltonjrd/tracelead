@@ -16,9 +16,11 @@ export function OptionsView({ data, update }: { data: OptionsDto; update: (next:
 
   /** `field` is emptied once saved, so that it shows what the server kept. */
   async function act(key: string, path: string, body: object = {}, field?: string | number) {
+    const sent = field === undefined ? undefined : typed[field];
     const reply = await run(key, `lojas/${data.loja.id}/leituras/opcoes/${path}`, body);
     if (reply?.status !== 200) return;
-    if (field !== undefined) setTyped(({ [field]: _, ...rest }) => rest);
+    // What was changed while the answer was on its way is still not saved.
+    if (field !== undefined) setTyped((now) => (now[field] === sent ? { ...now, [field]: undefined } : now));
     update(reply.body);
   }
 

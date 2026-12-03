@@ -188,3 +188,20 @@ test('NAR-01 AC21: Opções de uma loja que não existe respondem 404', async ()
   assert.equal(res!.status(), 404);
   assert.equal(await page.getByText('Motivos de perda').count(), 0);
 });
+
+test('NAR-06 AC1: o que é digitado num campo com a própria gravação pendente fica', async () => {
+  const page = await screen();
+  const held = await hold(page, '**/admin/api/lojas/*/leituras/opcoes/**');
+  await newItem(page, 'Objeções').fill('Primeiro');
+  await add(page, 'Objeções').click();
+  await newItem(page, 'Objeções').fill('Segundo');
+  await name(page, 'Objeções', 0).fill('Nome enviado');
+  await button(page, 'Objeções', 0, 'Renomear').click();
+  await name(page, 'Objeções', 0).fill('Nome digitado depois');
+  await held.release();
+  await notice(page, 'Item');
+  await list(page, 'Objeções').locator('.option-row').nth(7).waitFor();
+  await page.waitForLoadState('networkidle');
+  assert.deepEqual([await newItem(page, 'Objeções').inputValue(), await name(page, 'Objeções', 0).inputValue()], ['Segundo', 'Nome digitado depois']);
+  assert.ok((await named('Primeiro')) && (await named('Nome enviado')));
+});

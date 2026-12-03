@@ -8,6 +8,9 @@ import { useActions } from './use-actions.js';
 /** What was typed and is not saved, by field name; a field not here shows what the server sent. */
 type Typed = Record<string, string | boolean | undefined>;
 
+/** What was sent now shows what the server kept; what was changed while the answer was on its way is still not saved. */
+const without = (sent: Typed) => (now: Typed): Typed => Object.fromEntries(Object.entries(now).filter(([name, value]) => sent[name] !== value));
+
 const yesNo = (ok: boolean) => (ok ? <span className="badge badge-ok">configurado</span> : <span className="badge badge-error">faltando</span>);
 
 function Runs({ runs }: { runs: RunDto[] }) {
@@ -150,12 +153,14 @@ export function SystemView({ data, update }: { data: SystemDto; update: (next: S
     e.preventDefault();
     const clear = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === '1';
     const fields = fieldsOf(e);
-    if (await act(clear ? 'ads limpar' : 'ads salvar', 'google-ads', clear ? { limpar: '1' } : fields)) setAds({});
+    const sent = ads;
+    if (await act(clear ? 'ads limpar' : 'ads salvar', 'google-ads', clear ? { limpar: '1' } : fields)) setAds(without(sent));
   }
 
   async function saveAnalysis(e: FormEvent) {
     e.preventDefault();
-    if (await act('conversas', 'conversas', fieldsOf(e))) setAnalysis({});
+    const sent = analysis;
+    if (await act('conversas', 'conversas', fieldsOf(e))) setAnalysis(without(sent));
   }
 
   return (

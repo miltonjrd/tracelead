@@ -74,6 +74,7 @@ Os arquivos são de `test/web/`, salvo `adminSystemView.test.ts`, que é de `tes
 | C61 | `adminOptions.test.ts` `NAR-05 AC3` | sim |
 | C62 | `adminOptions.test.ts` `NAR-05 AC4` | sim |
 | C63 | `adminOptions.test.ts` `NAR-05 AC5` | sim |
+| C64 | `adminSystem.test.ts` e `adminOptions.test.ts` `NAR-06 AC1` | acrescentado na passada de correção; o Verifier não o julgou |
 
 ## Findings
 
