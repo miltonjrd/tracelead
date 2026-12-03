@@ -437,7 +437,7 @@ Proof: run web | ✔ NAD-02 AC20:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T5) returned, 626df2a; lote 2 (T6-T12) returned, f23af95
+**Dispatched:** lote 1 (T1-T5) returned, 626df2a; lote 2 (T6-T12) returned, f23af95; Verifier e telas (rodada 1) em c01da80
 **Walked:** 2026-12-02, build de produção do Next atrás do proxy de teste com o Fastify e a API interna, banco temporário com os dados das capturas (`npx tsx /tmp/claude-1000/-home-milton-projetos-tracker/f4925d41-e101-4be6-8196-eb6f6d8fe85b/scratchpad/walk/walk.mts`, depois de `npm run web:build`). Login `admin` / `teste-1234`. As 14 imagens são janelas de 1280×800 e 390×844. Contra o Fastify de e5d3b80 sobre o mesmo banco, 12 são idênticas pixel a pixel; as duas `criado` diferem só na chave do snippet, no usuário e na senha. Contra as capturas mudam só os dados que dependem da hora (datas, horas, números do relatório e a ordem de "Por origem").
 - Telas: `/admin?todos=1`, `/admin/novo`, "Criar cliente" com nome `Loja Nova` e usuário, `/admin/c/1`, `/admin/c/1/contatos`, `/admin/c/1/vendas`, `/admin/sem-resposta`
 - Usar sem recarregar (1280×800, nenhum evento `load`): Desativar e Reativar a Loja Vazia; Loja Demo e "← Anterior" (`?semana=` no endereço); Salvar origem ("Origem atualizada."); Ignorar contato com a confirmação; Salvar venda ("Venda atualizada."); Excluir venda (26 para 25); sem rede, Contatos ficou no skeleton sem mensagem e chegou sozinho com a rede de volta; Sem resposta e voltar; "Criar cliente" com usuário repetido mostrou "Esse usuário já existe."
