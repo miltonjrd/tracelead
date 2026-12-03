@@ -137,6 +137,6 @@ const nextSources = (dir = 'web'): string[] =>
   );
 
 test('NAR-01 AC22: o código do Next não importa as regras que os serviços aplicam nem abre o arquivo de conversas', () => {
-  const rules = /\b(openContentStore|createExportFile|markFileImported|exportStats|saveConversationSettings|saveGoogleAdsSettings|clearGoogleAdsSettings|attendanceReport|readingReport|listConversations|drawConversations|saveNote|addOption|renameOption|hideOption|ignoreContact|clearConversation|runBackup|syncAdSpend)\b/;
+  const rules = /\b(openContentStore|createExportFile|markFileImported|exportStats|saveConversationSettings|saveGoogleAdsSettings|clearGoogleAdsSettings|attendanceReport|readingReport|listConversations|drawConversations|saveNote|addOption|renameOption|hideOption|ignoreContact|clearConversation|runBackup|syncAdSpend|endConversation|conversationScreen|conversationDetail)\b/;
   for (const file of nextSources()) assert.doesNotMatch(readFileSync(file, 'utf8'), rules, file);
 });

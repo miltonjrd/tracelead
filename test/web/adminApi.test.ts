@@ -171,7 +171,7 @@ test('NAD-01 AC17: loja que não existe responde 404 com a lista de clientes, e 
       assert.deepEqual(body, list);
     }
   }
-  for (const path of ['nada', 'lojas/1', `${store()}/exportacoes`, 'sem-resposta/x']) assert.equal((await get(path)).res.status, 404, path);
+  for (const path of ['nada', 'lojas/1', `${store()}/inexistente`, 'sem-resposta/x']) assert.equal((await get(path)).res.status, 404, path);
   for (const path of ['nada', `${store()}`, `${store()}/apagar`, `${store()}/vendas/1/apagar`, `${store()}/contatos/x/origem`]) {
     assert.equal((await post(path)).res.status, 404, path);
   }

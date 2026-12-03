@@ -161,8 +161,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Leitura e gravação, com caminho feliz, recusa, worker fora e sem sessão
-- [ ] Gate `full` passa
+- [x] Leitura e gravação, com caminho feliz, recusa, worker fora e sem sessão
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

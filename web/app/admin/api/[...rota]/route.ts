@@ -5,14 +5,13 @@ import { isOrigem, PanelError, setOrigem } from '../../../../../src/services/pan
 import { deleteSale } from '../../../../../src/services/sales.js';
 import type { Client } from '../../../../../src/db/schema.js';
 import { connected } from '../../../../lib/admin.js';
+import { exportAction, exportsData, importedAction, systemAction, systemData, WORKER_FAILED } from '../../../../lib/adminSystem.js';
 import { adminFromRequest, guardWrite, json } from '../../../../lib/api.js';
 import { config, db } from '../../../../lib/db.js';
 import { ignoreStoreContact, pauseStore, resumeStore } from '../../../../lib/worker.js';
 
 type Ctx = { params: Promise<{ rota: string[] }> };
 
-/** What the answers say when the worker did not do its part; the screen has its own sentence for it. */
-const WORKER_FAILED = 'Não foi possível falar com o WhatsApp.';
 const isId = (s: string | undefined): s is string => s !== undefined && /^[1-9]\d{0,14}$/.test(s);
 const unknown = () => json({ erro: 'Ação desconhecida.' }, 404);
 /** An address of a store that does not exist answers with the list of the ones that do. */
@@ -23,12 +22,16 @@ async function read(path: string[], query: URLSearchParams): Promise<Response> {
   if (first === 'sem-resposta' && id === undefined) return json(await waitingView(db(), connected));
   if (first !== 'lojas' || rest.length) return unknown();
   if (id === undefined) return json(await storesView(db()));
-  if (screen !== 'relatorio' && screen !== 'contatos' && screen !== 'vendas') return unknown();
+  const screens: Record<string, (client: Client) => Promise<unknown>> = {
+    relatorio: (c) => reportView(db(), c, query.get('semana')),
+    contatos: (c) => contactsView(db(), c, query.get('filtro')),
+    vendas: (c) => salesView(db(), c),
+    exportacoes: exportsData,
+    sistema: systemData,
+  };
+  if (!screen || !Object.hasOwn(screens, screen)) return unknown();
   const client = isId(id) ? await findStore(db(), id) : undefined;
-  if (!client) return noStore();
-  if (screen === 'relatorio') return json(await reportView(db(), client, query.get('semana')));
-  if (screen === 'contatos') return json(await contactsView(db(), client, query.get('filtro')));
-  return json(await salesView(db(), client));
+  return client ? json(await screens[screen]!(client)) : noStore();
 }
 
 async function newStore(body: Record<string, unknown>): Promise<Response> {
@@ -77,7 +80,7 @@ async function saleAction(client: Client, saleId: number, remove: boolean, body:
   return json({ mensagem: remove ? ADMIN_MESSAGES.excluida : ADMIN_MESSAGES.venda, ...(await salesView(db(), client)) });
 }
 
-async function write(path: string[], body: Record<string, unknown>): Promise<Response> {
+async function write(path: string[], body: Record<string, unknown>, username: string): Promise<Response> {
   const [first, id, verb, item, last, ...rest] = path;
   if (first !== 'lojas' || rest.length) return unknown();
   if (id === undefined) return newStore(body);
@@ -85,6 +88,9 @@ async function write(path: string[], body: Record<string, unknown>): Promise<Res
   if ((verb === 'ativar' || verb === 'desativar') && item === undefined) run = (c) => setActive(c, verb === 'ativar');
   else if (verb === 'contatos' && isId(item) && (last === 'origem' || last === 'ignorar')) run = (c) => contactAction(c, Number(item), last, body);
   else if (verb === 'vendas' && isId(item) && (last === undefined || last === 'excluir')) run = (c) => saleAction(c, Number(item), last === 'excluir', body);
+  else if (verb === 'exportacoes' && item === undefined) run = (c) => exportAction(c, body.tipo);
+  else if (verb === 'exportacoes' && last === 'importado') run = (c) => importedAction(c, item!);
+  else if (verb === 'sistema' && item !== undefined) run = systemAction(last === undefined ? item : `${item}/${last}`, body, username);
   if (!run) return unknown();
   const client = isId(id) ? await findStore(db(), id) : undefined;
   return client ? run(client) : noStore();
@@ -115,5 +121,5 @@ export async function POST(req: Request, { params }: Ctx) {
   const body: unknown = await req.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ erro: 'Pedido recusado.' }, 403);
   const { rota } = await params;
-  return guarded(req, () => write(rota, body as Record<string, unknown>));
+  return guarded(req, () => write(rota, body as Record<string, unknown>, admin.username));
 }

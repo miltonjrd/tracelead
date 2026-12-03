@@ -5,7 +5,8 @@ import { LEAD_QUALITIES, OPTION_KINDS, RATINGS, type LeadQuality, type OptionKin
 import { changeOption, OPTION_MESSAGES, storePeriod, type OptionAction } from '../services/analysisView.js';
 import { attendanceReport } from '../services/attendance.js';
 import { drawConversations, listConversations } from '../services/conversationList.js';
-import { endConversation, listFilters, NOTE_MESSAGES, noteFromBody } from '../services/conversationScreens.js';
+import { endConversation } from '../services/conversationContent.js';
+import { listFilters, NOTE_MESSAGES, noteFromBody } from '../services/conversationScreens.js';
 import { conversationAudio, conversationDetail } from '../services/conversationView.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { html } from '../lib/html.js';

@@ -1,5 +1,5 @@
 import type { SystemConnection } from '../../src/services/adminSystemView.js';
-import type { ConversationDto } from '../../src/services/conversationScreens.js';
+import type { ConversationDto } from '../../src/services/conversationContent.js';
 import type { SessionStatus } from '../../src/services/whatsappSessions.js';
 
 export const WORKER_TIMEOUT_MS = 3000;

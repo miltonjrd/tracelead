@@ -4,14 +4,14 @@ import { html, type SafeHtml } from '../lib/html.js';
 import { formatDateBr, localDateTime } from '../lib/time.js';
 import type { Period } from '../services/analysisView.js';
 import { SITUATIONS, type ConversationRow } from '../services/conversationList.js';
-import { CONFIRMATIONS, KIND_LABEL, QUALITY_LABEL, RATING_LABEL, SITUATION_LABEL, type ListForm } from '../services/conversationScreens.js';
+import type { ListForm } from '../services/conversationScreens.js';
 import type { ConversationDetail, DetailMessage } from '../services/conversationView.js';
 import { LEAD_QUALITIES, type OptionKind, type Rating, type ReadingOption } from '../db/schema.js';
 import { OBSERVATION_MAX, type NoteView } from '../services/readingNotes.js';
 import { FEW_NOTES, type ReadingReport } from '../services/readingReport.js';
 import { formatScore } from '../services/readingScore.js';
 import { BUCKETS, type AttendanceReport, type Bucket, type BucketCounts } from '../services/attendance.js';
-import { ORIGEM_LABEL, STATUS_LABEL } from './labels.js';
+import { CONFIRMATIONS, KIND_LABEL, ORIGEM_LABEL, QUALITY_LABEL, RATING_LABEL, SITUATION_LABEL, STATUS_LABEL } from './labels.js';
 
 export const BUCKET_LABEL: Record<Bucket, string> = {
   ate5: 'Até 5 min',

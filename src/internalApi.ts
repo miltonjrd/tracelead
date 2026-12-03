@@ -9,7 +9,7 @@ import { runBackup } from './jobs/backup.js';
 import type { FetchLike } from './jobs/googleAds.js';
 import { runJob } from './jobs/runs.js';
 import { formFields, saveAnalysisForm, systemConnection } from './services/adminSystemView.js';
-import { conversationScreen, endConversation } from './services/conversationScreens.js';
+import { conversationScreen, endConversation } from './services/conversationContent.js';
 import type { ContentStore } from './services/conversations/contentStore.js';
 import { ignoreContact } from './services/conversations/lifecycle.js';
 import { SessionLimitError, type WhatsAppSessions } from './services/whatsappSessions.js';
