@@ -129,3 +129,8 @@ Proof: run web | ✔ CFP-01 AC13
 
 **C14** - WHILE uma leitura de filtro ou de página não chegou o Next SHALL mostrar um skeleton no lugar da lista, de Marcados, das contagens e da paginação (CFP-01, AC 14)
 Proof: run web | ✔ CFP-01 AC14, AC9
+
+## Handoff
+
+**Walked:** 2026-12-02, no compose do spike (loja / Loja Demo), 1280 px: escolher a origem "Google Maps" mostrou o skeleton no lugar da lista, depois a lista filtrada, com o endereço atualizado e sem recarregar. 16 provas, 500 testes de `npm test` e 235 de `npm run test:web` verdes em b3e7499.
+**Pending:** Verifier (author ≠ verifier) não rodou; `validate_verification.py` ainda não passa.
