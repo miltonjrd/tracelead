@@ -5,6 +5,7 @@ import { addDays, fromLocal, isIsoDate, localDate } from '../lib/time.js';
 import { LEAD_QUALITIES, OPTION_KINDS, ORIGENS, RATINGS, type LeadQuality, type OptionKind, type Rating } from '../db/schema.js';
 import { conversations as conversationsTable } from '../db/schema.js';
 import { and, eq } from 'drizzle-orm';
+import { changeOption, OPTION_MESSAGES, storePeriod, type OptionAction } from '../services/analysisView.js';
 import { attendanceReport } from '../services/attendance.js';
 import { drawConversations, listConversations, SITUATIONS, type ConversationFilters, type Situation } from '../services/conversationList.js';
 import { conversationAudio, conversationDetail } from '../services/conversationView.js';
@@ -12,10 +13,10 @@ import { clearConversation, ignoreContact } from '../services/conversations/life
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { html } from '../lib/html.js';
 import { flash, page } from '../views/layout.js';
-import { addOption, conversationHasSale, hideOption, listOptions, loadNote, renameOption, saveNote, usageByOption, type NoteInput, type NoteView } from '../services/readingNotes.js';
+import { conversationHasSale, listOptions, loadNote, saveNote, usageByOption, type NoteInput, type NoteView } from '../services/readingNotes.js';
 import { scoreNote } from '../services/readingScore.js';
 import { readingReport } from '../services/readingReport.js';
-import { attendancePage, conversationPage, readingsPage, conversationsPage, readingOptionsPage, type ListForm, type Period } from '../views/conversations.js';
+import { attendancePage, conversationPage, readingsPage, conversationsPage, readingOptionsPage, type ListForm } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
@@ -23,27 +24,11 @@ type Req = FastifyRequest<{ Params: { cid: string; id?: string }; Querystring: R
 
 // Fixed texts for ?ok=, so the query string can't inject arbitrary messages.
 const CONVERSATION_MESSAGES: Record<string, string> = {
-  opcaoAdicionada: 'Item adicionado.',
-  opcaoRenomeada: 'Item renomeado.',
-  opcaoOculta: 'Item oculto. As fichas já feitas continuam com ele.',
-  opcaoMostrada: 'Item de volta nas novas fichas.',
+  ...OPTION_MESSAGES,
   fichaSalva: 'Ficha salva.',
   limpa: 'Conversa limpa: o texto e os áudios foram apagados e o número não será mais registrado.',
   ignorada: 'Contato ignorado: a conversa foi apagada e o número não será mais registrado.',
 };
-
-/** Default window: the last 30 days including today. */
-function resolvePeriod(query: Record<string, string | undefined>, today: string): { period: Period; error: boolean } {
-  const preset = (atalho: Period['atalho'], de: string, ate: string) => ({ period: { de, ate, atalho }, error: false });
-  if (query.atalho === 'ontem') return preset('ontem', addDays(today, -1), addDays(today, -1));
-  if (query.atalho === '7') return preset('7', addDays(today, -6), today);
-  if (query.atalho === '30') return preset('30', addDays(today, -29), today);
-  if (isIsoDate(query.de) && isIsoDate(query.ate)) {
-    if (query.de <= query.ate) return { period: { de: query.de, ate: query.ate, atalho: null }, error: false };
-    return { ...preset('30', addDays(today, -29), today), error: true };
-  }
-  return preset('30', addDays(today, -29), today);
-}
 
 export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; contentStore?: ContentStore | null }) {
   const { db } = opts;
@@ -54,20 +39,18 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
   app.get('/admin/c/:cid/atendimento', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const { period, error } = resolvePeriod(req.query, localDate(Date.now(), client.timezone));
-    const range = { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) };
+    const { period, range, erro } = storePeriod(client, req.query);
     const report = await attendanceReport(db, client, range);
-    const msg = error ? flash('erro', 'A data inicial vem depois da final. Mostrando os últimos 30 dias.') : '';
+    const msg = erro ? flash('erro', erro) : '';
     return render(req, reply, client, 'atendimento', 'Atendimento', attendancePage(report, client, period, msg));
   });
 
   app.get('/admin/c/:cid/leituras', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const { period, error } = resolvePeriod(req.query, localDate(Date.now(), client.timezone));
-    const range = { from: fromLocal(period.de, client.timezone), to: fromLocal(addDays(period.ate, 1), client.timezone) };
+    const { period, range, erro } = storePeriod(client, req.query);
     const report = await readingReport(db, client, range);
-    const msg = error ? flash('erro', 'A data inicial vem depois da final. Mostrando os últimos 30 dias.') : '';
+    const msg = erro ? flash('erro', erro) : '';
     return render(req, reply, client, 'leituras', 'Leituras', readingsPage(report, client, period, msg));
   });
 
@@ -216,31 +199,18 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     return optionsScreen(req, reply, client);
   });
 
-  app.post('/admin/c/:cid/leituras/opcoes/novo', async (req: Req, reply) => {
+  async function change(req: Req, reply: FastifyReply, action: (id: number) => OptionAction) {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const kind = OPTION_KINDS.find((k) => k === req.body?.kind);
-    const r = kind ? await addOption(db, kind, req.body?.name ?? '') : ({ ok: false, error: 'Lista inválida.' } as const);
-    if (!r.ok) return optionsScreen(req, reply, client, r.error);
-    return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=opcaoAdicionada`, 303);
-  });
+    const r = await changeOption(db, action(Number(req.params.id)));
+    if (!r.ok) return optionsScreen(req, reply, client, r.erro);
+    return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=${r.chave}`, 303);
+  }
 
-  app.post('/admin/c/:cid/leituras/opcoes/:id/renomear', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const r = await renameOption(db, Number(req.params.id), req.body?.name ?? '');
-    if (!r.ok) return optionsScreen(req, reply, client, r.error);
-    return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=opcaoRenomeada`, 303);
-  });
-
-  for (const hide of [true, false]) {
-    app.post(`/admin/c/:cid/leituras/opcoes/:id/${hide ? 'ocultar' : 'mostrar'}`, async (req: Req, reply) => {
-      const client = await loadClient(req, reply);
-      if (!client) return;
-      const r = await hideOption(db, Number(req.params.id), hide);
-      if (!r.ok) return optionsScreen(req, reply, client, r.error);
-      return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=${hide ? 'opcaoOculta' : 'opcaoMostrada'}`, 303);
-    });
+  app.post('/admin/c/:cid/leituras/opcoes/novo', (req: Req, reply) => change(req, reply, () => ({ tipo: 'novo', kind: req.body?.kind, name: req.body?.name })));
+  app.post('/admin/c/:cid/leituras/opcoes/:id/renomear', (req: Req, reply) => change(req, reply, (id) => ({ tipo: 'renomear', id, name: req.body?.name })));
+  for (const tipo of ['ocultar', 'mostrar'] as const) {
+    app.post(`/admin/c/:cid/leituras/opcoes/:id/${tipo}`, (req: Req, reply) => change(req, reply, (id) => ({ tipo, id })));
   }
 }
 

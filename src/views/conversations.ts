@@ -2,6 +2,7 @@ import { ORIGENS, type Client } from '../db/schema.js';
 import { formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { formatDateBr, localDateTime } from '../lib/time.js';
+import type { Period } from '../services/analysisView.js';
 import { SITUATIONS, type ConversationFilters, type ConversationRow, type Situation } from '../services/conversationList.js';
 import type { ConversationDetail, DetailMessage } from '../services/conversationView.js';
 import { LEAD_QUALITIES, type OptionKind, type Rating, type ReadingOption } from '../db/schema.js';
@@ -18,13 +19,6 @@ export const BUCKET_LABEL: Record<Bucket, string> = {
   mais2h: 'Mais de 2 h',
   sem: 'Sem resposta',
 };
-
-export interface Period {
-  de: string;
-  ate: string;
-  /** Which shortcut matches the period, if any. */
-  atalho: 'ontem' | '7' | '30' | null;
-}
 
 /** "21 min", "1 h 05 min", "2 d 3 h": a time span for people, not for the database. */
 export function formatSpan(ms: number): string {

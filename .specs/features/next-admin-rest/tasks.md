@@ -106,8 +106,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Período (com a data invertida), relatórios e opções prontos; `resolvePeriod` sai da rota
-- [ ] Gate `quick` passa
+- [x] Período (com a data invertida), relatórios e opções prontos; `resolvePeriod` sai da rota
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
