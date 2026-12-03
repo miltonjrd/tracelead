@@ -26,14 +26,22 @@
 - **Date**: 2026-12-01
 - **Status**: active (AD-003)
 
+### AD-004
+- **Decision**: A 390 px, o /admin corrige campos sobrepostos ou além da borda, nas telas da etapa next-admin-rest e em Novo cliente e Vendas, mesmo que a captura de hoje os mostre assim. A 1280 px, a coluna lateral da ficha deixa de passar 4 px da borda.
+- **Reason**: Pergunta "No celular (390 px), Novo cliente e Vendas têm campos sobrepostos e passando da borda, mantidos na etapa anterior. O que fazer com isso e com casos iguais nas telas desta etapa?": "Corrigir todos (Recomendado)". Pergunta "a 1280 px, a coluna lateral da ficha também passa 4 px da borda... Corrijo junto?": "Sim para os 4px".
+- **Trade-off**: Nesses pontos a tela deixa de ser comparável pixel a pixel com a do Fastify.
+- **Scope**: next-admin-rest e telas do /admin.
+- **Date**: 2026-12-03
+- **Status**: active (AD-004)
+
 ## Handoff
 
-- **Feature**: next-admin-daily (`.specs/features/next-admin-daily`)
-- **Phase / Task**: fechada em 2026-12-03; `validate_verification.py next-admin-daily` saiu com 0
-- **Completed**: T1-T12, Verifier (5 achados fechados em 21e17f5), 14 telas iguais às capturas; 42 provas verdes em c143131
+- **Feature**: next-admin-rest (`.specs/features/next-admin-rest`)
+- **Phase / Task**: Specify; spec aprovada em 2026-12-03; design.md e tasks.md escritos
+- **Completed**: respostas do usuário na spec, AD-004, 14 capturas; next-admin-daily fechada em 2026-12-03
 - **In-progress** (file:line): none
-- **Next step**: publicar as etapas só com o aval do usuário; depois, a próxima etapa do /admin
+- **Next step**: aprovação das tarefas e oferta de subagentes
 - **Blockers**: nenhum
-- **Open points**: sobreposição de campos a 390 px em Novo cliente e Vendas; assumptions `n` da spec; contacts-filters-in-place sem provas e Verifier
-- **Uncommitted files**: none
+- **Open points**: publicação das etapas só com o aval do usuário; contacts-filters-in-place sem provas e Verifier
+- **Uncommitted files**: .specs/features/next-admin-rest/, .specs/STATE.md
 - **Branch**: feat/nextjs-spike
