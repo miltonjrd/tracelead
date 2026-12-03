@@ -650,7 +650,7 @@ Proof: run web | ✔ NPS EDGE2:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T9) enviado em 2026-12-02; lote 1 returned; lote 2 (T10-T15) enviado sobre d92d918; lote 2 returned; lote 3 (T16-T19) enviado sobre 8fb2ae4
+**Dispatched:** lote 1 (T1-T9) enviado em 2026-12-02; lote 1 returned; lote 2 (T10-T15) enviado sobre d92d918; lote 2 returned; lote 3 (T16-T19) enviado sobre 8fb2ae4; lote 3 returned; Verifier e telas (rodada 1) enviados sobre 12a5cca; ambos returned
 **Walked:** 2026-12-02, build de produção do Next atrás do proxy de teste com o Fastify (`npm run web:build && npx tsx /tmp/claude-1000/-home-milton-projetos-tracker/88889925-15cf-4113-befe-59a2cecff169/scratchpad/walk.mts`: sobe banco temporário, login `loja` / `loja-pass-123` e tira as 12 imagens a 1280×800 e 390×844, página inteira)
 - Resultados (login, menu Resultados, loja Baileys com análise "Só horários" e 34 contatos): 30 dias trocou sem recarregar; sem rede, 90 dias manteve 30 dias sem mensagem e, com a rede de volta, mostrou 90 dias sozinho
 - Período lembrado (menu Contatos e volta): reabriu `atalho=30`; depois de "Ver", reabriu as mesmas datas
