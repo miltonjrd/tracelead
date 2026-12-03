@@ -296,6 +296,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T12: Navegação entre as telas migradas
 
+**Status**: Done
 **What**: Navegação entre as telas migradas
 **Where**: `test/web/adminNavigation.test.ts`
 **Depends on**: T11
@@ -303,8 +304,8 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Percorre as telas com voltar e avançar sem nenhum evento `load`; rede desligada e sessão vencida
-- [ ] Gate `full` passa
+- [x] Percorre as telas com voltar e avançar sem nenhum evento `load`; rede desligada e sessão vencida
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
