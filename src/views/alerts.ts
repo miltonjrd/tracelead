@@ -70,12 +70,3 @@ export function noAlertReason(client: Client): string {
   const reasons = [client.whatsappMode === 'cloud' ? 'modo Cloud API' : '', client.conversationMode === 'off' ? 'análise de conversas em “Desligado”' : ''];
   return reasons.filter(Boolean).join(' e ');
 }
-
-export function adminWaitingPage(block: SafeHtml, withoutAlert: Client[]): SafeHtml {
-  return html`<div class="page-head"><h1>Sem resposta</h1></div>
-    <div id="sem-resposta">${block}</div>
-    ${withoutAlert.length
-      ? html`<h2 class="section-title">Lojas sem alerta</h2>
-        <ul class="list">${withoutAlert.map((c) => html`<li><a href="/admin/c/${c.id}/sistema">${c.name}</a> <span class="muted">${noAlertReason(c)}</span></li>`)}</ul>`
-      : ''}`;
-}

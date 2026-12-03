@@ -4,9 +4,10 @@ import { contactsView, findStore, reportView, salesView, storesView, waitingView
 import { isOrigem, PanelError, setOrigem } from '../../../../../src/services/panel.js';
 import { deleteSale } from '../../../../../src/services/sales.js';
 import type { Client } from '../../../../../src/db/schema.js';
+import { connected } from '../../../../lib/admin.js';
 import { adminFromRequest, guardWrite, json } from '../../../../lib/api.js';
 import { config, db } from '../../../../lib/db.js';
-import { askWorker, ignoreStoreContact, pauseStore, resumeStore } from '../../../../lib/worker.js';
+import { ignoreStoreContact, pauseStore, resumeStore } from '../../../../lib/worker.js';
 
 type Ctx = { params: Promise<{ rota: string[] }> };
 
@@ -16,11 +17,6 @@ const isId = (s: string | undefined): s is string => s !== undefined && /^[1-9]\
 const unknown = () => json({ erro: 'Ação desconhecida.' }, 404);
 /** An address of a store that does not exist answers with the list of the ones that do. */
 const noStore = async () => json({ erro: 'Loja não encontrada.', ...(await storesView(db())) }, 404);
-
-async function connected(client: Client): Promise<boolean> {
-  const reply = await askWorker(config().internalApi, client.id);
-  return reply.kind === 'ok' && reply.status.state === 'conectado';
-}
 
 async function read(path: string[], query: URLSearchParams): Promise<Response> {
   const [first, id, screen, ...rest] = path;

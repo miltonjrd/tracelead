@@ -67,8 +67,8 @@ test('NPS-06 AC7: os dois Caddyfiles levam /painel/resultados e /painel/funil ao
 });
 
 test('NAD-01 AC15: os dois Caddyfiles levam as telas migradas do /admin ao Next, e o resto do /admin continua no Fastify', async () => {
-  const moved = ['/admin', '/admin/api/lojas', '/admin/novo', '/admin/c/1', '/admin/c/1?semana=2026-01-05', '/admin/c/1/contatos', '/admin/c/1/contatos?filtro=todos', '/admin/c/1/vendas'];
-  const kept = ['/admin/', '/admin/c/1/vendas/', '/admin/c/1/vendas/1', '/admin/c/1/contatos/', '/admin/c/1/Contatos', '/admin/c/1/contatos/1/origem', '/admin/c/1/', '/admin/c/1/atendimento', '/admin/C/1', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema', '/admin/c/1/ativar', '/admin/c/1/desativar'];
+  const moved = ['/admin', '/admin/api/lojas', '/admin/novo', '/admin/c/1', '/admin/c/1?semana=2026-01-05', '/admin/c/1/contatos', '/admin/c/1/contatos?filtro=todos', '/admin/c/1/vendas', '/admin/sem-resposta'];
+  const kept = ['/admin/', '/admin/sem-resposta/', '/admin/Sem-resposta', '/admin/c/1/vendas/', '/admin/c/1/vendas/1', '/admin/c/1/contatos/', '/admin/c/1/Contatos', '/admin/c/1/contatos/1/origem', '/admin/c/1/', '/admin/c/1/atendimento', '/admin/C/1', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema', '/admin/c/1/ativar', '/admin/c/1/desativar'];
   for (const file of ['Caddyfile', 'Caddyfile.spike']) {
     const rule = new RegExp(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').match(/@next path_regexp (\S+)/)![1]!);
     for (const path of moved) assert.ok(rule.test(path.split('?')[0]!), `${file} ${path}`);
@@ -107,6 +107,12 @@ test('NAD-02 AC10: o Fastify responde 404 à tela e às ações antigas das vend
   const base = `/admin/c/${ctx.client.id}/vendas`;
   assert.equal((await ctx.app.inject({ method: 'GET', url: base, headers: { cookie: admin } })).statusCode, 404);
   for (const url of [`${base}/1`, `${base}/1/excluir`]) assert.equal((await ctx.app.inject({ method: 'POST', url, ...form(admin, { valor: '1,00' }) })).statusCode, 404, url);
+});
+
+test('NAD-02 AC20: o Fastify responde 404 à página "Sem resposta" antiga e mantém a consulta do menu', async () => {
+  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta', headers: { cookie: admin } })).statusCode, 404);
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta/estado', headers: { cookie: admin } })).statusCode, 200);
 });
 
 test('NPS-06 AC8: o Fastify responde 404 à rota antiga de Resultados', async () => {

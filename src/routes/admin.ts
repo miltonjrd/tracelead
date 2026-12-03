@@ -10,7 +10,6 @@ import { recentRuns, runJob } from '../jobs/runs.js';
 import { createExportFile, exportFileCsv, exportStats, listExportFiles, markFileImported } from '../services/exports.js';
 import {
   adminNav,
-  adminWaitingNav,
   exportsPage,
   systemPage,
 } from '../views/admin.js';
@@ -20,9 +19,9 @@ import { flash, page } from '../views/layout.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { adminKit } from './adminKit.js';
-import { countLeads, hasAlert } from '../services/waits.js';
+import { countLeads } from '../services/waits.js';
 import { waitingStores } from '../services/adminView.js';
-import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
+import { adminWaitingBlock } from '../views/alerts.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
 import { setClientActive, updateClient } from '../services/accounts.js';
@@ -65,13 +64,6 @@ export async function adminRoutes(
   }
 
   const connected = (client: Client) => sessions.status(client.id).state === 'conectado';
-
-  app.get('/admin/sem-resposta', async (req: Req, reply) => {
-    const now = Date.now();
-    const { stores, groups } = await waitingStores(db, now);
-    const body = adminWaitingPage(adminWaitingBlock(groups, connected, now), stores.filter((c) => c.active && !hasAlert(c)));
-    return reply.type('text/html').send(page({ title: 'Sem resposta', user: req.user, nav: adminWaitingNav(countLeads(groups)), body }));
-  });
 
   app.get('/admin/sem-resposta/estado', async () => {
     const now = Date.now();

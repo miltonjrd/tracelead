@@ -1,7 +1,7 @@
 // @jsxRuntime automatic
 'use client';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { ContactsDto, ReportDto, SalesDto, StoresDto } from '../../../src/services/adminView.js';
+import type { ContactsDto, ReportDto, SalesDto, StoresDto, WaitingDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
 import { ContactsView } from './contacts-view.js';
 import { AdminMenu } from './menu.js';
@@ -12,6 +12,7 @@ import { SalesView } from './sales-view.js';
 import { ScreenSkeleton } from './skeleton.js';
 import { StoresView } from './stores-view.js';
 import { useWaitingCount } from './use-waiting-count.js';
+import { WaitingView } from './waiting-view.js';
 
 export interface Screen {
   route: Route;
@@ -102,7 +103,12 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
 
   // The same screens that have a menu today: the list, "Novo cliente" and the 404 have none.
   const store = 'id' in screen.route && !screen.missing ? { id: screen.route.id, section: screen.route.tela } : null;
-  const [waiting] = useWaitingCount(espera, store !== null);
+  const [waiting, setWaiting] = useWaitingCount(espera, store !== null);
+  // "Sem resposta" brings the number with its own list.
+  const total = screen.route.tela === 'espera' ? (screen.data as WaitingDto | undefined)?.total : undefined;
+  useEffect(() => {
+    if (total !== undefined) setWaiting(total);
+  }, [total]);
 
   /** A plain click on a link to a migrated screen stays on this page. */
   function click(e: MouseEvent) {
@@ -129,6 +135,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   function view() {
     if (screen.data === undefined) return <ScreenSkeleton />;
     if (screen.route.tela === 'novo') return <NewStoreView data={screen.data as CreatedStore | null} update={update} />;
+    if (screen.route.tela === 'espera') return <WaitingView data={screen.data as WaitingDto} reread={reread} />;
     if (!screen.missing) {
       if (screen.route.tela === 'relatorio') return <ReportView data={screen.data as ReportDto} />;
       if (screen.route.tela === 'contatos') return <ContactsView data={screen.data as ContactsDto} reread={reread} />;
@@ -144,7 +151,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
           <img src="/static/icon.svg" alt="" width={24} height={24} />
           TraceLead
         </a>
-        {store && <AdminMenu store={store} waiting={waiting} />}
+        {(store || screen.route.tela === 'espera') && <AdminMenu store={store} waiting={total ?? waiting} />}
         <form method="post" action="/logout" className="logout">
           <span className="muted">{usuario}</span>
           <a className="btn-link" href="/senha">

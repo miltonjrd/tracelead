@@ -275,6 +275,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T11: Sem resposta do admin
 
+**Status**: Done
 **What**: Sem resposta do admin
 **Where**: `web/app/admin/waiting-view.tsx`
 **Depends on**: T10
@@ -282,10 +283,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Telas `captures/sem-resposta-desktop.png` e `captures/sem-resposta-mobile.png`
-- [ ] Lista e contagem a cada 30 s, sem som
-- [ ] Caddy passa `/admin/sem-resposta`; a página do Fastify sai e `/estado` fica
-- [ ] Gate `full` passa
+- [x] Telas `captures/sem-resposta-desktop.png` e `captures/sem-resposta-mobile.png`
+- [x] Lista e contagem a cada 30 s, sem som
+- [x] Caddy passa `/admin/sem-resposta`; a página do Fastify sai e `/estado` fica
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

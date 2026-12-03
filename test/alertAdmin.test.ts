@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createClient } from '../src/services/accounts.js';
+import { waitingView } from '../src/services/adminView.js';
 import { markNotBought } from '../src/services/panel.js';
 import { addLead, addMessage, alertStore, MIN } from './alertSeed.js';
 import { answer, browser, item, openPage, settle } from './alertBrowser.js';
@@ -37,11 +38,14 @@ test('ALRT C43: a página Sem resposta agrupa por loja as esperas pelas regras d
   const marked = await addLead(s.db, s.b, [['c', now - 90 * MIN]], { name: 'Marcado B' });
   await addLead(s.db, s.b, [['c', now - 5 * MIN]], { name: 'Dentro do prazo' });
   await markNotBought(s.db, s.b.id, marked.contactId);
-  const res = await s.get('/admin/sem-resposta');
-  assert.equal(res.statusCode, 200);
-  assert.deepEqual(groups(res.body), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
-  assert.match(res.body, /<strong>Antiga A<\/strong> <span class="muted">espera há 1 h 30 min<\/span>/);
-  assert.doesNotMatch(res.body, /dispensar|Não precisa responder/);
+  // The page is Next's (`web/adminWaiting.test.ts`); these are the groups it draws.
+  const view = await waitingView(s.db, () => true);
+  assert.deepEqual(view.lojas.map((l) => [l.nome, l.leads.map((x) => x.quem)]), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
+  assert.equal(view.lojas[1]!.leads[0]!.espera, 'espera há 1 h 30 min');
+  const block = (await s.feed()).blockHtml;
+  assert.deepEqual(groups(block), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
+  assert.match(block, /<strong>Antiga A<\/strong> <span class="muted">espera há 1 h 30 min<\/span>/);
+  assert.doesNotMatch(block, /dispensar|Não precisa responder/);
   await addMessage(s.db, s.b, answered.conversationId, ['l', Date.now()]);
   const after = await s.feed();
   assert.equal(after.count, 2);
@@ -53,10 +57,10 @@ test('ALRT C44: a página lista as lojas ativas sem alerta e o motivo', async ()
   const off = await alertStore(s.db, await createClient(s.db, { name: 'Loja Desligada' }), { conversationMode: 'off' });
   await alertStore(s.db, await createClient(s.db, { name: 'Loja Cloud' }), { whatsappMode: 'cloud' });
   await alertStore(s.db, await createClient(s.db, { name: 'Loja Inativa' }), { conversationMode: 'off', active: false });
-  const list = (await s.get('/admin/sem-resposta')).body.split('Lojas sem alerta')[1]!;
-  assert.match(list, /Loja Cloud<\/a> <span class="muted">modo Cloud API<\/span>/);
-  assert.match(list, new RegExp(`/admin/c/${off.id}/sistema">Loja Desligada</a> <span class="muted">análise de conversas em “Desligado”</span>`));
-  assert.doesNotMatch(list, /Loja Inativa|Loja B|Loja Teste/);
+  const list = (await waitingView(s.db, () => true)).semAlerta;
+  assert.deepEqual(list.find((l) => l.nome === 'Loja Cloud')!.motivo, 'modo Cloud API');
+  assert.deepEqual(list.find((l) => l.nome === 'Loja Desligada'), { id: off.id, nome: 'Loja Desligada', motivo: 'análise de conversas em “Desligado”' });
+  assert.deepEqual(list.map((l) => l.nome).sort(), ['Loja Cloud', 'Loja Desligada']);
 });
 
 test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualizado a cada 30 s', async () => {
@@ -64,9 +68,9 @@ test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualiz
   await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]]);
   await addLead(s.db, s.b, [['c', Date.now() - 60 * MIN]]);
   const base = `/admin/c/${s.a.id}`;
-  // The report, the contacts and the sales are Next's: their menu is checked in `web/adminReport.test.ts`, `web/adminContacts.test.ts` and `web/adminSales.test.ts`.
+  // The report, the contacts, the sales and "Sem resposta" are Next's: their menu is checked in the `web/admin*.test.ts` files.
   const urls = ['/atendimento', '/conversas', '/leituras', '/exportacoes', '/sistema'].map((p) => base + p);
-  for (const url of [...urls, '/admin/sem-resposta']) {
+  for (const url of urls) {
     const res = await s.get(url);
     assert.equal(res.statusCode, 200, url);
     assert.match(res.body, /href="\/admin\/sem-resposta"[^>]*>Sem resposta<span id="alert-count" class="count alert-count">2<\/span><\/a>/, url);
@@ -86,9 +90,8 @@ test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualiz
 
 test('ALRT C46: sem espera a página mostra "Nenhum lead sem resposta acima do prazo."', async () => {
   const s = await screen();
-  const res = await s.get('/admin/sem-resposta');
-  assert.ok(res.body.includes(EMPTY));
-  assert.match(res.body, /<span id="alert-count" class="count alert-count" hidden><\/span>/);
+  const view = await waitingView(s.db, () => true);
+  assert.deepEqual([view.total, view.lojas, view.vazio], [0, [], EMPTY]);
   assert.ok((await s.feed()).blockHtml.includes(EMPTY));
 });
 
@@ -97,7 +100,9 @@ test('ALRT C47: loja com WhatsApp desconectado leva o aviso junto do nome', asyn
   await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]]);
   await addLead(s.db, s.b, [['c', Date.now() - 60 * MIN]]);
   s.disconnected.add(s.b.id);
-  const sections = (await s.get('/admin/sem-resposta')).body.match(/<section class="card waiting">[\s\S]*?<\/section>/g)!;
+  const view = await waitingView(s.db, (c) => !s.disconnected.has(c.id));
+  assert.deepEqual(view.lojas.map((l) => [l.nome, l.aviso]), [['Loja B', STALE], ['Loja Teste', null]]);
+  const sections = (await s.feed()).blockHtml.match(/<section class="card waiting">[\s\S]*?<\/section>/g)!;
   assert.match(sections[0]!, /Loja B[\s\S]*WhatsApp desconectado: a lista pode estar desatualizada\./);
   assert.ok(!sections[1]!.includes(STALE));
 });
@@ -105,7 +110,7 @@ test('ALRT C47: loja com WhatsApp desconectado leva o aviso junto do nome', asyn
 test('ALRT C48: no admin não há som, pedido de permissão nem notificação', async () => {
   const s = await screen();
   await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]]);
-  for (const url of ['/admin/sem-resposta', `/admin/c/${s.a.id}/sistema`]) {
+  for (const url of [`/admin/c/${s.a.id}/sistema`]) {
     const body = (await s.get(url)).body;
     for (const mark of ['data-alert-controls', 'data-alert-enable', 'data-alert-gesture', 'Ativar alertas']) assert.ok(!body.includes(mark), `${url} ${mark}`);
   }
@@ -125,7 +130,7 @@ test('ALRT C49: quem não é admin não acessa a página nem a consulta', async 
   const s = await screen();
   await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]], { name: 'Segredo' });
   const store = await login(s.app, 'loja', 'loja-pass-123');
-  for (const url of ['/admin/sem-resposta', '/admin/sem-resposta/estado']) {
+  for (const url of ['/admin/sem-resposta/estado']) {
     for (const [cookie, to] of [[store, '/painel'], ['', '/login']] as const) {
       const res = await s.get(url, cookie);
       assert.equal(res.statusCode, 303, url);
