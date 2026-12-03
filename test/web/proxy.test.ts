@@ -67,11 +67,11 @@ test('NPS-06 AC7: os dois Caddyfiles levam /painel/resultados e /painel/funil ao
 });
 
 test('NAD-01 AC15: os dois Caddyfiles levam as telas migradas do /admin ao Next, e o resto do /admin continua no Fastify', async () => {
-  const moved = ['/admin', '/admin/api/lojas', '/admin/novo'];
-  const kept = ['/admin/', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema', '/admin/c/1/ativar', '/admin/c/1/desativar'];
+  const moved = ['/admin', '/admin/api/lojas', '/admin/novo', '/admin/c/1', '/admin/c/1?semana=2026-01-05'];
+  const kept = ['/admin/', '/admin/c/1/', '/admin/c/1/atendimento', '/admin/C/1', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema', '/admin/c/1/ativar', '/admin/c/1/desativar'];
   for (const file of ['Caddyfile', 'Caddyfile.spike']) {
     const rule = new RegExp(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').match(/@next path_regexp (\S+)/)![1]!);
-    for (const path of moved) assert.ok(rule.test(path), `${file} ${path}`);
+    for (const path of moved) assert.ok(rule.test(path.split('?')[0]!), `${file} ${path}`);
     for (const path of kept) assert.ok(!rule.test(path), `${file} ${path}`);
   }
   for (const path of moved) assert.ok((await call(path)).fromNext, path);
@@ -84,6 +84,11 @@ test('NAD-02 AC15: o Fastify responde 404 à tela e à gravação antigas de "No
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin/novo', headers: { cookie: admin } })).statusCode, 404);
   assert.equal((await ctx.app.inject({ method: 'POST', url: '/admin/novo', ...form(admin, { name: 'De fora' }) })).statusCode, 404);
   assert.deepEqual(await ctx.db.select().from(clients), before);
+});
+
+test('NAD-02 AC2: o Fastify responde 404 ao relatório antigo', async () => {
+  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  assert.equal((await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}`, headers: { cookie: admin } })).statusCode, 404);
 });
 
 test('NPS-06 AC8: o Fastify responde 404 à rota antiga de Resultados', async () => {

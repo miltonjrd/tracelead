@@ -11,14 +11,12 @@ import { runBackup } from '../jobs/backup.js';
 import { recentRuns, runJob } from '../jobs/runs.js';
 import { createExportFile, exportFileCsv, exportStats, listExportFiles, markFileImported } from '../services/exports.js';
 import { isOrigem, PanelError, setOrigem } from '../services/panel.js';
-import { lastSpendDate, weeklyReport } from '../services/report.js';
 import { deleteSale, listSales } from '../services/sales.js';
 import {
   adminNav,
   adminWaitingNav,
   contactsPage,
   exportsPage,
-  reportPage,
   salesPage,
   systemPage,
 } from '../views/admin.js';
@@ -31,7 +29,7 @@ import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
 import { countLeads, hasAlert } from '../services/waits.js';
 import { ADMIN_MESSAGES, saveSale } from '../services/adminActions.js';
-import { adminContacts, contactsFilter, reportWeek, waitingStores } from '../services/adminView.js';
+import { adminContacts, contactsFilter, waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
@@ -105,15 +103,6 @@ export async function adminRoutes(
       return reply.redirect('/admin?todos=1', 303);
     });
   }
-
-  app.get('/admin/c/:cid', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const week = reportWeek(client, req.query.semana);
-    const report = await weeklyReport(db, client, week.start);
-    const body = reportPage(report, client, await lastSpendDate(db, client.id), week.atual);
-    return render(req, reply, client, 'relatorio', 'Relatório', body);
-  });
 
   app.get('/admin/c/:cid/contatos', async (req: Req, reply) => {
     const client = await loadClient(req, reply);

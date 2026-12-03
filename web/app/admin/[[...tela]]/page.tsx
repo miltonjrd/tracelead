@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation.js';
-import type { StoresDto } from '../../../../src/services/adminView.js';
+import { waitingCount, type StoresDto } from '../../../../src/services/adminView.js';
 import { readScreen } from '../../../lib/admin.js';
+import { db } from '../../../lib/db.js';
 import { requireAdmin } from '../../../lib/session.js';
 import { AdminApp } from '../app.js';
 import { parseRoute, TITLES, type Route } from '../routes.js';
@@ -28,7 +29,8 @@ export default async function AdminPage(props: Props) {
   const route = await routeOf(props);
   if (!route) notFound();
   const data = await readScreen(route);
+  if (data === undefined) notFound();
   const only = route.tela === 'lojas' && !route.todos ? (data as StoresDto).unica : null;
   if (only !== null) redirect(`/admin/c/${only}`);
-  return <AdminApp usuario={admin.username} inicial={{ route, data }} />;
+  return <AdminApp usuario={admin.username} espera={await waitingCount(db())} inicial={{ route, data }} />;
 }

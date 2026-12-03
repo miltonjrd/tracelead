@@ -1,5 +1,5 @@
 import { listStages } from '../src/services/funnel.js';
-import { storesView } from '../src/services/adminView.js';
+import { reportView, storesView } from '../src/services/adminView.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
@@ -126,9 +126,8 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
   // With a single store `/admin` opens its report: the redirect itself is in `web/adminStores.test.ts`.
   assert.equal((await storesView(ctx.db)).unica, ctx.client.id);
 
-  const report = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}`, headers: { cookie } });
-  assert.equal(report.statusCode, 200);
-  assert.match(report.body, /Campanha X/);
+  // The report screen is Next's (`web/adminReport.test.ts`); this is what it draws.
+  assert.match(JSON.stringify(await reportView(ctx.db, ctx.client)), /Campanha X/);
 
   for (const tipo of ['lead', 'venda']) {
     const r = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/exportacoes`, ...form(cookie, { tipo }) });

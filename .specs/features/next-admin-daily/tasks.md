@@ -215,6 +215,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T8: Relatório semanal
 
+**Status**: Done
 **What**: Relatório semanal
 **Where**: `web/app/admin/report-view.tsx`
 **Depends on**: T7
@@ -222,9 +223,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Telas `captures/relatorio-desktop.png` e `captures/relatorio-mobile.png`
-- [ ] Caddy passa `/admin/c/:id`; a rota do Fastify sai
-- [ ] Gate `full` passa
+- [x] Telas `captures/relatorio-desktop.png` e `captures/relatorio-mobile.png`
+- [x] Caddy passa `/admin/c/:id`; a rota do Fastify sai
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

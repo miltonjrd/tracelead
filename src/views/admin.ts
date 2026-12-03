@@ -1,13 +1,12 @@
 import type { Client, Contact, Sale } from '../db/schema.js';
 import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
-import { addDays, formatDateBr, localDateTime } from '../lib/time.js';
+import { localDateTime } from '../lib/time.js';
 import { siteSnippet } from '../services/adminActions.js';
-import { dateTime, money, pct, ratio, trackingLabel } from '../services/adminView.js';
+import { dateTime, trackingLabel } from '../services/adminView.js';
 import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
 import { SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { CONVERSATION_MODES, type ConversationMode } from '../db/schema.js';
-import type { WeeklyReport } from '../services/report.js';
 import type { HealthReason } from '../services/connectionHealth.js';
 import type { SessionStatus } from '../services/whatsappSessions.js';
 import { healthNote } from './whatsapp.js';
@@ -69,66 +68,6 @@ export function clientListPage(list: Client[]): SafeHtml {
         </form>
       </li>`,
     )}</ul>`;
-}
-
-export function reportPage(r: WeeklyReport, client: Client, lastSpend: string | null, isCurrentWeek: boolean): SafeHtml {
-  const prev = addDays(r.start, -7);
-  const next = addDays(r.start, 7);
-  const custoConversa = r.totals.conversas && r.totals.costMicros ? money(r.totals.costMicros / r.totals.conversas, client) : '—';
-  return html`<div class="page-head">
-      <h1>Semana de ${formatDateBr(r.start)} a ${formatDateBr(r.end)}</h1>
-      <div class="week-nav">
-        <a class="btn btn-secondary btn-small" href="?semana=${prev}">← Anterior</a>
-        ${isCurrentWeek ? '' : html`<a class="btn btn-secondary btn-small" href="?semana=${next}">Próxima →</a>`}
-      </div>
-    </div>
-    <p class="muted">${lastSpend ? `Gasto sincronizado até ${formatDateBr(lastSpend)}.` : 'Gasto ainda não sincronizado com o Google Ads (veja Sistema).'}</p>
-
-    <div class="tiles">
-      <div class="tile"><span class="tile-label">Gasto</span><span class="tile-value">${money(r.totals.costMicros, client)}</span></div>
-      <div class="tile"><span class="tile-label">Conversas</span><span class="tile-value">${r.totals.conversas}</span></div>
-      <div class="tile"><span class="tile-label">Vendas</span><span class="tile-value">${r.totals.vendas}</span></div>
-      <div class="tile"><span class="tile-label">Valor vendido</span><span class="tile-value">${formatMoney(r.totals.valorCentavos, client.currency)}</span></div>
-      <div class="tile"><span class="tile-label">Retorno dos anúncios</span><span class="tile-value">${ratio(r.totals.valorAnuncioCentavos * 10_000, r.totals.costMicros)}</span></div>
-      <div class="tile"><span class="tile-label">Custo por conversa</span><span class="tile-value">${custoConversa}</span></div>
-    </div>
-
-    <h2 class="section-title">Por campanha</h2>
-    ${r.campaigns.length
-      ? html`<div class="table-wrap"><table>
-          <thead><tr><th>Campanha</th><th class="num">Gasto</th><th class="num">Cliques</th><th class="num">Conversas</th><th class="num">Vendas</th><th class="num">Valor</th><th class="num">Retorno</th></tr></thead>
-          <tbody>${r.campaigns.map(
-            (c) => html`<tr>
-              <td>${c.name}</td>
-              <td class="num">${money(c.costMicros, client)}</td>
-              <td class="num">${c.adClicks}</td>
-              <td class="num">${c.conversas}</td>
-              <td class="num">${c.vendas}</td>
-              <td class="num">${formatMoney(c.valorCentavos, client.currency)}</td>
-              <td class="num">${ratio(c.valorCentavos * 10_000, c.costMicros)}</td>
-            </tr>`,
-          )}</tbody>
-        </table></div>`
-      : html`<p class="empty">Sem gasto nem conversas de anúncio nesta semana.</p>`}
-    <p class="muted small">Retorno = valor vendido ÷ gasto. Conversas contam pela data da primeira mensagem; vendas, pela data em que foram marcadas.</p>
-
-    <h2 class="section-title">Por origem</h2>
-    ${r.origens.length
-      ? html`<div class="table-wrap"><table>
-          <thead><tr><th>Origem</th><th class="num">Conversas</th><th class="num">Vendas</th><th class="num">Valor</th></tr></thead>
-          <tbody>${r.origens.map(
-            (o) => html`<tr><td>${ORIGEM_LABEL[o.origem]}</td><td class="num">${o.conversas}</td><td class="num">${o.vendas}</td><td class="num">${formatMoney(o.valorCentavos, client.currency)}</td></tr>`,
-          )}</tbody>
-        </table></div>`
-      : html`<p class="empty">Nenhuma conversa nesta semana.</p>`}
-
-    <h2 class="section-title">Saúde do rastreio</h2>
-    <dl class="facts">
-      <div><dt>Cliques no botão do WhatsApp</dt><dd>${r.botaoCliques}</dd></div>
-      <div><dt>Conversas ligadas a um clique</dt><dd>${r.conversasRastreadas} (${pct(r.conversasRastreadas, r.totals.conversas)} das conversas)</dd></div>
-      <div><dt>Cliques que viraram conversa</dt><dd>${pct(r.conversasRastreadas, r.botaoCliques)}</dd></div>
-      <div><dt>Contatos de dias anteriores ainda sem marcação</dt><dd>${r.pendentesMarcacao}</dd></div>
-    </dl>`;
 }
 
 export function contactsPage(

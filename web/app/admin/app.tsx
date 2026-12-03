@@ -1,12 +1,15 @@
 // @jsxRuntime automatic
 'use client';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { StoresDto } from '../../../src/services/adminView.js';
+import type { ReportDto, StoresDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
+import { AdminMenu } from './menu.js';
 import { NewStoreView, type CreatedStore } from './new-store-view.js';
+import { ReportView } from './report-view.js';
 import { apiPath, parseRoute, TITLES, type Route } from './routes.js';
 import { ScreenSkeleton } from './skeleton.js';
 import { StoresView } from './stores-view.js';
+import { useWaitingCount } from './use-waiting-count.js';
 
 export interface Screen {
   route: Route;
@@ -19,13 +22,15 @@ export interface Screen {
 export interface AdminProps {
   inicial: Screen;
   usuario: string;
+  /** The number of leads without an answer, as the server read it. */
+  espera: number;
 }
 
 /**
  * Every migrated admin screen: moving between them changes the address and reads from `/admin/api/`
  * without loading a page. The skeleton, the silent retry and dropping the older reading live only here.
  */
-export function AdminApp({ inicial, usuario }: AdminProps) {
+export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   const [screen, setScreen] = useState({ ...inicial, seq: 0 });
   /** Which visit is on screen, so that nothing an older one still brings is shown. */
   const seq = useRef(0);
@@ -93,6 +98,10 @@ export function AdminApp({ inicial, usuario }: AdminProps) {
     document.title = `${title} · TraceLead`;
   });
 
+  // The same screens that have a menu today: the list, "Novo cliente" and the 404 have none.
+  const store = screen.route.tela === 'relatorio' && !screen.missing ? { id: screen.route.id, section: screen.route.tela } : null;
+  const [waiting] = useWaitingCount(espera, store !== null);
+
   /** A plain click on a link to a migrated screen stays on this page. */
   function click(e: MouseEvent) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -113,6 +122,7 @@ export function AdminApp({ inicial, usuario }: AdminProps) {
   function view() {
     if (screen.data === undefined) return <ScreenSkeleton />;
     if (screen.route.tela === 'novo') return <NewStoreView data={screen.data as CreatedStore | null} update={update} />;
+    if (screen.route.tela === 'relatorio' && !screen.missing) return <ReportView data={screen.data as ReportDto} />;
     return <StoresView data={screen.data as StoresDto} update={update} />;
   }
 
@@ -123,6 +133,7 @@ export function AdminApp({ inicial, usuario }: AdminProps) {
           <img src="/static/icon.svg" alt="" width={24} height={24} />
           TraceLead
         </a>
+        {store && <AdminMenu store={store} waiting={waiting} />}
         <form method="post" action="/logout" className="logout">
           <span className="muted">{usuario}</span>
           <a className="btn-link" href="/senha">
