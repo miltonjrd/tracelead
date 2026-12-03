@@ -430,5 +430,5 @@ Proof: run web | ✔ NAD-02 AC20:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T5)
+**Dispatched:** lote 1 (T1-T5) returned, 626df2a; lote 2 (T6-T12)
 **Walked:** none
