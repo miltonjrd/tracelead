@@ -94,6 +94,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T2: Gravações de loja e venda no serviço
 
+**Status**: Done
 **What**: Gravações de loja e venda no serviço
 **Where**: `src/services/adminActions.ts`
 **Depends on**: T1
@@ -101,9 +102,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Mensagens de hoje para nome, usuário, campo recusado, valor, data, hora e regra da venda; recusa não grava
-- [ ] O Fastify passa a usar o serviço
-- [ ] Gate `quick` passa
+- [x] Mensagens de hoje para nome, usuário, campo recusado, valor, data, hora e regra da venda; recusa não grava
+- [x] O Fastify passa a usar o serviço
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick

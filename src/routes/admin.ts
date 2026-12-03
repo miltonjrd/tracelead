@@ -2,10 +2,9 @@ import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
-import { clients, contacts, users, type Client } from '../db/schema.js';
-import { parseMoney } from '../lib/format.js';
+import { clients, contacts, type Client } from '../db/schema.js';
 import type { SafeHtml } from '../lib/html.js';
-import { DAY_MS, fromLocal, isIsoDate } from '../lib/time.js';
+import { DAY_MS } from '../lib/time.js';
 import { syncAdSpend } from '../jobs/adSpend.js';
 import type { FetchLike } from '../jobs/googleAds.js';
 import { runBackup } from '../jobs/backup.js';
@@ -13,7 +12,7 @@ import { recentRuns, runJob } from '../jobs/runs.js';
 import { createExportFile, exportFileCsv, exportStats, listExportFiles, markFileImported } from '../services/exports.js';
 import { isOrigem, PanelError, setOrigem } from '../services/panel.js';
 import { lastSpendDate, weeklyReport } from '../services/report.js';
-import { deleteSale, listSales, updateSale } from '../services/sales.js';
+import { deleteSale, listSales } from '../services/sales.js';
 import {
   adminNav,
   adminWaitingNav,
@@ -34,11 +33,12 @@ import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERR
 import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
 import { countLeads, hasAlert } from '../services/waits.js';
+import { ADMIN_MESSAGES, createStore, saveSale } from '../services/adminActions.js';
 import { adminContacts, contactsFilter, listStores, reportWeek, waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
-import { createClient, createUser, generatePassword, setClientActive, updateClient } from '../services/accounts.js';
+import { setClientActive, updateClient } from '../services/accounts.js';
 
 type Section = Parameters<typeof adminNav>[1];
 type Req = FastifyRequest<{
@@ -49,9 +49,9 @@ type Req = FastifyRequest<{
 
 // Fixed texts for ?ok= / ?erro=, so the query string can't inject arbitrary messages.
 const MESSAGES: Record<string, string> = {
-  origem: 'Origem atualizada.',
-  venda: 'Venda atualizada.',
-  excluida: 'Venda excluída.',
+  origem: ADMIN_MESSAGES.origem,
+  venda: ADMIN_MESSAGES.venda,
+  excluida: ADMIN_MESSAGES.excluida,
   arquivo: 'Arquivo gerado. Baixe e envie no Google Ads.',
   vazio: 'Não há nada pronto para exportar.',
   importado: 'Arquivo marcado como importado.',
@@ -60,7 +60,7 @@ const MESSAGES: Record<string, string> = {
   whatsappDesconectado: 'WhatsApp desconectado.',
   googleAdsSalvo: 'Configuração do Google Ads salva.',
   googleAdsLimpo: 'Configuração própria removida; o cliente volta a usar o padrão do servidor.',
-  ignorado: 'Contato ignorado: a conversa foi apagada e o número não será mais registrado.',
+  ignorado: ADMIN_MESSAGES.ignorado,
   conversasSalvas: 'Análise de conversas salva. O novo modo vale para as mensagens a partir de agora.',
   conversasApagadas: 'Análise de conversas salva. O texto e os áudios guardados desta loja foram apagados.',
 };
@@ -120,37 +120,11 @@ export async function adminRoutes(
   );
 
   app.post('/admin/novo', async (req: Req, reply) => {
-    const b = req.body ?? {};
-    const values = {
-      name: b.name?.trim(),
-      timezone: b.timezone?.trim(),
-      adsCustomerId: b.adsCustomerId?.trim(),
-      whatsappMode: b.whatsappMode,
-      username: b.username?.trim().toLowerCase(),
-    };
-    const fail = (message: string) =>
-      reply.code(400).type('text/html').send(page({ title: 'Novo cliente', user: req.user, body: newClientPage(values, flash('erro', message)) }));
-    if (!values.name) return fail('Informe o nome do cliente.');
-    if (values.username) {
-      if (await db.query.users.findFirst({ where: eq(users.username, values.username) })) return fail('Esse usuário já existe.');
+    const result = await createStore(db, req.body ?? {});
+    if (!result.ok) {
+      return reply.code(400).type('text/html').send(page({ title: 'Novo cliente', user: req.user, body: newClientPage(result.values, flash('erro', result.erro)) }));
     }
-    let client: Client;
-    try {
-      client = await createClient(db, {
-        name: values.name,
-        timezone: values.timezone || undefined,
-        googleAdsCustomerId: values.adsCustomerId || null,
-        whatsappMode: values.whatsappMode || undefined,
-      });
-    } catch (err) {
-      return fail((err as Error).message);
-    }
-    let login: { username: string; password: string } | null = null;
-    if (values.username) {
-      const password = generatePassword();
-      await createUser(db, { username: values.username, password, role: 'client', clientId: client.id, mustChangePassword: true });
-      login = { username: values.username, password };
-    }
+    const { client, login } = result;
     return reply
       .header('Cache-Control', 'no-store')
       .type('text/html')
@@ -207,17 +181,8 @@ export async function adminRoutes(
   app.post('/admin/c/:cid/vendas/:id', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const b = req.body ?? {};
-    const valor = parseMoney(b.valor);
-    const validTime = typeof b.hora === 'string' && /^\d{2}:\d{2}$/.test(b.hora);
     try {
-      if (valor === null) throw new PanelError('Valor inválido.');
-      if (!isIsoDate(b.data) || !validTime) throw new PanelError('Data ou hora inválida.');
-      await updateSale(db, client, Number(req.params.id), {
-        valorCentavos: valor,
-        soldAt: fromLocal(b.data, client.timezone, b.hora),
-        phone: b.telefone ?? '',
-      });
+      await saveSale(db, client, Number(req.params.id), req.body ?? {});
     } catch (err) {
       if (!(err instanceof PanelError)) throw err;
       reply.code(422);

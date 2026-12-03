@@ -2,6 +2,7 @@ import type { Client, Contact, Sale } from '../db/schema.js';
 import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { addDays, formatDateBr, localDateTime } from '../lib/time.js';
+import { siteSnippet, type NewStoreForm } from '../services/adminActions.js';
 import { dateTime, money, pct, ratio, trackingLabel } from '../services/adminView.js';
 import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
 import { SETTINGS_ERRORS } from '../services/conversations/settings.js';
@@ -70,15 +71,7 @@ export function clientListPage(list: Client[]): SafeHtml {
     )}</ul>`;
 }
 
-export interface NewClientForm {
-  name?: string;
-  timezone?: string;
-  adsCustomerId?: string;
-  whatsappMode?: string;
-  username?: string;
-}
-
-export function newClientPage(values: NewClientForm = {}, msg?: SafeHtml | ''): SafeHtml {
+export function newClientPage(values: NewStoreForm = {}, msg?: SafeHtml | ''): SafeHtml {
   const mode = values.whatsappMode === 'cloud' ? 'cloud' : 'baileys';
   return html`<div class="page-head"><h1>Novo cliente</h1></div>
     ${msg ?? ''}
@@ -107,7 +100,7 @@ export function clientCreatedPage(client: Client, baseUrl: string, login: { user
   return html`<div class="page-head"><h1>Cliente criado: ${client.name}</h1></div>
     <section class="card">
       <h2 class="section-title">Snippet para o site</h2>
-      <pre class="code">${`<script src="${baseUrl}/t.js" data-client="${client.publicKey}" async></script>`}</pre>
+      <pre class="code">${siteSnippet(baseUrl, client.publicKey)}</pre>
     </section>
     ${login
       ? html`<section class="card">
@@ -370,7 +363,7 @@ export function systemPage(opts: {
   const { client, baseUrl } = opts;
   const base = `/admin/c/${client.id}/sistema`;
   const yesNo = (ok: boolean) => (ok ? html`<span class="badge badge-ok">configurado</span>` : html`<span class="badge badge-error">faltando</span>`);
-  const snippet = `<script src="${baseUrl}/t.js" data-client="${client.publicKey}" async></script>`;
+  const snippet = siteSnippet(baseUrl, client.publicKey);
   return html`<div class="page-head"><h1>Sistema</h1></div>
     ${opts.msg ?? ''}
     <section class="card">
