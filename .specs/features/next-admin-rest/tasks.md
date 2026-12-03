@@ -237,9 +237,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] `captures/atendimento-desktop.png` e `captures/atendimento-mobile.png`
-- [ ] Caddy passa a rota; a versão do Fastify sai
-- [ ] Gate `full` passa
+- [x] `captures/atendimento-desktop.png` e `captures/atendimento-mobile.png`
+- [x] Caddy passa a rota; a versão do Fastify sai
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

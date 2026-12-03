@@ -1,3 +1,4 @@
+import { attendanceView } from '../src/services/analysisView.js';
 import { exportsView, systemConnection, systemView } from '../src/services/adminSystemView.js';
 import { contactsView, reportView, salesView } from '../src/services/adminView.js';
 import assert from 'node:assert/strict';
@@ -119,7 +120,7 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
   const [contact] = await s.db.select().from(contacts);
   await s.db.insert(exportsTable).values({ clientId: s.client.id, tipo: 'lead', referenciaId: contact!.id, arquivo: 'lead-x.csv', gclid: 'G1', conversaoEm: Date.now(), exportadoEm: Date.now() });
   const urls = [
-    `/admin/c/${s.client.id}/atendimento`, `/admin/c/${s.client.id}/conversas`,
+    `/admin/c/${s.client.id}/conversas`,
     `/admin/c/${s.client.id}/exportacoes/lead-x.csv`,
   ];
   for (const url of urls) {
@@ -134,6 +135,8 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
   assert.ok(!arquivos.includes(SECRET_TEXT) && !arquivos.includes(SECRET_AUDIO), 'as exportações mostraram o conteúdo');
   const sistema = JSON.stringify(await systemView(s.db, s.config, clientE, await systemConnection(s.db, clientE, s.sessions, null)));
   assert.ok(!sistema.includes(SECRET_TEXT) && !sistema.includes(SECRET_AUDIO), 'o Sistema mostrou o conteúdo');
+  const atendimento = JSON.stringify(await attendanceView(s.db, clientE, {}));
+  assert.ok(!atendimento.includes(SECRET_TEXT) && !atendimento.includes(SECRET_AUDIO), 'o Atendimento mostrou o conteúdo');
   // And the admin's sales.
   const clientS = (await s.db.query.clients.findFirst({ where: eq(clients.id, contact!.clientId) }))!;
   await s.db.insert(sales).values({ clientId: clientS.id, contactId: contact!.id, valorCentavos: 100, soldAt: Date.now(), createdAt: Date.now(), updatedAt: Date.now() });

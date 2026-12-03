@@ -9,18 +9,24 @@ export type Route =
   | { tela: 'vendas'; id: string }
   | { tela: 'exportacoes'; id: string }
   | { tela: 'sistema'; id: string }
+  /** `query` is the period of the address, as `atalho` or `de` and `ate`. */
+  | { tela: 'atendimento'; id: string; query: string }
   | { tela: 'espera' };
+
+/** The parameters of the address a screen reads, in the order given. */
+const pick = (search: URLSearchParams, keys: string[]) => new URLSearchParams(keys.flatMap((k) => (search.has(k) ? [[k, search.get(k)!]] : []))).toString();
 
 export function parseRoute(pathname: string, search: URLSearchParams): Route | null {
   if (pathname === '/admin') return { tela: 'lojas', todos: !!search.get('todos') };
   if (pathname === '/admin/novo') return { tela: 'novo' };
   if (pathname === '/admin/sem-resposta') return { tela: 'espera' };
-  const store = /^\/admin\/c\/([^/]+)(\/contatos|\/vendas|\/exportacoes|\/sistema)?$/.exec(pathname);
+  const store = /^\/admin\/c\/([^/]+)(\/contatos|\/vendas|\/exportacoes|\/sistema|\/atendimento)?$/.exec(pathname);
   if (!store) return null;
   const id = store[1]!;
   if (store[2] === '/vendas') return { tela: 'vendas', id };
   if (store[2] === '/exportacoes') return { tela: 'exportacoes', id };
   if (store[2] === '/sistema') return { tela: 'sistema', id };
+  if (store[2] === '/atendimento') return { tela: 'atendimento', id, query: pick(search, ['atalho', 'de', 'ate']) };
   if (store[2]) return { tela: 'contatos', id, filtro: search.get('filtro') };
   return { tela: 'relatorio', id, semana: search.get('semana') };
 }
@@ -31,9 +37,10 @@ export function apiPath(route: Route): string | null {
   if (route.tela === 'lojas') return 'lojas';
   if (route.tela === 'espera') return 'sem-resposta';
   if (route.tela === 'vendas' || route.tela === 'exportacoes' || route.tela === 'sistema') return `lojas/${encodeURIComponent(route.id)}/${route.tela}`;
+  if (route.tela === 'atendimento') return `lojas/${encodeURIComponent(route.id)}/${route.tela}${route.query && `?${route.query}`}`;
   const [name, key, value] = route.tela === 'relatorio' ? ['relatorio', 'semana', route.semana] : ['contatos', 'filtro', route.filtro];
   const query = value === null ? '' : `?${new URLSearchParams({ [key!]: value! })}`;
   return `lojas/${encodeURIComponent(route.id)}/${name}${query}`;
 }
 
-export const TITLES: Record<Route['tela'], string> = { lojas: 'Clientes', novo: 'Novo cliente', relatorio: 'Relatório', contatos: 'Contatos', vendas: 'Vendas', exportacoes: 'Exportações', sistema: 'Sistema', espera: 'Sem resposta' };
+export const TITLES: Record<Route['tela'], string> = { lojas: 'Clientes', novo: 'Novo cliente', relatorio: 'Relatório', contatos: 'Contatos', vendas: 'Vendas', exportacoes: 'Exportações', sistema: 'Sistema', atendimento: 'Atendimento', espera: 'Sem resposta' };

@@ -2,6 +2,7 @@
 import { contactsView, findStore, reportView, salesView, storesView, waitingView } from '../../src/services/adminView.js';
 import type { Client } from '../../src/db/schema.js';
 import type { Route } from '../app/admin/routes.js';
+import { attendanceData } from './adminAnalysis.js';
 import { exportsData, systemData } from './adminSystem.js';
 import { config, db } from './db.js';
 import { askWorker } from './worker.js';
@@ -23,5 +24,6 @@ export async function readScreen(route: Route): Promise<unknown> {
   if (route.tela === 'vendas') return salesView(db(), client);
   if (route.tela === 'exportacoes') return exportsData(client);
   if (route.tela === 'sistema') return systemData(client);
+  if (route.tela === 'atendimento') return attendanceData(client, new URLSearchParams(route.query));
   return reportView(db(), client, route.semana);
 }
