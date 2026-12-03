@@ -753,6 +753,25 @@ tbody tr:last-child td {
   }
 }
 
+/* "Sistema" and "Conversas" of the admin fit their fields to the columns on any window (AD-005). */
+.grid-form-fit label {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.grid-form-fit input,
+.grid-form-fit select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Wide enough for "usa o padrão do servidor" to be read whole in its field. */
+@media (min-width: 761px) {
+  .grid-form-hints {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
 .code {
   background: var(--surface-2);
   border-radius: 8px;

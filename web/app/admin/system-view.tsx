@@ -208,7 +208,7 @@ export function SystemView({ data, update, reread }: { data: SystemDto; update: 
           cliente.
         </p>
         <form className="sale-edit" onSubmit={(e) => void saveAds(e)}>
-          <div className="grid-form">
+          <div className="grid-form grid-form-fit grid-form-hints">
             <label>
               ID da conta do cliente (Customer ID)
               <input {...adField('customerId', g.campos.customerId)} inputMode="numeric" placeholder="123-456-7890" />

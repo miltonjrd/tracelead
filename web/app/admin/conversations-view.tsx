@@ -65,7 +65,7 @@ export function ConversationsView({ data, aviso, go }: Props) {
         </p>
       )}
       <form className="card stack" onSubmit={submit}>
-        <div className="grid-form">
+        <div className="grid-form grid-form-fit">
           <label>
             Buscar telefone ou nome
             <input name="q" defaultValue={form.q} autoComplete="off" />

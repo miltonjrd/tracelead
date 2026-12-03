@@ -108,3 +108,29 @@ test('NAR-01 AC17: a 1280 px, a coluna lateral da ficha fica dentro da largura, 
   const cards = await page.locator('main aside .card, main aside select, main aside textarea').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().right));
   assert.ok(cards.length > 3 && cards.every((right) => right <= main - 12), `${cards} passam de ${main - 12}`);
 });
+
+test('NAR-01 AD-005: a 1280 px, os campos de Sistema e Conversas ficam separados, dentro do cartão e com o texto de ajuda inteiro', async () => {
+  for (const path of [`${base}/sistema`, `${base}/conversas`]) {
+    const page = await screen(path, 1280);
+    await page.locator('main h1').waitFor();
+    assert.deepEqual(await problems(page), [], path);
+    const outside = await page.locator('main .grid-form input, main .grid-form select').evaluateAll((all) =>
+      all.filter((el) => el.getBoundingClientRect().right > el.closest('.card')!.getBoundingClientRect().right - 8).map((el) => el.getAttribute('name')),
+    );
+    assert.deepEqual(outside, [], path);
+    // A placeholder has no size of its own to read: its text is measured in the font of its field.
+    const cut = await page.locator('main .grid-form input[placeholder]').evaluateAll((all) =>
+      all.flatMap((el) => {
+        const style = getComputedStyle(el, '::placeholder');
+        const pen = document.createElement('canvas').getContext('2d')!;
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const text = el.getAttribute('placeholder')!;
+        const box = getComputedStyle(el);
+        const room = el.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+        return text === 'usa o padrão do servidor' && pen.measureText(text).width > room ? [`${el.getAttribute('name')}: ${Math.round(pen.measureText(text).width)} em ${room}`] : [];
+      }),
+    );
+    assert.deepEqual(cut, [], path);
+    if (path.endsWith('sistema')) assert.equal(await page.locator('main input[placeholder="usa o padrão do servidor"]').count(), 3);
+  }
+});
