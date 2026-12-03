@@ -54,6 +54,7 @@ const internalApi = await startInternalApi({
   db,
   sessions,
   contentStore,
+  config,
   logger: { level: process.env.LOG_LEVEL ?? 'info' },
 });
 

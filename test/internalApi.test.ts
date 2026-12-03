@@ -5,13 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { clients, contacts, conversationBlocks, conversationMessages, conversations } from '../src/db/schema.js';
+import { clicks, clients, contacts, conversationBlocks, conversationMessages, conversations } from '../src/db/schema.js';
 import { openContentStore } from '../src/services/conversations/contentStore.js';
 import { loadAuthState } from '../src/services/whatsappAuthState.js';
 import { buildInternalApi, startInternalApi } from '../src/internalApi.js';
 import { setup } from './helpers.js';
 import { addLead, MIN } from './alertSeed.js';
-import { ignoreStoreContact, pauseStore, resumeStore } from '../web/lib/worker.js';
+import { backupStore, endStoreConversation, ignoreStoreContact, pauseStore, readConversation, resumeStore, saveStoreAnalysis, syncStoreSpend, systemState } from '../web/lib/worker.js';
+import { jobRuns } from '../src/db/schema.js';
 
 const TOKEN = 'segredo-interno';
 const auth = { authorization: `Bearer ${TOKEN}` };
@@ -88,7 +89,7 @@ async function stores() {
   const auth_ = await loadAuthState(ctx.db, ctx.client.id);
   auth_.state.creds.me = { id: '5511999990000:3@s.whatsapp.net', name: 'Loja' };
   await auth_.saveCreds();
-  const api = (await startInternalApi({ token: TOKEN, port: 0, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content }))!;
+  const api = (await startInternalApi({ token: TOKEN, port: 0, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content, config: ctx.config }))!;
   const target = { url: `http://127.0.0.1:${(api.server.address() as { port: number }).port}`, token: TOKEN };
   return { ...ctx, content, target, close: () => api.close() };
 }
@@ -155,6 +156,101 @@ test('NAD-02 AC17: os comandos da loja recusam token errado, loja e contato inex
       assert.equal(res.statusCode, 401, path);
     }
     assert.equal(await pauseStore({ url: 'http://127.0.0.1:1', token: TOKEN }, s.client.id), 'unavailable');
+  } finally {
+    await s.close();
+  }
+});
+
+/** A store in "Conteúdo" with one chat whose text is stored, and the API that opens it. */
+async function chat() {
+  const s = await stores();
+  await s.db.update(clients).set({ conversationMode: 'content' }).where(eq(clients.id, s.client.id));
+  const lead = await addLead(s.db, s.client, [['c', Date.now() - MIN]]);
+  const [message] = await s.db.select().from(conversationMessages);
+  await s.db.update(conversationMessages).set({ content: 'guardado' }).where(eq(conversationMessages.id, message!.id));
+  s.content.putText(s.client.id, message!.id, 'quero o preço');
+  return { ...s, lead, message: message!, api: s.api, base: `${s.target.url}/internal/lojas/${s.client.id}` };
+}
+
+test('NAR-01 AC23: a conversa e os demais comandos saem sem cache e só com o token', async () => {
+  const s = await chat();
+  try {
+    const url = `${s.base}/conversas/${s.lead.conversationId}`;
+    const ok = await fetch(url, { headers: auth });
+    assert.deepEqual([ok.status, ok.headers.get('cache-control')], [200, 'no-store']);
+    assert.match(await ok.text(), /quero o preço/);
+    for (const [method, path] of [['GET', `conversas/${s.lead.conversationId}`], ['POST', `conversas/${s.lead.conversationId}/limpar`], ['POST', `conversas/${s.lead.conversationId}/ignorar`], ['GET', 'sistema'], ['POST', 'analise'], ['POST', 'backup'], ['POST', 'gasto']]) {
+      const res = await fetch(`${s.base}/${path}`, { method, headers: { authorization: 'Bearer errado' } });
+      assert.deepEqual([res.status, res.headers.get('cache-control'), await res.json()], [401, 'no-store', { error: 'não autorizado' }], path);
+    }
+    assert.equal(s.content.getText(s.message.id), 'quero o preço');
+    assert.deepEqual(await s.db.select().from(jobRuns), []);
+  } finally {
+    await s.close();
+  }
+});
+
+test('NAR-04 AC8: pelo worker a conversa é lida, limpa e ignorada; a de outra loja não existe', async () => {
+  const s = await chat();
+  try {
+    const read = await readConversation(s.target, s.client.id, s.lead.conversationId, null);
+    assert.ok(read.kind === 'ok');
+    assert.deepEqual(read.body.mensagens.map((m) => m.corpo), [{ tipo: 'texto', texto: 'quero o preço' }]);
+
+    const [other] = await s.db.insert(clients).values({ ...s.client, id: undefined, publicKey: 'outra', whatsappPhoneNumberId: null }).returning();
+    assert.equal((await readConversation(s.target, other!.id, s.lead.conversationId, '1')).kind, 'notfound');
+    assert.equal((await readConversation(s.target, 999, s.lead.conversationId, null)).kind, 'notfound');
+    assert.equal(await endStoreConversation(s.target, other!.id, s.lead.conversationId, 'ignorar'), 'notfound');
+    assert.equal(s.content.getText(s.message.id), 'quero o preço');
+
+    assert.equal(await endStoreConversation(s.target, s.client.id, s.lead.conversationId, 'limpar'), 'ok');
+    assert.equal(s.content.getText(s.message.id), null);
+    assert.equal((await s.db.select().from(conversations)).length, 1);
+    assert.equal(await endStoreConversation(s.target, s.client.id, s.lead.conversationId, 'ignorar'), 'ok');
+    assert.deepEqual(await s.db.select().from(conversations), []);
+    const down = { url: 'http://127.0.0.1:1', token: TOKEN };
+    assert.equal((await readConversation(down, s.client.id, 1, null)).kind, 'unavailable');
+    assert.equal(await endStoreConversation(down, s.client.id, 1, 'limpar'), 'unavailable');
+  } finally {
+    await s.close();
+  }
+});
+
+test('NAR-03 AC5: pelo worker a análise é salva e, saindo de Conteúdo, o texto guardado é apagado', async () => {
+  const s = await chat();
+  try {
+    const week = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [[`inicio_${i}`, '09:00'], [`fim_${i}`, '17:00']]).flat());
+    const refused = await saveStoreAnalysis(s.target, s.client.id, { ...week, modo: 'metrics', prazo: '30' }, 'admin');
+    assert.ok(refused.kind === 'ok');
+    assert.deepEqual(refused.body.resultado, { ok: false, erro: 'Para sair de “Conteúdo” marque que o texto e os áudios guardados desta loja serão apagados.' });
+    assert.equal(s.content.getText(s.message.id), 'quero o preço');
+
+    const saved = await saveStoreAnalysis(s.target, s.client.id, { ...week, modo: 'metrics', apagar: '1', prazo: '30' }, 'admin');
+    assert.ok(saved.kind === 'ok' && saved.body.resultado.ok);
+    assert.equal(saved.body.resultado.chave, 'conversasApagadas');
+    assert.equal(s.content.getText(s.message.id), null);
+    assert.equal((await saveStoreAnalysis(s.target, 999, {}, 'admin')).kind, 'notfound');
+  } finally {
+    await s.close();
+  }
+});
+
+test('NAR-03 AC11: pelo worker o backup roda e diz que terminou bem, e o estado traz os motivos de saúde', async () => {
+  const s = await chat();
+  try {
+    assert.deepEqual(await backupStore(s.target, s.client.id), { kind: 'ok', body: { ok: true, concluido: true } });
+    // No Google Ads credentials: the sync runs and fails, with the reason in its table.
+    assert.deepEqual(await syncStoreSpend(s.target, s.client.id), { kind: 'ok', body: { ok: true, concluido: false } });
+    assert.deepEqual((await s.db.select().from(jobRuns)).map((r) => [r.job, r.status]), [['backup', 'ok'], ['ad_spend', 'erro']]);
+
+    await s.sessions.connect(s.client.id);
+    s.fake.last().open();
+    for (let i = 0; i < 5; i++) await s.db.insert(clicks).values({ clientId: s.client.id, ref: `H${i}`, createdAt: Date.now() });
+    await s.db.delete(conversations);
+    await s.db.delete(contacts);
+    const state = await systemState(s.target, s.client.id);
+    assert.deepEqual([state!.status.state, state!.health, state!.keyConfigured], ['conectado', ['5 cliques no WhatsApp nas últimas 24 h e nenhuma mensagem recebida.'], true]);
+    assert.equal(await systemState({ url: 'http://127.0.0.1:1', token: TOKEN }, s.client.id), null);
   } finally {
     await s.close();
   }

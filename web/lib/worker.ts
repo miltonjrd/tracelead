@@ -1,6 +1,10 @@
+import type { SystemConnection } from '../../src/services/adminSystemView.js';
+import type { ConversationDto } from '../../src/services/conversationScreens.js';
 import type { SessionStatus } from '../../src/services/whatsappSessions.js';
 
 export const WORKER_TIMEOUT_MS = 3000;
+/** A backup or an ad spend sync takes as long as the job itself. */
+export const JOB_TIMEOUT_MS = 120_000;
 
 export type WorkerReply =
   | { kind: 'ok'; status: SessionStatus; lastEventAt: number | undefined }
@@ -65,3 +69,51 @@ export const resumeStore = (target: WorkerTarget, clientId: number) => tellWorke
 /** "Ignorar contato": erases what was recorded of the chat and blocks the number. */
 export const ignoreStoreContact = (target: WorkerTarget, clientId: number, contactId: number) =>
   tellWorker(target, clientId, 'ignorar', { contatoId: contactId });
+
+/** The answer of a command or reading about a store, with its body when it was carried out. */
+async function fromWorker<T>(target: WorkerTarget, clientId: number, path: string, opts: { method?: 'POST'; body?: object; timeout?: number } = {}): Promise<{ kind: 'ok'; body: T } | { kind: 'notfound' | 'unavailable' }> {
+  try {
+    const res = await fetch(`${target.url}/internal/lojas/${clientId}/${path}`, {
+      method: opts.method ?? 'GET',
+      headers: { authorization: `Bearer ${target.token}`, ...(opts.body ? { 'content-type': 'application/json' } : {}) },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(opts.timeout ?? WORKER_TIMEOUT_MS),
+    });
+    if (res.status === 404) return { kind: 'notfound' };
+    return res.ok ? { kind: 'ok', body: (await res.json()) as T } : { kind: 'unavailable' };
+  } catch {
+    // Neither the error nor the body is logged: they may carry the token or the text of a chat.
+    console.warn('API interna do WhatsApp não respondeu');
+    return { kind: 'unavailable' };
+  }
+}
+
+/** The connection state, its health reasons and whether content can be kept; null with no usable answer. */
+export async function systemState(target: WorkerTarget, clientId: number): Promise<SystemConnection | null> {
+  const reply = await fromWorker<SystemConnection>(target, clientId, 'sistema');
+  return reply.kind === 'ok' ? reply.body : null;
+}
+
+/** One conversation with its text, which only the worker can open. */
+export const readConversation = (target: WorkerTarget, clientId: number, conversationId: number, page: string | null) =>
+  fromWorker<ConversationDto>(target, clientId, `conversas/${conversationId}${page === null ? '' : `?${new URLSearchParams({ pagina: page })}`}`);
+
+/** "Limpar conversa" and "Ignorar contato" from the conversation. */
+export async function endStoreConversation(target: WorkerTarget, clientId: number, conversationId: number, action: 'limpar' | 'ignorar'): Promise<StoreReply> {
+  return (await fromWorker(target, clientId, `conversas/${conversationId}/${action}`, { method: 'POST' })).kind;
+}
+
+type Analysis = Awaited<ReturnType<typeof import('../../src/services/adminSystemView.js').saveAnalysisForm>>;
+
+/** "Salvar" of the conversation analysis. */
+export const saveStoreAnalysis = (target: WorkerTarget, clientId: number, campos: object, usuario: string) =>
+  fromWorker<{ resultado: Analysis }>(target, clientId, 'analise', { method: 'POST', body: { campos, usuario } });
+
+const runStoreJob = (job: 'backup' | 'gasto') => (target: WorkerTarget, clientId: number) =>
+  fromWorker<{ concluido: boolean }>(target, clientId, job, { method: 'POST', timeout: JOB_TIMEOUT_MS });
+
+/** "Fazer backup agora". */
+export const backupStore = runStoreJob('backup');
+/** "Sincronizar agora". */
+export const syncStoreSpend = runStoreJob('gasto');

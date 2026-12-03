@@ -142,9 +142,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Conversa, limpar, ignorar por conversa, salvar análise, backup, gasto e motivos de saúde, com token e `no-store`
-- [ ] `web/lib/worker.ts` chama todos; backup e gasto com limite de 120 s
-- [ ] Gate `quick` passa
+- [x] Conversa, limpar, ignorar por conversa, salvar análise, backup, gasto e motivos de saúde, com token e `no-store`
+- [x] `web/lib/worker.ts` chama todos; backup e gasto com limite de 120 s
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick
