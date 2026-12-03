@@ -5,6 +5,7 @@ import { isOrigem, PanelError, setOrigem } from '../../../../../src/services/pan
 import { deleteSale } from '../../../../../src/services/sales.js';
 import type { Client } from '../../../../../src/db/schema.js';
 import { connected } from '../../../../lib/admin.js';
+import { attendanceData, conversationAction, conversationAnswer, conversationsData, optionAction, optionsData, readingsData } from '../../../../lib/adminAnalysis.js';
 import { exportAction, exportsData, importedAction, systemAction, systemData, WORKER_FAILED } from '../../../../lib/adminSystem.js';
 import { adminFromRequest, guardWrite, json } from '../../../../lib/api.js';
 import { config, db } from '../../../../lib/db.js';
@@ -20,18 +21,31 @@ const noStore = async () => json({ erro: 'Loja não encontrada.', ...(await stor
 async function read(path: string[], query: URLSearchParams): Promise<Response> {
   const [first, id, screen, ...rest] = path;
   if (first === 'sem-resposta' && id === undefined) return json(await waitingView(db(), connected));
-  if (first !== 'lojas' || rest.length) return unknown();
+  if (first !== 'lojas') return unknown();
   if (id === undefined) return json(await storesView(db()));
+  const answer = screen === undefined ? undefined : screenAnswer(screen, rest, query);
+  if (!answer) return unknown();
+  const client = isId(id) ? await findStore(db(), id) : undefined;
+  return client ? answer(client) : noStore();
+}
+
+/** The reading an address of one store names, as the segments after its id. */
+function screenAnswer(screen: string, rest: string[], query: URLSearchParams): ((client: Client) => Promise<Response>) | undefined {
+  const path = [screen, ...rest].join('/');
+  const conversation = /^conversas\/([^/]+)$/.exec(path);
+  if (conversation) return (c) => conversationAnswer(c, conversation[1]!, query);
   const screens: Record<string, (client: Client) => Promise<unknown>> = {
     relatorio: (c) => reportView(db(), c, query.get('semana')),
     contatos: (c) => contactsView(db(), c, query.get('filtro')),
     vendas: (c) => salesView(db(), c),
     exportacoes: exportsData,
     sistema: systemData,
+    atendimento: (c) => attendanceData(c, query),
+    leituras: (c) => readingsData(c, query),
+    'leituras/opcoes': optionsData,
+    conversas: (c) => conversationsData(c, query),
   };
-  if (!screen || !Object.hasOwn(screens, screen)) return unknown();
-  const client = isId(id) ? await findStore(db(), id) : undefined;
-  return client ? json(await screens[screen]!(client)) : noStore();
+  return Object.hasOwn(screens, path) ? async (c) => json(await screens[path]!(c)) : undefined;
 }
 
 async function newStore(body: Record<string, unknown>): Promise<Response> {
@@ -82,10 +96,14 @@ async function saleAction(client: Client, saleId: number, remove: boolean, body:
 
 async function write(path: string[], body: Record<string, unknown>, username: string): Promise<Response> {
   const [first, id, verb, item, last, ...rest] = path;
-  if (first !== 'lojas' || rest.length) return unknown();
+  // The longest address is the one of an option: `leituras/opcoes/:id/renomear`.
+  const option = verb === 'leituras' && item === 'opcoes';
+  if (first !== 'lojas' || (rest.length && !option)) return unknown();
   if (id === undefined) return newStore(body);
   let run: ((client: Client) => Promise<Response>) | undefined;
-  if ((verb === 'ativar' || verb === 'desativar') && item === undefined) run = (c) => setActive(c, verb === 'ativar');
+  if (option) run = optionAction(path.slice(4), body);
+  else if (verb === 'conversas' && item !== undefined && last !== undefined) run = conversationAction(item, last, body);
+  else if ((verb === 'ativar' || verb === 'desativar') && item === undefined) run = (c) => setActive(c, verb === 'ativar');
   else if (verb === 'contatos' && isId(item) && (last === 'origem' || last === 'ignorar')) run = (c) => contactAction(c, Number(item), last, body);
   else if (verb === 'vendas' && isId(item) && (last === undefined || last === 'excluir')) run = (c) => saleAction(c, Number(item), last === 'excluir', body);
   else if (verb === 'exportacoes' && item === undefined) run = (c) => exportAction(c, body.tipo);

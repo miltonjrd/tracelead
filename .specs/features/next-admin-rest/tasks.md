@@ -179,9 +179,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Atendimento, Leituras, Conversas, ficha e Opções, com caminho feliz, recusa, 404 e sem sessão
-- [ ] Nenhum texto de conversa em log
-- [ ] Gate `full` passa
+- [x] Atendimento, Leituras, Conversas, ficha e Opções, com caminho feliz, recusa, 404 e sem sessão
+- [x] Nenhum texto de conversa em log
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
@@ -576,5 +576,5 @@ Proof: run web | ✔ NAR-05 AC5:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T6)
+**Dispatched:** lote 1 (T1-T6) returned
 **Walked:** none

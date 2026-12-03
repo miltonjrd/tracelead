@@ -7,6 +7,7 @@
 - Lote 1, T3: `src/services/conversationScreens.ts` (lista, amostra, ficha, formulário, limpar/ignorar); `conversationsByIds` em `conversationList.ts`.
 - Lote 1, T4: rotas `/internal/lojas/:id/{sistema,conversas/:c,conversas/:c/limpar|ignorar,analise,backup,gasto}`; toda resposta da API interna com `no-store`.
 - Lote 1, T5: API `/admin/api/lojas/:id/{exportacoes,sistema}` e ações; regras do Next em `web/lib/adminSystem.ts`.
+- Lote 1, T6: API de Atendimento, Leituras, Opções, Conversas e ficha em `web/lib/adminAnalysis.ts`.
 
 ## Decisões e como desfazer
 - Três lotes de subagentes: T1-T6, T7-T11, T12-T16.
@@ -15,9 +16,10 @@
 - T5: a build do Next estava quebrada nos commits de T3 e T4 (a view puxava o Baileys pela cadeia de imports; o gate `quick` não roda `web:build`). Corrigido no commit de T5: o que lê o arquivo de conversas ficou em `src/services/conversationContent.ts` e os rótulos em `src/views/labels.ts`.
 - T5: `test/web/adminApi.test.ts` (NAD-01 AC17) usava `exportacoes` como exemplo de rota inexistente; a rota passou a existir pela spec. Troquei o exemplo por `inexistente`, com a mesma afirmação (404). Alteração de teste sem o usuário: conferir. Desfazer: voltar a linha (o teste passa a falhar).
 - T5: backup ou gasto que roda e falha responde 200 com `erro` (design). O `useActions` atual só mostra `mensagem` num 200: a tela Sistema (T8) precisa mostrar o `erro`.
+- As telas (T7-T14) ainda precisam do `readScreen` em `web/lib/admin.ts`; os dados prontos estão em `adminSystem.ts` e `adminAnalysis.ts`.
 
 ## Pendências
 - Nada será publicado nem enviado ao remoto.
 
 ## Testes
-- (preenchido por lote)
+- Lote 1, só os afetados, todos passando: 317 testes de `test/` no fim de T5; 21 dos serviços novos após T6; `test/web/admin*.test.ts` 87 (86 na primeira rodada de T6, com um erro no teste novo, corrigido; o arquivo repetido passou 8/8); `results` e `worker` de `test/web/` 28. Typecheck e `web:build` limpos. A suíte inteira não rodou (fim da feature).
