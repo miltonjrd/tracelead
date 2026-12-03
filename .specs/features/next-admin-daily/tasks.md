@@ -134,6 +134,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T4: Acesso de administrador no Next
 
+**Status**: Done
 **What**: Acesso de administrador no Next
 **Where**: `web/proxy.ts`
 **Depends on**: T3
@@ -141,9 +142,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Páginas redirecionam como `requireRole`; a API responde 401 sem dado
-- [ ] `adminFromRequest` em `web/lib/api.ts`
-- [ ] Gate `full` passa
+- [x] Páginas redirecionam como `requireRole`; a API responde 401 sem dado
+- [x] `adminFromRequest` em `web/lib/api.ts`
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

@@ -7,3 +7,10 @@ export function storeRedirect(user: SessionUser | null): '/login' | '/senha' | '
   if (user.mustChangePassword) return '/senha';
   return user.role === 'client' ? null : '/admin';
 }
+
+/** Where a request for an admin screen must go instead; null lets it through. The same answers as Fastify's. */
+export function adminRedirect(user: SessionUser | null): '/login' | '/senha' | '/painel' | null {
+  if (!user) return '/login';
+  if (user.mustChangePassword) return '/senha';
+  return user.role === 'admin' ? null : '/painel';
+}

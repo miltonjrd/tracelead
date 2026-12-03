@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../../src/db/client.js';
 import { clients, type Client } from '../../src/db/schema.js';
 import { resolveSession, SESSION_COOKIE } from '../../src/services/auth.js';
-import { storeRedirect } from './access.js';
+import { adminRedirect, storeRedirect } from './access.js';
 import { db } from './db.js';
 
 /** A JSON answer that no cache keeps, since every one of them is about one store. */
@@ -18,14 +18,24 @@ const cookieOf = (req: Request, name: string) =>
     .find((part) => part.startsWith(`${name}=`))
     ?.slice(name.length + 1);
 
+const sessionUser = async (req: Request, database: Db) => {
+  const token = cookieOf(req, SESSION_COOKIE);
+  return token ? ((await resolveSession(database, token))?.user ?? null) : null;
+};
+
+/** The admin of the session; anyone else gets the 401 in JSON, with nothing of any store. */
+export async function adminFromRequest(req: Request, database: Db = db()): Promise<{ userId: number; username: string } | Response> {
+  const user = await sessionUser(req, database);
+  return user && !adminRedirect(user) ? { userId: user.id, username: user.username } : json({ erro: 'Sessão inválida.' }, 401);
+}
+
 /**
  * The store and the user of the session, and the only source of a store id in the api. Without a valid
  * store session the answer is a 401 in JSON: an api call is never redirected, and nothing of the store
  * goes out. Renewing the cookie is the proxy's job.
  */
 export async function sessionFromRequest(req: Request, database: Db = db()): Promise<{ client: Client; userId: number } | Response> {
-  const token = cookieOf(req, SESSION_COOKIE);
-  const user = token ? ((await resolveSession(database, token))?.user ?? null) : null;
+  const user = await sessionUser(req, database);
   const client = user && !storeRedirect(user) ? await database.query.clients.findFirst({ where: eq(clients.id, user.clientId!) }) : undefined;
   return user && client ? { client, userId: user.id } : json({ erro: 'Sessão inválida.' }, 401);
 }
