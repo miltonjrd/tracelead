@@ -255,6 +255,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T10: Vendas do admin
 
+**Status**: Done
 **What**: Vendas do admin
 **Where**: `web/app/admin/sales-view.tsx`
 **Depends on**: T9
@@ -262,9 +263,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Telas `captures/vendas-desktop.png` e `captures/vendas-mobile.png`; máscara do valor como hoje
-- [ ] Caddy passa `/vendas`; GET e POSTs do Fastify saem
-- [ ] Gate `full` passa
+- [x] Telas `captures/vendas-desktop.png` e `captures/vendas-mobile.png`; máscara do valor como hoje
+- [x] Caddy passa `/vendas`; GET e POSTs do Fastify saem
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

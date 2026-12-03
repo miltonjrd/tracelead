@@ -64,8 +64,8 @@ test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualiz
   await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]]);
   await addLead(s.db, s.b, [['c', Date.now() - 60 * MIN]]);
   const base = `/admin/c/${s.a.id}`;
-  // The report and the contacts are Next's: their menu is checked in `web/adminReport.test.ts` and `web/adminContacts.test.ts`.
-  const urls = ['/atendimento', '/conversas', '/leituras', '/vendas', '/exportacoes', '/sistema'].map((p) => base + p);
+  // The report, the contacts and the sales are Next's: their menu is checked in `web/adminReport.test.ts`, `web/adminContacts.test.ts` and `web/adminSales.test.ts`.
+  const urls = ['/atendimento', '/conversas', '/leituras', '/exportacoes', '/sistema'].map((p) => base + p);
   for (const url of [...urls, '/admin/sem-resposta']) {
     const res = await s.get(url);
     assert.equal(res.statusCode, 200, url);

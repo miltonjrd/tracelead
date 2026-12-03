@@ -1,4 +1,5 @@
 import { listStages } from '../src/services/funnel.js';
+import { saveSale } from '../src/services/adminActions.js';
 import { reportView, storesView } from '../src/services/adminView.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -154,12 +155,8 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
 
   const [sale] = await ctx.db.select().from(sales);
   const today = localDate(Date.now(), ctx.client.timezone);
-  const edit = await ctx.app.inject({
-    method: 'POST',
-    url: `/admin/c/${ctx.client.id}/vendas/${sale!.id}`,
-    ...form(cookie, { valor: '180,00', data: today, hora: '10:15', telefone: `+${LEAD_PHONE}` }),
-  });
-  assert.equal(edit.statusCode, 303);
+  // The sales screen is Next's (`web/adminSales.test.ts`); this is the write its "Salvar" makes.
+  await saveSale(ctx.db, ctx.client, sale!.id, { valor: '180,00', data: today, hora: '10:15', telefone: `+${LEAD_PHONE}` });
   const fixed = await ctx.db.query.sales.findFirst({ where: eq(sales.id, sale!.id) });
   assert.equal(fixed?.valorCentavos, 18000);
   assert.equal(fixed?.soldAt, fromLocal(today, ctx.client.timezone, '10:15'));
@@ -167,13 +164,10 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
   const reDownload = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes/${files.find((f) => f.startsWith('venda'))}`, headers: { cookie } });
   assert.match(reDownload.body, /150\.00,BRL/, 'arquivo já gerado continua igual ao que foi enviado');
 
-  const wrongPhone = await ctx.app.inject({
-    method: 'POST',
-    url: `/admin/c/${ctx.client.id}/vendas/${sale!.id}`,
-    ...form(cookie, { valor: '180,00', data: today, hora: '10:15', telefone: '+5511000000000' }),
-  });
-  assert.equal(wrongPhone.statusCode, 422);
-  assert.match(wrongPhone.body, /Nenhum contato com o telefone/);
+  await assert.rejects(
+    saveSale(ctx.db, ctx.client, sale!.id, { valor: '180,00', data: today, hora: '10:15', telefone: '+5511000000000' }),
+    { name: 'Error', message: /Nenhum contato com o telefone/ },
+  );
 });
 
 test('contato marcado não é mais rastreado: mensagens depois da marcação são ignoradas', async () => {

@@ -3,19 +3,15 @@ import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { type Client } from '../db/schema.js';
 import type { SafeHtml } from '../lib/html.js';
-import { DAY_MS } from '../lib/time.js';
 import { syncAdSpend } from '../jobs/adSpend.js';
 import type { FetchLike } from '../jobs/googleAds.js';
 import { runBackup } from '../jobs/backup.js';
 import { recentRuns, runJob } from '../jobs/runs.js';
 import { createExportFile, exportFileCsv, exportStats, listExportFiles, markFileImported } from '../services/exports.js';
-import { PanelError } from '../services/panel.js';
-import { deleteSale, listSales } from '../services/sales.js';
 import {
   adminNav,
   adminWaitingNav,
   exportsPage,
-  salesPage,
   systemPage,
 } from '../views/admin.js';
 import { connectionHealth } from '../services/connectionHealth.js';
@@ -25,7 +21,6 @@ import type { ContentStore } from '../services/conversations/contentStore.js';
 import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { adminKit } from './adminKit.js';
 import { countLeads, hasAlert } from '../services/waits.js';
-import { ADMIN_MESSAGES, saveSale } from '../services/adminActions.js';
 import { waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
@@ -41,8 +36,6 @@ type Req = FastifyRequest<{
 
 // Fixed texts for ?ok= / ?erro=, so the query string can't inject arbitrary messages.
 const MESSAGES: Record<string, string> = {
-  venda: ADMIN_MESSAGES.venda,
-  excluida: ADMIN_MESSAGES.excluida,
   arquivo: 'Arquivo gerado. Baixe e envie no Google Ads.',
   vazio: 'Não há nada pronto para exportar.',
   importado: 'Arquivo marcado como importado.',
@@ -54,8 +47,6 @@ const MESSAGES: Record<string, string> = {
   conversasSalvas: 'Análise de conversas salva. O novo modo vale para as mensagens a partir de agora.',
   conversasApagadas: 'Análise de conversas salva. O texto e os áudios guardados desta loja foram apagados.',
 };
-
-const SIXTY_DAYS = 60 * DAY_MS;
 
 export async function adminRoutes(
   app: FastifyInstance,
@@ -98,43 +89,6 @@ export async function adminRoutes(
       return reply.redirect('/admin?todos=1', 303);
     });
   }
-
-  async function salesView(req: Req, reply: FastifyReply, client: Client, msg: SafeHtml | '') {
-    const rows = await listSales(db, client.id, Date.now() - SIXTY_DAYS);
-    return render(req, reply, client, 'vendas', 'Vendas', salesPage(rows, client, msg));
-  }
-
-  app.get('/admin/c/:cid/vendas', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    return salesView(req, reply, client, messages(req));
-  });
-
-  app.post('/admin/c/:cid/vendas/:id', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    try {
-      await saveSale(db, client, Number(req.params.id), req.body ?? {});
-    } catch (err) {
-      if (!(err instanceof PanelError)) throw err;
-      reply.code(422);
-      return salesView(req, reply, client, flash('erro', err.message));
-    }
-    return reply.redirect(`/admin/c/${client.id}/vendas?ok=venda`, 303);
-  });
-
-  app.post('/admin/c/:cid/vendas/:id/excluir', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    try {
-      await deleteSale(db, client.id, Number(req.params.id));
-    } catch (err) {
-      if (!(err instanceof PanelError)) throw err;
-      reply.code(404);
-      return salesView(req, reply, client, flash('erro', err.message));
-    }
-    return reply.redirect(`/admin/c/${client.id}/vendas?ok=excluida`, 303);
-  });
 
   app.get('/admin/c/:cid/exportacoes', async (req: Req, reply) => {
     const client = await loadClient(req, reply);

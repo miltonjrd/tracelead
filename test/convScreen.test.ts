@@ -1,4 +1,4 @@
-import { contactsView, reportView } from '../src/services/adminView.js';
+import { contactsView, reportView, salesView } from '../src/services/adminView.js';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { WAMessage } from 'baileys';
 import { eq } from 'drizzle-orm';
-import { clients, contacts, exports as exportsTable } from '../src/db/schema.js';
+import { clients, contacts, exports as exportsTable, sales } from '../src/db/schema.js';
 import { processUpsert } from '../src/services/baileysInbound.js';
 import { openContentStore } from '../src/services/conversations/contentStore.js';
 import { login, setup } from './helpers.js';
@@ -119,7 +119,7 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
   await s.db.insert(exportsTable).values({ clientId: s.client.id, tipo: 'lead', referenciaId: contact!.id, arquivo: 'lead-x.csv', gclid: 'G1', conversaoEm: Date.now(), exportadoEm: Date.now() });
   const urls = [
     `/admin/c/${s.client.id}/atendimento`, `/admin/c/${s.client.id}/conversas`,
-    `/admin/c/${s.client.id}/vendas`, `/admin/c/${s.client.id}/exportacoes`,
+    `/admin/c/${s.client.id}/exportacoes`,
     `/admin/c/${s.client.id}/exportacoes/lead-x.csv`, `/admin/c/${s.client.id}/sistema`,
   ];
   for (const url of urls) {
@@ -127,6 +127,12 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
     assert.ok(res.statusCode < 400, `${url} deu ${res.statusCode}`);
     assert.ok(!res.rawPayload.includes(SECRET_TEXT) && !res.rawPayload.includes(SECRET_AUDIO), `${url} mostrou o conteúdo`);
   }
+  // And the admin's sales.
+  const clientS = (await s.db.query.clients.findFirst({ where: eq(clients.id, contact!.clientId) }))!;
+  await s.db.insert(sales).values({ clientId: clientS.id, contactId: contact!.id, valorCentavos: 100, soldAt: Date.now(), createdAt: Date.now(), updatedAt: Date.now() });
+  const vendas = JSON.stringify(await salesView(s.db, clientS));
+  assert.ok(vendas.includes(`"telefone":"${contact!.phone}"`), 'a venda está na lista do admin');
+  assert.ok(!vendas.includes(SECRET_TEXT) && !vendas.includes(SECRET_AUDIO), 'as vendas mostraram o conteúdo');
   // And the admin's contacts.
   const clientC = (await s.db.query.clients.findFirst({ where: eq(clients.id, contact!.clientId) }))!;
   const contatos = JSON.stringify(await contactsView(s.db, clientC, 'todos'));

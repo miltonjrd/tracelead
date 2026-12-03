@@ -1,7 +1,6 @@
-import type { Client, Contact, Sale } from '../db/schema.js';
-import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
+import type { Client } from '../db/schema.js';
+import { formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
-import { localDateTime } from '../lib/time.js';
 import { siteSnippet } from '../services/adminActions.js';
 import { dateTime } from '../services/adminView.js';
 import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
@@ -66,34 +65,6 @@ export function clientListPage(list: Client[]): SafeHtml {
         </form>
       </li>`,
     )}</ul>`;
-}
-
-export function salesPage(rows: { sale: Sale; contact: Contact }[], client: Client, msg?: SafeHtml | ''): SafeHtml {
-  return html`<div class="page-head"><h1>Vendas (60 dias)</h1></div>
-    ${msg ?? ''}
-    ${rows.length
-      ? html`<div class="stack">${rows.map(({ sale: s, contact: c }) => {
-          const [date, time] = localDateTime(s.soldAt, client.timezone).split(' ');
-          const base = `/admin/c/${client.id}/vendas/${s.id}`;
-          return html`<form method="post" action="${base}" class="card sale-edit">
-            <div class="contact-head">
-              <strong>${c.name ?? formatPhone(c.phone)}</strong>
-              ${s.exportadaEm ? html`<span class="badge badge-warn">Enviada ao Ads em ${dateTime(s.exportadaEm, client)}</span>` : ''}
-            </div>
-            ${s.exportadaEm ? html`<p class="small muted">Alterar aqui não muda o que já está no Google Ads; corrija lá com um ajuste de conversão.</p>` : ''}
-            <div class="grid-form">
-              <label>Valor<input name="valor" inputmode="decimal" value="${centsToInput(s.valorCentavos)}" required></label>
-              <label>Data<input type="date" name="data" value="${date}" required></label>
-              <label>Hora<input type="time" name="hora" value="${time!.slice(0, 5)}" required></label>
-              <label>Telefone do contato<input name="telefone" value="${c.phone}" required></label>
-            </div>
-            <div class="row">
-              <button class="btn btn-primary btn-small" type="submit">Salvar</button>
-              <button class="btn btn-danger btn-small" type="submit" formaction="${base}/excluir" data-confirm="Excluir esta venda?">Excluir</button>
-            </div>
-          </form>`;
-        })}</div>`
-      : html`<p class="empty">Nenhuma venda nos últimos 60 dias.</p>`}`;
 }
 
 export function exportsPage(
