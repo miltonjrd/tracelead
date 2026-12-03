@@ -159,13 +159,10 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   useEffect(() => {
     const { route, data } = screen;
     if (route.tela !== 'conversas' || !data || screen.missing) return;
-    const query = new URLSearchParams(route.query);
-    const drawn = query.get('acao') === 'sortear';
-    if (drawn) {
-      query.delete('acao');
-      query.delete('pagina');
-      query.set('amostra', (data as ConversationsDto).amostra ?? '');
-    }
+    const asked = new URLSearchParams(route.query);
+    const drawn = asked.get('acao') === 'sortear';
+    // A draw drops the action and the page, and keeps the ids it brought.
+    const query = drawn ? new URLSearchParams([...[...asked].filter(([name]) => name !== 'acao' && name !== 'pagina' && name !== 'amostra'), ['amostra', (data as ConversationsDto).amostra ?? '']]) : asked;
     const href = `/admin/c/${route.id}/conversas${query.size ? `?${query}` : ''}`;
     keepList(route.id, href);
     if (!drawn) return;

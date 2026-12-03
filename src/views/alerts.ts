@@ -5,8 +5,6 @@ import type { OverdueLead, StoreWaits } from '../services/waits.js';
 import { formatSpan } from './conversations.js';
 
 export const FEED_URL = '/painel/sem-resposta';
-export const ADMIN_URL = '/admin/sem-resposta';
-export const ADMIN_FEED_URL = `${ADMIN_URL}/estado`;
 const STALE_WARNING = 'WhatsApp desconectado: a lista de leads sem resposta pode estar desatualizada.';
 
 /** The number beside a menu item; it keeps its place, hidden, while nothing waits. */

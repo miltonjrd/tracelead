@@ -4,7 +4,6 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
-import type { FetchLike } from './jobs/googleAds.js';
 import { contentSecurityPolicy } from './lib/csp.js';
 import { html } from './lib/html.js';
 import { adminRoutes } from './routes/admin.js';
@@ -33,7 +32,6 @@ export interface AppDeps {
   /** Text and audio of "Conteúdo" stores; null when there is no CONVERSATION_KEY. */
   contentStore?: ContentStore | null;
   logger?: FastifyServerOptions['logger'];
-  fetchImpl?: FetchLike;
 }
 
 export async function buildApp({ config, db, sessions, contentStore = null, logger = false }: AppDeps) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clients, users } from '../src/db/schema.js';
+import { setClientActive } from '../src/services/accounts.js';
 import { createStore, siteSnippet } from '../src/services/adminActions.js';
 import { storesView } from '../src/services/adminView.js';
 import { form, login, setup } from './helpers.js';
@@ -79,13 +80,12 @@ test('login de cliente novo cai direto na troca de senha', async () => {
 
 test('admin desativa e reativa cliente', async () => {
   const ctx = await setup();
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
   const store = await login(ctx.app, 'loja', 'loja-pass-123');
   const id = ctx.client.id;
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta', headers: { cookie: store } })).statusCode, 200);
 
-  const off = await ctx.app.inject({ method: 'POST', url: `/admin/c/${id}/desativar`, ...form(admin, {}) });
-  assert.equal(off.statusCode, 303);
+  // "Desativar" and "Reativar" are the buttons of Next's list: `web/adminStores.test.ts` and `web/adminApi.test.ts`.
+  await setClientActive(ctx.db, id, false);
   const after = await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta', headers: { cookie: store } });
   assert.equal(after.statusCode, 303);
   assert.equal(after.headers.location, '/login');
@@ -101,6 +101,6 @@ test('admin desativa e reativa cliente', async () => {
   // What the list marks "Desativado"; the screen itself is in `web/adminStores.test.ts`.
   assert.deepEqual((await storesView(ctx.db)).lojas.map((l) => [l.id, l.ativa]), [[id, false]]);
 
-  await ctx.app.inject({ method: 'POST', url: `/admin/c/${id}/ativar`, ...form(admin, {}) });
+  await setClientActive(ctx.db, id, true);
   assert.ok(await login(ctx.app, 'loja', 'loja-pass-123'));
 });

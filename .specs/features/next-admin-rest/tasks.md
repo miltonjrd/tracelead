@@ -352,9 +352,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Saem os POSTs Desativar/Reativar, a lista e o menu antigos; ficam estado de espera, CSV e áudio
-- [ ] Menu, acesso, 404 e `no-store` provados em todas as telas
-- [ ] Gate `full` passa
+- [x] Saem os POSTs Desativar/Reativar, a lista e o menu antigos; ficam estado de espera, CSV e áudio
+- [x] Menu, acesso, 404 e `no-store` provados em todas as telas
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

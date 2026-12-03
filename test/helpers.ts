@@ -8,14 +8,13 @@ import { openDb } from '../src/db/client.js';
 import { eq } from 'drizzle-orm';
 import { clients } from '../src/db/schema.js';
 import { createClient, createUser } from '../src/services/accounts.js';
-import type { FetchLike } from '../src/jobs/googleAds.js';
 import type { ContentStore } from '../src/services/conversations/contentStore.js';
 import { WhatsAppSessions } from '../src/services/whatsappSessions.js';
 import { FakeTimers, fakeFactory, silentLog } from './fakeWhatsApp.js';
 
 export const APP_SECRET = 'test-app-secret';
 
-export async function setup(opts: { fetchImpl?: FetchLike; env?: Record<string, string>; contentStore?: ContentStore | null } = {}) {
+export async function setup(opts: { env?: Record<string, string>; contentStore?: ContentStore | null } = {}) {
   const config = loadConfig({
     META_APP_SECRET: APP_SECRET,
     META_VERIFY_TOKEN: 'verify-me',
@@ -32,7 +31,7 @@ export async function setup(opts: { fetchImpl?: FetchLike; env?: Record<string, 
     log: silentLog(),
     schedule: timers.schedule,
   });
-  const app = await buildApp({ config, db, sessions, fetchImpl: opts.fetchImpl, contentStore: opts.contentStore });
+  const app = await buildApp({ config, db, sessions, contentStore: opts.contentStore });
   const created = await createClient(db, {
     name: 'Loja Teste',
     whatsappPhoneNumberId: 'PNID-1',

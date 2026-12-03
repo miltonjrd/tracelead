@@ -22,6 +22,10 @@ after(async () => {
   ctx.db.$client.close();
 });
 
+/** One admin session for the file: the login route is rate limited. */
+let session: Promise<string> | undefined;
+const adminCookie = () => (session ??= login(ctx.app, 'admin', 'admin-pass-123'));
+
 // Only Next's responses carry a nonce in the policy.
 const call = async (path: string, withCookie = true) => {
   const res = await fetch(`${proxy.url}${path}`, { redirect: 'manual', headers: withCookie ? { cookie } : {} });
@@ -79,7 +83,7 @@ test('NAD-01 AC15: os dois Caddyfiles levam as telas migradas do /admin ao Next,
 });
 
 test('NAD-02 AC15: o Fastify responde 404 à tela e à gravação antigas de "Novo cliente", sem criar nada', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   const before = await ctx.db.select().from(clients);
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin/novo', headers: { cookie: admin } })).statusCode, 404);
   assert.equal((await ctx.app.inject({ method: 'POST', url: '/admin/novo', ...form(admin, { name: 'De fora' }) })).statusCode, 404);
@@ -87,7 +91,7 @@ test('NAD-02 AC15: o Fastify responde 404 à tela e à gravação antigas de "No
 });
 
 test('o Fastify responde 404 à tela e às ações antigas de Exportações, sem gravar', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   const base = `/admin/c/${ctx.client.id}/exportacoes`;
   assert.equal((await ctx.app.inject({ method: 'GET', url: base, headers: { cookie: admin } })).statusCode, 404);
   for (const url of [base, `${base}/x.csv/importado`]) {
@@ -96,7 +100,7 @@ test('o Fastify responde 404 à tela e às ações antigas de Exportações, sem
 });
 
 test('o Fastify responde 404 à tela e às ações antigas de Sistema, sem gravar', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   const base = `/admin/c/${ctx.client.id}/sistema`;
   const before = await ctx.db.select().from(clients);
   assert.equal((await ctx.app.inject({ method: 'GET', url: base, headers: { cookie: admin } })).statusCode, 404);
@@ -107,14 +111,14 @@ test('o Fastify responde 404 à tela e às ações antigas de Sistema, sem grava
 });
 
 test('o Fastify responde 404 às telas antigas de Atendimento, Leituras e Conversas', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   for (const screen of ['atendimento', 'leituras', 'conversas']) {
     assert.equal((await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/${screen}`, headers: { cookie: admin } })).statusCode, 404, screen);
   }
 });
 
 test('o Fastify responde 404 à tela e às ações antigas das Opções da ficha, sem gravar', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   const base = `/admin/c/${ctx.client.id}/leituras/opcoes`;
   const before = await ctx.db.select().from(readingOptions);
   assert.equal((await ctx.app.inject({ method: 'GET', url: base, headers: { cookie: admin } })).statusCode, 404);
@@ -124,8 +128,22 @@ test('o Fastify responde 404 à tela e às ações antigas das Opções da ficha
   assert.deepEqual(await ctx.db.select().from(readingOptions), before);
 });
 
+test('o Fastify não tem mais o menu nem os botões Desativar e Reativar, e responde 404 em texto ao CSV e ao áudio de loja que não existe', async () => {
+  const admin = await adminCookie();
+  const before = await ctx.db.select().from(clients);
+  for (const action of ['ativar', 'desativar']) {
+    assert.equal((await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/${action}`, ...form(admin, {}) })).statusCode, 404, action);
+  }
+  assert.deepEqual(await ctx.db.select().from(clients), before);
+  for (const url of ['/admin/c/999/exportacoes/x.csv', '/admin/c/999/conversas/1/audio/1']) {
+    const res = await ctx.app.inject({ method: 'GET', url, headers: { cookie: admin } });
+    assert.deepEqual([res.statusCode, res.body], [404, 'Cliente não encontrado'], url);
+    assert.match(String(res.headers['content-type']), /text\/plain/, url);
+  }
+});
+
 test('NAD-02 AC2: o Fastify responde 404 ao relatório antigo', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   const talk = `/admin/c/${ctx.client.id}/conversas/1`;
   assert.equal((await ctx.app.inject({ method: 'GET', url: talk, headers: { cookie: admin } })).statusCode, 404, talk);
   for (const action of ['ficha', 'limpar', 'ignorar']) assert.equal((await ctx.app.inject({ method: 'POST', url: `${talk}/${action}`, ...form(admin, {}) })).statusCode, 404, action);
@@ -133,7 +151,7 @@ test('NAD-02 AC2: o Fastify responde 404 ao relatório antigo', async () => {
 });
 
 test('NAD-02 AC8: o Fastify responde 404 à tela e às ações antigas dos contatos do admin, sem gravar', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   const [contact] = await ctx.db.insert(contacts).values({ clientId: ctx.client.id, phone: '+5511990000001', firstMessageAt: Date.now(), lastMessageAt: Date.now(), statusAt: Date.now(), origem: 'site' }).returning();
   const base = `/admin/c/${ctx.client.id}/contatos`;
   assert.equal((await ctx.app.inject({ method: 'GET', url: base, headers: { cookie: admin } })).statusCode, 404);
@@ -144,14 +162,14 @@ test('NAD-02 AC8: o Fastify responde 404 à tela e às ações antigas dos conta
 });
 
 test('NAD-02 AC10: o Fastify responde 404 à tela e às ações antigas das vendas do admin', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   const base = `/admin/c/${ctx.client.id}/vendas`;
   assert.equal((await ctx.app.inject({ method: 'GET', url: base, headers: { cookie: admin } })).statusCode, 404);
   for (const url of [`${base}/1`, `${base}/1/excluir`]) assert.equal((await ctx.app.inject({ method: 'POST', url, ...form(admin, { valor: '1,00' }) })).statusCode, 404, url);
 });
 
 test('NAD-02 AC20: o Fastify responde 404 à página "Sem resposta" antiga e mantém a consulta do menu', async () => {
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const admin = await adminCookie();
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta', headers: { cookie: admin } })).statusCode, 404);
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta/estado', headers: { cookie: admin } })).statusCode, 200);
 });

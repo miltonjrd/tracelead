@@ -2,7 +2,6 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import type { Client } from '../db/schema.js';
-import { setClientActive } from '../services/accounts.js';
 import { waitingStores } from '../services/adminView.js';
 import { exportFileCsv } from '../services/exports.js';
 import { resolveConversionNames } from '../services/googleAdsSettings.js';
@@ -27,17 +26,6 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
     const { groups } = await waitingStores(db, now);
     return { count: countLeads(groups), blockHtml: adminWaitingBlock(groups, connected, now).value };
   });
-
-  for (const active of [false, true]) {
-    app.post(`/admin/c/:cid/${active ? 'ativar' : 'desativar'}`, async (req: Req, reply) => {
-      const client = await loadClient(req, reply);
-      if (!client) return;
-      await setClientActive(db, client.id, active);
-      if (!active) sessions.pause(client.id);
-      else if (client.whatsappMode === 'baileys') await sessions.resume(client.id);
-      return reply.redirect('/admin?todos=1', 303);
-    });
-  }
 
   app.get('/admin/c/:cid/exportacoes/:arquivo', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
