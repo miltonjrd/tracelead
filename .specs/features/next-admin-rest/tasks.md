@@ -578,8 +578,8 @@ Proof: run web | ✔ NAR-06 AC1:
 
 ## Handoff
 
-**Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T6) returned; lote 2 (T7-T11) returned; lote 3 (T12-T16) em a52f54f returned; percurso returned; Verifier e telas rodada 1 em 364d00e
+**Settled mid-build:** "Decisoes: faz suas recomendações": corrigir a resposta fora de ordem em Opções; estabilizar NPC-EDGE 2 sem afrouxar; consertar a sobreposição a 1280 px (AD-005); refazer as três capturas (AD-005). NAR-06 AC1 segue sem aprovação (não houve recomendação).
+**Dispatched:** correção pós-decisões em 1881edb; lote 1 (T1-T6) returned; lote 2 (T7-T11) returned; lote 3 (T12-T16) em a52f54f returned; percurso returned; Verifier e telas rodada 1 em 364d00e
 **Walked:** 2026-12-03, em b4b3902, com `npm run web:build`, Playwright (Chromium) e cliques, sobre a montagem de `test/web/adminHarness.ts` (`startAdmin`: worker, Next de produção, Fastify e o proxy no lugar do Caddy; banco e conteúdo temporários; `./data` intocado). Cinco stories percorridas, nenhum defeito encontrado, nenhum erro de página.
 
 - Como chegar: `startAdmin()`; na loja do seed, modo `baileys`, análise `content` autorizada por `admin` há 9 dias, phone number id `PNID-1`, Customer ID `1234567890`; quatro conversas por `processUpsert` (Maria Souza, João Lima, Carla Dias, Pedro Alves; a última sem resposta, as outras com um áudio de 8 s), a 2, 28, 54 e 80 h de agora; cliques de anúncio para três (o terceiro sem gclid), um arquivo de lead importado e outro aguardando; ficha nas duas primeiras; execuções `backup` ok, `ad_spend` com `invalid_grant` e `retention` ok. Entrar em `/login` como `admin` / `admin-pass-123`; com uma só loja cai em `/admin/c/1`, e as telas estão no menu (Opções da ficha pelo botão em Conversas; a ficha pelo nome na lista, Maria Souza nas fotos). Não ficou banco de desenvolvimento: os dados são recriados por esse roteiro.

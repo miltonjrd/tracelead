@@ -34,6 +34,14 @@
 - **Date**: 2026-12-03
 - **Status**: active (AD-004)
 
+### AD-005
+- **Decision**: A sobreposição de campos a 1280 px em Sistema e Conversas é consertada. As capturas que registram estouro lateral (conversa-desktop, conversas-mobile, sistema-mobile) são refeitas com a tela consertada, na largura da janela.
+- **Reason**: Recomendações apresentadas ao usuário ("Sobreposição a 1280 px... Recomendo consertar"; "Três fotos: recomendo aceitar a diferença de largura como parte do conserto e refazer essas capturas"); resposta: "Decisoes: faz suas recomendações".
+- **Trade-off**: Essas telas deixam de ser comparáveis com as do Fastify nesses pontos.
+- **Scope**: next-admin-rest.
+- **Date**: 2026-12-03
+- **Status**: active (AD-005)
+
 ## Handoff
 
 - **Feature**: next-admin-rest (`.specs/features/next-admin-rest`)

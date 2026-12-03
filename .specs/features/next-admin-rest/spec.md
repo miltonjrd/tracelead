@@ -206,6 +206,7 @@ A primeira etapa levou o dia a dia do `/admin` para o Next. Exportações, Siste
 | ------------ | ------------- | --------- |
 | A 390 px, campos de Sistema e Conversas sobrepostos e passando da borda, e cartões da ficha encostados na borda direita | Tudo dentro da largura da tela | y - AD-004 |
 | A 1280 px, a coluna lateral da ficha passando 4 px da borda, com os cartões encostados à direita | A coluna dentro da largura, com margem | y - AD-004 |
+| A 1280 px, campos de Sistema e Conversas sobrepostos e passando da borda do cartão | Campos separados e dentro do cartão | y - AD-005 |
 
 ## Sources
 
