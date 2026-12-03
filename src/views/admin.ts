@@ -2,7 +2,7 @@ import type { Client, Contact, Sale } from '../db/schema.js';
 import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { addDays, formatDateBr, localDateTime } from '../lib/time.js';
-import { siteSnippet, type NewStoreForm } from '../services/adminActions.js';
+import { siteSnippet } from '../services/adminActions.js';
 import { dateTime, money, pct, ratio, trackingLabel } from '../services/adminView.js';
 import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
 import { SETTINGS_ERRORS } from '../services/conversations/settings.js';
@@ -69,47 +69,6 @@ export function clientListPage(list: Client[]): SafeHtml {
         </form>
       </li>`,
     )}</ul>`;
-}
-
-export function newClientPage(values: NewStoreForm = {}, msg?: SafeHtml | ''): SafeHtml {
-  const mode = values.whatsappMode === 'cloud' ? 'cloud' : 'baileys';
-  return html`<div class="page-head"><h1>Novo cliente</h1></div>
-    ${msg ?? ''}
-    <form method="post" action="/admin/novo" class="card sale-edit">
-      <div class="grid-form">
-        <label>Nome<input name="name" value="${values.name ?? ''}" required maxlength="120"></label>
-        <label>Fuso horário<input name="timezone" value="${values.timezone ?? 'America/Sao_Paulo'}" required></label>
-        <label>ID da conta no Google Ads (opcional)<input name="adsCustomerId" inputmode="numeric" placeholder="123-456-7890" value="${values.adsCustomerId ?? ''}"></label>
-        <label>WhatsApp
-          <select name="whatsappMode">
-            <option value="baileys"${mode === 'baileys' ? ' selected' : ''}>Conectar por QR code</option>
-            <option value="cloud"${mode === 'cloud' ? ' selected' : ''}>API oficial (Cloud API)</option>
-          </select>
-        </label>
-      </div>
-      <h2 class="section-title">Acesso ao painel</h2>
-      <div class="grid-form">
-        <label>Usuário de login (opcional)<input name="username" autocomplete="off" value="${values.username ?? ''}"></label>
-      </div>
-      <p class="muted small">Se preencher o usuário, uma senha provisória é gerada e mostrada uma única vez; o cliente troca por uma própria no primeiro acesso.</p>
-      <div class="row"><button class="btn btn-primary" type="submit">Criar cliente</button><a class="btn btn-secondary" href="/admin?todos=1">Cancelar</a></div>
-    </form>`;
-}
-
-export function clientCreatedPage(client: Client, baseUrl: string, login: { username: string; password: string } | null): SafeHtml {
-  return html`<div class="page-head"><h1>Cliente criado: ${client.name}</h1></div>
-    <section class="card">
-      <h2 class="section-title">Snippet para o site</h2>
-      <pre class="code">${siteSnippet(baseUrl, client.publicKey)}</pre>
-    </section>
-    ${login
-      ? html`<section class="card">
-          <h2 class="section-title">Login do cliente</h2>
-          <dl class="facts"><dt>Usuário</dt><dd>${login.username}</dd><dt>Senha</dt><dd><code>${login.password}</code></dd></dl>
-          <p class="muted small">Anote agora: a senha não será mostrada de novo.</p>
-        </section>`
-      : ''}
-    <p><a class="btn btn-primary" href="/admin/c/${client.id}">Abrir o cliente</a></p>`;
 }
 
 export function reportPage(r: WeeklyReport, client: Client, lastSpend: string | null, isCurrentWeek: boolean): SafeHtml {

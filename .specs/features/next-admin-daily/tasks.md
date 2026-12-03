@@ -195,6 +195,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T7: Nova loja e loja criada
 
+**Status**: Done
 **What**: Nova loja e loja criada
 **Where**: `web/app/admin/new-store-view.tsx`
 **Depends on**: T6
@@ -202,9 +203,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Telas `captures/novo-desktop.png`, `captures/novo-mobile.png`, `captures/criado-desktop.png`, `captures/criado-mobile.png`
-- [ ] Caddy passa `/admin/novo`; GET e POST do Fastify saem
-- [ ] Gate `full` passa
+- [x] Telas `captures/novo-desktop.png`, `captures/novo-mobile.png`, `captures/criado-desktop.png`, `captures/criado-mobile.png`
+- [x] Caddy passa `/admin/novo`; GET e POST do Fastify saem
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

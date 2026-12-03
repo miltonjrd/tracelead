@@ -1,8 +1,9 @@
 // @jsxRuntime automatic
 'use client';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { StoresDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
+import { NewStoreView, type CreatedStore } from './new-store-view.js';
 import { apiPath, parseRoute, TITLES, type Route } from './routes.js';
 import { ScreenSkeleton } from './skeleton.js';
 import { StoresView } from './stores-view.js';
@@ -69,8 +70,10 @@ export function AdminApp({ inicial, usuario }: AdminProps) {
       window.scrollTo(0, 0);
     }
     const mine = ++seq.current;
-    setScreen({ route, seq: mine, data: undefined });
-    read(route, mine);
+    const reads = apiPath(route) !== null;
+    setScreen({ route, seq: mine, data: reads ? undefined : null });
+    if (reads) read(route, mine);
+    else stop.current();
   }
 
   useEffect(() => {
@@ -84,7 +87,8 @@ export function AdminApp({ inicial, usuario }: AdminProps) {
     };
   }, []);
 
-  const title = screen.missing ? 'Não encontrado' : TITLES[screen.route.tela];
+  const created = screen.route.tela === 'novo' && screen.data;
+  const title = screen.missing ? 'Não encontrado' : created ? 'Cliente criado' : TITLES[screen.route.tela];
   useEffect(() => {
     document.title = `${title} · TraceLead`;
   });
@@ -99,12 +103,16 @@ export function AdminApp({ inicial, usuario }: AdminProps) {
   }
 
   /** What an action of this visit brings; ignored once another screen was chosen. */
-  const update = (data: unknown) => {
-    if (seq.current === screen.seq) setScreen((now) => ({ ...now, data }));
-  };
+  const update = useCallback(
+    (data: unknown) => {
+      if (seq.current === screen.seq) setScreen((now) => ({ ...now, data }));
+    },
+    [screen.seq],
+  );
 
   function view() {
     if (screen.data === undefined) return <ScreenSkeleton />;
+    if (screen.route.tela === 'novo') return <NewStoreView data={screen.data as CreatedStore | null} update={update} />;
     return <StoresView data={screen.data as StoresDto} update={update} />;
   }
 

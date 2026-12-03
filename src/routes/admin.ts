@@ -16,8 +16,6 @@ import { deleteSale, listSales } from '../services/sales.js';
 import {
   adminNav,
   adminWaitingNav,
-  clientCreatedPage,
-  newClientPage,
   contactsPage,
   exportsPage,
   reportPage,
@@ -32,7 +30,7 @@ import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERR
 import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
 import { countLeads, hasAlert } from '../services/waits.js';
-import { ADMIN_MESSAGES, createStore, saveSale } from '../services/adminActions.js';
+import { ADMIN_MESSAGES, saveSale } from '../services/adminActions.js';
 import { adminContacts, contactsFilter, reportWeek, waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
@@ -107,22 +105,6 @@ export async function adminRoutes(
       return reply.redirect('/admin?todos=1', 303);
     });
   }
-
-  app.get('/admin/novo', async (req: Req, reply) =>
-    reply.type('text/html').send(page({ title: 'Novo cliente', user: req.user, body: newClientPage() })),
-  );
-
-  app.post('/admin/novo', async (req: Req, reply) => {
-    const result = await createStore(db, req.body ?? {});
-    if (!result.ok) {
-      return reply.code(400).type('text/html').send(page({ title: 'Novo cliente', user: req.user, body: newClientPage(result.values, flash('erro', result.erro)) }));
-    }
-    const { client, login } = result;
-    return reply
-      .header('Cache-Control', 'no-store')
-      .type('text/html')
-      .send(page({ title: 'Cliente criado', user: req.user, body: clientCreatedPage(client, config.baseUrl, login) }));
-  });
 
   app.get('/admin/c/:cid', async (req: Req, reply) => {
     const client = await loadClient(req, reply);

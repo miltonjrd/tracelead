@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation.js';
-import { storesView } from '../../../../src/services/adminView.js';
-import { db } from '../../../lib/db.js';
+import type { StoresDto } from '../../../../src/services/adminView.js';
+import { readScreen } from '../../../lib/admin.js';
 import { requireAdmin } from '../../../lib/session.js';
 import { AdminApp } from '../app.js';
 import { parseRoute, TITLES, type Route } from '../routes.js';
@@ -27,7 +27,8 @@ export default async function AdminPage(props: Props) {
   const admin = await requireAdmin();
   const route = await routeOf(props);
   if (!route) notFound();
-  const data = await storesView(db());
-  if (!route.todos && data.unica !== null) redirect(`/admin/c/${data.unica}`);
+  const data = await readScreen(route);
+  const only = route.tela === 'lojas' && !route.todos ? (data as StoresDto).unica : null;
+  if (only !== null) redirect(`/admin/c/${only}`);
   return <AdminApp usuario={admin.username} inicial={{ route, data }} />;
 }

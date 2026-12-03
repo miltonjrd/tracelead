@@ -166,7 +166,7 @@ test('NAD-02 AC5 AC6: a leitura mostra o skeleton, repete a cada 5 s sem mensage
   const asked: number[] = [];
   let fail = 2;
   await page.route('**/admin/api/lojas', (route) => {
-    asked.push(Date.now());
+    asked.push(performance.now());
     if (fail-- > 0) return fail ? route.abort() : route.fulfill({ status: 500, json: { erro: 'x' } });
     return route.continue();
   });
