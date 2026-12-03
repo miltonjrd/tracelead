@@ -1,11 +1,11 @@
-import { and, desc, eq, gte } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
-import { clicks, clients, contacts, users, type Client } from '../db/schema.js';
+import { clients, contacts, users, type Client } from '../db/schema.js';
 import { parseMoney } from '../lib/format.js';
 import type { SafeHtml } from '../lib/html.js';
-import { DAY_MS, fromLocal, isIsoDate, localDate, weekStart } from '../lib/time.js';
+import { DAY_MS, fromLocal, isIsoDate } from '../lib/time.js';
 import { syncAdSpend } from '../jobs/adSpend.js';
 import type { FetchLike } from '../jobs/googleAds.js';
 import { runBackup } from '../jobs/backup.js';
@@ -33,7 +33,8 @@ import type { ContentStore } from '../services/conversations/contentStore.js';
 import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
-import { countLeads, hasAlert, overdueByStore } from '../services/waits.js';
+import { countLeads, hasAlert } from '../services/waits.js';
+import { adminContacts, contactsFilter, listStores, reportWeek, waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
@@ -83,28 +84,23 @@ export async function adminRoutes(
   }
 
   app.get('/admin', async (req: Req, reply) => {
-    const list = await db.select().from(clients).orderBy(clients.name);
+    const list = await listStores(db);
     if (list.length === 1 && !req.query.todos) return reply.redirect(`/admin/c/${list[0]!.id}`, 303);
     return reply.type('text/html').send(page({ title: 'Clientes', user: req.user, body: clientListPage(list) }));
   });
 
   const connected = (client: Client) => sessions.status(client.id).state === 'conectado';
 
-  async function waitingNow(now: number) {
-    const stores = await db.select().from(clients).orderBy(clients.name);
-    return { stores, groups: await overdueByStore(db, stores, now) };
-  }
-
   app.get('/admin/sem-resposta', async (req: Req, reply) => {
     const now = Date.now();
-    const { stores, groups } = await waitingNow(now);
+    const { stores, groups } = await waitingStores(db, now);
     const body = adminWaitingPage(adminWaitingBlock(groups, connected, now), stores.filter((c) => c.active && !hasAlert(c)));
     return reply.type('text/html').send(page({ title: 'Sem resposta', user: req.user, nav: adminWaitingNav(countLeads(groups)), body }));
   });
 
   app.get('/admin/sem-resposta/estado', async () => {
     const now = Date.now();
-    const { groups } = await waitingNow(now);
+    const { groups } = await waitingStores(db, now);
     return { count: countLeads(groups), blockHtml: adminWaitingBlock(groups, connected, now).value };
   });
 
@@ -164,30 +160,17 @@ export async function adminRoutes(
   app.get('/admin/c/:cid', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const today = localDate(Date.now(), client.timezone);
-    const current = weekStart(today);
-    const start = isIsoDate(req.query.semana) ? weekStart(req.query.semana) : current;
-    const report = await weeklyReport(db, client, start > current ? current : start);
-    const body = reportPage(report, client, await lastSpendDate(db, client.id), report.start === current);
+    const week = reportWeek(client, req.query.semana);
+    const report = await weeklyReport(db, client, week.start);
+    const body = reportPage(report, client, await lastSpendDate(db, client.id), week.atual);
     return render(req, reply, client, 'relatorio', 'Relatório', body);
   });
 
   app.get('/admin/c/:cid/contatos', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const filtro = req.query.filtro === 'todos' ? 'todos' : 'desconhecida';
-    const rows = await db
-      .select({ contact: contacts, gclid: clicks.gclid })
-      .from(contacts)
-      .leftJoin(clicks, eq(clicks.id, contacts.clickId))
-      .where(
-        and(
-          eq(contacts.clientId, client.id),
-          gte(contacts.firstMessageAt, Date.now() - SIXTY_DAYS),
-          filtro === 'desconhecida' ? eq(contacts.origem, 'desconhecida') : undefined,
-        ),
-      )
-      .orderBy(desc(contacts.firstMessageAt));
+    const filtro = contactsFilter(req.query.filtro);
+    const rows = await adminContacts(db, client.id, filtro);
     return render(req, reply, client, 'contatos', 'Contatos', contactsPage(rows, client, filtro, messages(req)));
   });
 

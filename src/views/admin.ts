@@ -2,6 +2,7 @@ import type { Client, Contact, Sale } from '../db/schema.js';
 import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { addDays, formatDateBr, localDateTime } from '../lib/time.js';
+import { dateTime, money, pct, ratio, trackingLabel } from '../services/adminView.js';
 import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
 import { SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { CONVERSATION_MODES, type ConversationMode } from '../db/schema.js';
@@ -49,23 +50,6 @@ export function adminNav(client: Client, active: Section, clientCount: number, w
           html`<a class="side-link${key === active ? ' active' : ''}" href="/admin/c/${client.id}${path}"${key === active ? html` aria-current="page"` : ''}>${label}</a>`,
       )}
   </nav>`;
-}
-
-function dateTime(ts: number, client: Client): string {
-  const [d, t] = localDateTime(ts, client.timezone).split(' ');
-  return `${formatDateBr(d!)} ${t!.slice(0, 5)}`;
-}
-
-function money(micros: number, client: Client): string {
-  return formatMoney(Math.round(micros / 10_000), client.currency);
-}
-
-function ratio(value: number, cost: number): string {
-  return cost > 0 ? `${(value / cost).toFixed(1).replace('.', ',')}×` : '—';
-}
-
-function pct(n: number, d: number): string {
-  return d > 0 ? `${Math.round((n / d) * 100)}%` : '—';
 }
 
 export function clientListPage(list: Client[]): SafeHtml {
@@ -217,7 +201,7 @@ export function contactsPage(
             return html`<tr>
               <td><strong>${c.name ?? ''}</strong> <span class="muted nowrap">${formatPhone(c.phone)}</span></td>
               <td>${dateTime(c.firstMessageAt, client)}</td>
-              <td>${c.clickId ? (gclid ? 'clique + gclid' : 'clique sem gclid') : '—'}</td>
+              <td>${trackingLabel(c, gclid)}</td>
               <td>${STATUS_LABEL[c.status]}</td>
               <td><form method="post" action="${action}" class="inline">
                 <select name="origem" aria-label="Origem">${ORIGENS.map(

@@ -74,6 +74,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T1: Dados das telas no serviço
 
+**Status**: Done
 **What**: Dados das telas no serviço
 **Where**: `src/services/adminView.ts`
 **Depends on**: None
@@ -81,9 +82,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Lojas, relatório, contatos, vendas, esperas e contagem prontos, com os textos de hoje
-- [ ] Teste cobre filtros, semana futura, 60 dias e loja única
-- [ ] Gate `quick` passa
+- [x] Lojas, relatório, contatos, vendas, esperas e contagem prontos, com os textos de hoje
+- [x] Teste cobre filtros, semana futura, 60 dias e loja única
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick

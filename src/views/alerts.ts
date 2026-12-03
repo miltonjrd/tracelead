@@ -66,7 +66,7 @@ export function adminWaitingBlock(groups: StoreWaits[], connected: (client: Clie
   )}`;
 }
 
-function noAlertReason(client: Client): string {
+export function noAlertReason(client: Client): string {
   const reasons = [client.whatsappMode === 'cloud' ? 'modo Cloud API' : '', client.conversationMode === 'off' ? 'análise de conversas em “Desligado”' : ''];
   return reasons.filter(Boolean).join(' e ');
 }
