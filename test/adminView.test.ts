@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { adSpend, clicks, clients, contacts, sales } from '../src/db/schema.js';
@@ -140,4 +141,13 @@ test('NAD-01 AC19: sem resposta agrupa por loja pelas regras das esperas, com o 
   });
   assert.equal((await waitingView(s.db, async () => true, now)).lojas[0]!.aviso, null);
   assert.equal(await waitingCount(s.db, now), 1);
+});
+
+test('NAD-01 AC19: o código do admin no Next não consulta o banco por conta própria', () => {
+  const root = new URL('../web/app/admin/', import.meta.url);
+  const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(new URL(file, root), 'utf8'), /drizzle-orm|\.select\(|\.insert\(|\.update\(|\.delete\(|db\(\)\.query/, file);
+  }
 });

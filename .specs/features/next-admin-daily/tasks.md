@@ -154,6 +154,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T5: Rotas de leitura e gravação do admin
 
+**Status**: Done
 **What**: Rotas de leitura e gravação do admin
 **Where**: `web/app/admin/api/[...rota]/route.ts`
 **Depends on**: T4
@@ -161,9 +162,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Rotas do design; `guardWrite` nas gravações; senha em resposta `no-store`
-- [ ] Cada rota testada no caminho feliz, na recusa e sem sessão
-- [ ] Gate `full` passa
+- [x] Rotas do design; `guardWrite` nas gravações; senha em resposta `no-store`
+- [x] Cada rota testada no caminho feliz, na recusa e sem sessão
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
