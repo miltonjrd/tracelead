@@ -114,6 +114,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T3: Comandos do worker na API interna
 
+**Status**: Done
 **What**: Comandos do worker na API interna
 **Where**: `src/internalApi.ts`
 **Depends on**: T2
@@ -121,9 +122,9 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] `pausar`, `retomar` e `ignorar` com token; `server.ts` passa o `contentStore`; `web/lib/worker.ts` chama os três
-- [ ] Teste cobre token errado, loja e contato inexistentes
-- [ ] Gate `quick` passa
+- [x] `pausar`, `retomar` e `ignorar` com token; `server.ts` passa o `contentStore`; `web/lib/worker.ts` chama os três
+- [x] Teste cobre token errado, loja e contato inexistentes
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick

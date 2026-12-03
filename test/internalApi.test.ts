@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { clients } from '../src/db/schema.js';
+import { clients, contacts, conversationBlocks, conversationMessages, conversations } from '../src/db/schema.js';
+import { openContentStore } from '../src/services/conversations/contentStore.js';
+import { loadAuthState } from '../src/services/whatsappAuthState.js';
 import { buildInternalApi, startInternalApi } from '../src/internalApi.js';
 import { setup } from './helpers.js';
+import { addLead, MIN } from './alertSeed.js';
+import { ignoreStoreContact, pauseStore, resumeStore } from '../web/lib/worker.js';
 
 const TOKEN = 'segredo-interno';
 const auth = { authorization: `Bearer ${TOKEN}` };
@@ -70,4 +78,84 @@ test('API interna responde 409 no limite, 404 sem cliente e não conecta loja cl
   const before = s.fake.socks.length;
   assert.equal((await s.call('POST', '/conectar')).statusCode, 200);
   assert.equal(s.fake.socks.length, before);
+});
+
+/** A store with a saved login and a running API, reached the way the Next app reaches it. */
+async function stores() {
+  const dir = mkdtempSync(join(tmpdir(), 'tracelead-int-'));
+  const content = openContentStore({ dbPath: join(dir, 'c.db'), audioDir: join(dir, 'audio'), key: randomBytes(32) });
+  const ctx = await internal();
+  const auth_ = await loadAuthState(ctx.db, ctx.client.id);
+  auth_.state.creds.me = { id: '5511999990000:3@s.whatsapp.net', name: 'Loja' };
+  await auth_.saveCreds();
+  const api = (await startInternalApi({ token: TOKEN, port: 0, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content }))!;
+  const target = { url: `http://127.0.0.1:${(api.server.address() as { port: number }).port}`, token: TOKEN };
+  return { ...ctx, content, target, close: () => api.close() };
+}
+
+test('NAD-02 AC13: pausar fecha a conexão mantendo o login, e retomar reabre só a loja ativa por QR code', async () => {
+  const s = await stores();
+  try {
+    await s.sessions.connect(s.client.id);
+    const sock = s.fake.last();
+    assert.equal(await pauseStore(s.target, s.client.id), 'ok');
+    assert.deepEqual([sock.ended, sock.loggedOut, s.sessions.status(s.client.id).state], [true, false, 'desconectado']);
+
+    for (const set of [{ active: false }, { active: true, whatsappMode: 'cloud' as const }]) {
+      await s.db.update(clients).set(set).where(eq(clients.id, s.client.id));
+      assert.equal(await resumeStore(s.target, s.client.id), 'ok');
+      assert.equal(s.fake.socks.length, 1, JSON.stringify(set));
+    }
+    await s.db.update(clients).set({ whatsappMode: 'baileys' }).where(eq(clients.id, s.client.id));
+    assert.equal(await resumeStore(s.target, s.client.id), 'ok');
+    assert.equal(s.fake.socks.length, 2);
+    assert.equal(s.sessions.status(s.client.id).state, 'conectando');
+  } finally {
+    await s.close();
+  }
+});
+
+test('NAD-02 AC9: ignorar apaga o registrado da conversa e o texto guardado, e bloqueia o número', async () => {
+  const s = await stores();
+  try {
+    const lead = await addLead(s.db, s.client, [['c', Date.now() - MIN]]);
+    const [message] = await s.db.select().from(conversationMessages);
+    s.content.putText(s.client.id, message!.id, 'quero o preço');
+    assert.equal(await ignoreStoreContact(s.target, s.client.id, lead.contactId), 'ok');
+    assert.equal(s.content.getText(message!.id), null);
+    assert.deepEqual(await s.db.select().from(conversations), []);
+    assert.deepEqual((await s.db.select().from(conversationBlocks)).map((b) => [b.phone, b.kind]), [[lead.phone, 'ignorada']]);
+    assert.equal((await s.db.select().from(contacts)).length, 1, 'o contato fica');
+  } finally {
+    await s.close();
+  }
+});
+
+test('NAD-02 AC17: os comandos da loja recusam token errado, loja e contato inexistentes sem fazer nada, e dizem quando o worker não responde', async () => {
+  const s = await stores();
+  try {
+    await s.sessions.connect(s.client.id);
+    const lead = await addLead(s.db, s.client, [['c', Date.now() - MIN]]);
+    const [other] = await s.db.insert(clients).values({ ...s.client, id: undefined, publicKey: 'outra', whatsappPhoneNumberId: null }).returning();
+    const bad = { ...s.target, token: 'errado' };
+    assert.equal(await pauseStore(bad, s.client.id), 'unavailable');
+    assert.equal(await resumeStore(bad, s.client.id), 'unavailable');
+    assert.equal(await ignoreStoreContact(bad, s.client.id, lead.contactId), 'unavailable');
+    assert.equal(await pauseStore(s.target, 999), 'notfound');
+    assert.equal(await resumeStore(s.target, 999), 'notfound');
+    assert.equal(await ignoreStoreContact(s.target, 999, lead.contactId), 'notfound');
+    assert.equal(await ignoreStoreContact(s.target, s.client.id, 999), 'notfound');
+    // A contact of another store is no contact of this one.
+    assert.equal(await ignoreStoreContact(s.target, other!.id, lead.contactId), 'notfound');
+    assert.equal(s.sessions.status(s.client.id).state, 'conectando');
+    assert.equal((await s.db.select().from(conversations)).length, 1);
+    assert.deepEqual(await s.db.select().from(conversationBlocks), []);
+    for (const path of ['pausar', 'retomar', 'ignorar']) {
+      const res = await s.api.inject({ method: 'POST', url: `/internal/lojas/${s.client.id}/${path}` });
+      assert.equal(res.statusCode, 401, path);
+    }
+    assert.equal(await pauseStore({ url: 'http://127.0.0.1:1', token: TOKEN }, s.client.id), 'unavailable');
+  } finally {
+    await s.close();
+  }
 });
