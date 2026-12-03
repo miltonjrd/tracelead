@@ -294,3 +294,13 @@ test('RES-07 AC5: o atendimento conta o mesmo período e fuso dos outros blocos'
   assert.equal(value(block.cartoes, 'Conversas atendidas'), '1');
   assert.equal(value(block.cartoes, 'Sem resposta'), '0');
 });
+
+test('RES-07 AC4: conversa ainda dentro das 24 h, sem resposta, é contada no aviso e fora das faixas', async () => {
+  const db = newDb();
+  const client = await setConversationMode(db, await newClient(db), 'metrics');
+  await addConversation(db, client, '2026-11-28', [['c', 0]]); // 2 h antes de NOW
+  const { atendimento } = await load(db, client);
+  assert.equal(atendimento!.vazio, false);
+  assert.equal(atendimento!.aguardando, '1 conversa(s) ainda dentro das primeiras 24 h, sem resposta: não entram nas faixas.');
+  assert.deepEqual(atendimento!.faixas.map((f) => f.conversas), [0, 0, 0, 0, 0]);
+});

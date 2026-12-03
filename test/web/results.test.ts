@@ -1,6 +1,6 @@
 // The results screen and its api, against the production build.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
@@ -50,8 +50,17 @@ test('NPS-01 AC3: a API de Resultados devolve o que loadResults devolve, e web/ 
     const expected = await loadResults(ctx.db, ctx.client, Object.fromEntries(new URLSearchParams(query)));
     assert.deepEqual(await res.json(), JSON.parse(JSON.stringify(expected)), query);
   }
-  const route = readFileSync(join(import.meta.dirname, '../../web/app/painel/api/resultados/route.ts'), 'utf8');
-  assert.doesNotMatch(route, /drizzle-orm|resolveResultsPeriod|resultsReport|attendanceReport|countOverdueWaits/);
+  // Every file of the screen, not only its route: no query, report, period rule or formatting of its own.
+  const web = join(import.meta.dirname, '../../web');
+  const screenFiles = readdirSync(join(web, 'app/painel/resultados')).map((f) => `app/painel/resultados/${f}`);
+  assert.ok(screenFiles.length >= 4, screenFiles.join());
+  const rule = /drizzle-orm|resultsReport|attendanceReport|countOverdueWaits|MAX_PERIOD_DAYS|Intl\.|toLocale|toFixed|formatMoney|formatSpan|formatDateBr/;
+  for (const file of [...screenFiles, 'app/painel/api/resultados/route.ts', 'lib/period.ts']) {
+    const source = readFileSync(join(web, file), 'utf8');
+    assert.doesNotMatch(source, rule, file);
+    // The memory of the period asks the service whether what it keeps is valid; nothing else resolves one.
+    if (file !== 'lib/period.ts') assert.doesNotMatch(source, /resolveResultsPeriod/, file);
+  }
 });
 
 test('NPS-06 AC2: sem sessão válida de loja a API de Resultados responde 401 em JSON com no-store', async () => {
@@ -211,6 +220,12 @@ test('NPS-01 AC4: acima de 31 dias o gráfico é por semana', async () => {
   assert.match(html, /aria-label="Conversas e vendas por semana"/);
 });
 
+test('NPS-01 AC4: conversa sem resposta há menos de 24 h aparece no aviso do Atendimento', async () => {
+  const s = await shop();
+  await setConversationMode(ctx.db, s.client, 'metrics');
+  await addConversation(ctx.db, s.client, day(0), [['c', 0]]);
+  assert.match(await s.screen(), />1 conversa\(s\) ainda dentro das primeiras 24 h, sem resposta: não entram nas faixas\.</);
+});
 
 // ---- changing the period in the browser ----
 

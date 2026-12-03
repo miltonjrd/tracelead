@@ -144,6 +144,44 @@ test('NPS-05 AC3: o toque em "N novos contatos" mostra a página 1 com os filtro
   assert.deepEqual(problems, []);
 });
 
+test('NPS-05 AC3: uma ação feita enquanto o toque no aviso lê a lista não é desfeita por essa leitura', async () => {
+  await addContact('Ana');
+  await addContact('Beto');
+  await open();
+  await arrives('Caio');
+  await tick();
+  let release!: () => void;
+  const gate = new Promise<void>((done) => (release = done));
+  let readings = 0;
+  await page.route(/\/painel\/api\/contatos(\?|$)/, async (route) => {
+    if (++readings > 1) return route.continue();
+    // The answer is taken now, before the action, and only delivered after it.
+    const response = await route.fetch();
+    await gate;
+    await route.fulfill({ response });
+  });
+  await notice('1 novo contato').click();
+  await sleep(300);
+  await page.locator('.contact-row', { hasText: 'Ana' }).getByRole('button', { name: 'Não comprou' }).click();
+  await page.locator('.contact-row', { hasText: 'Ana' }).waitFor({ state: 'detached' });
+  release();
+  await page.locator('.contact-row', { hasText: 'Caio' }).waitFor();
+  await sleep(500);
+  assert.deepEqual(await names(), ['Caio', 'Beto']);
+  assert.equal(await notice().count(), 0);
+});
+
+test('NPS-05 AC3: o toque no aviso com a sessão vencida leva ao login', async () => {
+  await addContact('Ana');
+  await open();
+  await arrives('Beto');
+  await tick();
+  await notice('1 novo contato').waitFor();
+  await ctx.db.delete(sessionRows);
+  await notice('1 novo contato').click();
+  await page.waitForURL((url) => url.pathname === '/login');
+});
+
 test('NPS-05 AC4: a leitura do aviso que falha mantém a lista, o endereço e o aviso', async () => {
   await addContact('Ana');
   await open();
