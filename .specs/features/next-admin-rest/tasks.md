@@ -87,9 +87,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Dados prontos das duas telas, com os textos de hoje e segredos só como booleano
-- [ ] O Fastify passa a usar o serviço
-- [ ] Gate `quick` passa
+- [x] Dados prontos das duas telas, com os textos de hoje e segredos só como booleano
+- [x] O Fastify passa a usar o serviço
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick

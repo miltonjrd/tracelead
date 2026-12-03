@@ -6,25 +6,24 @@ import type { SafeHtml } from '../lib/html.js';
 import { syncAdSpend } from '../jobs/adSpend.js';
 import type { FetchLike } from '../jobs/googleAds.js';
 import { runBackup } from '../jobs/backup.js';
-import { recentRuns, runJob } from '../jobs/runs.js';
-import { createExportFile, exportFileCsv, exportStats, listExportFiles, markFileImported } from '../services/exports.js';
+import { runJob } from '../jobs/runs.js';
+import { exportFileCsv } from '../services/exports.js';
+import { exportsView, formFields, generateExport, markImported, saveAnalysisForm, saveGoogleAdsForm, SYSTEM_MESSAGES, systemConnection, systemView } from '../services/adminSystemView.js';
 import {
   adminNav,
   exportsPage,
   systemPage,
 } from '../views/admin.js';
-import { connectionHealth } from '../services/connectionHealth.js';
 import type { WhatsAppSessions } from '../services/whatsappSessions.js';
 import { flash, page } from '../views/layout.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
-import { hoursFromForm, recordingSummary, saveConversationSettings, SETTINGS_ERRORS } from '../services/conversations/settings.js';
 import { adminKit } from './adminKit.js';
 import { countLeads } from '../services/waits.js';
 import { waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock } from '../views/alerts.js';
 import { requireRole } from './auth.js';
-import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
-import { setClientActive, updateClient } from '../services/accounts.js';
+import { resolveConversionNames } from '../services/googleAdsSettings.js';
+import { setClientActive } from '../services/accounts.js';
 
 type Section = Parameters<typeof adminNav>[1];
 type Req = FastifyRequest<{
@@ -33,19 +32,8 @@ type Req = FastifyRequest<{
   Body: Record<string, string | undefined>;
 }>;
 
-// Fixed texts for ?ok= / ?erro=, so the query string can't inject arbitrary messages.
-const MESSAGES: Record<string, string> = {
-  arquivo: 'Arquivo gerado. Baixe e envie no Google Ads.',
-  vazio: 'Não há nada pronto para exportar.',
-  importado: 'Arquivo marcado como importado.',
-  job: 'Concluído. Veja o resultado na tabela.',
-  jobErro: 'Falhou. Veja o detalhe na tabela.',
-  whatsappDesconectado: 'WhatsApp desconectado.',
-  googleAdsSalvo: 'Configuração do Google Ads salva.',
-  googleAdsLimpo: 'Configuração própria removida; o cliente volta a usar o padrão do servidor.',
-  conversasSalvas: 'Análise de conversas salva. O novo modo vale para as mensagens a partir de agora.',
-  conversasApagadas: 'Análise de conversas salva. O texto e os áudios guardados desta loja foram apagados.',
-};
+// Only the fixed texts can be asked for by ?ok= / ?erro=, so the query string can't inject arbitrary messages.
+const MESSAGES: Record<string, string> = SYSTEM_MESSAGES;
 
 export async function adminRoutes(
   app: FastifyInstance,
@@ -85,23 +73,16 @@ export async function adminRoutes(
   app.get('/admin/c/:cid/exportacoes', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const body = exportsPage(
-      exportStats(db, client.id),
-      await listExportFiles(db, client.id),
-      client,
-      resolveConversionNames(config, client),
-      messages(req),
-    );
+    const body = exportsPage(await exportsView(db, config, client), messages(req));
     return render(req, reply, client, 'exportacoes', 'Exportações', body);
   });
 
   app.post('/admin/c/:cid/exportacoes', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const tipo = req.body?.tipo;
-    if (tipo !== 'lead' && tipo !== 'venda') return reply.code(400).send('Tipo inválido');
-    const file = createExportFile(db, client, tipo);
-    return reply.redirect(`/admin/c/${client.id}/exportacoes?ok=${file ? 'arquivo' : 'vazio'}`, 303);
+    const done = generateExport(db, client, req.body?.tipo);
+    if (!done) return reply.code(400).send('Tipo inválido');
+    return reply.redirect(`/admin/c/${client.id}/exportacoes?ok=${done.chave}`, 303);
   });
 
   app.get('/admin/c/:cid/exportacoes/:arquivo', async (req: Req, reply) => {
@@ -119,36 +100,13 @@ export async function adminRoutes(
   app.post('/admin/c/:cid/exportacoes/:arquivo/importado', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    await markFileImported(db, client.id, req.params.arquivo ?? '');
+    await markImported(db, client, req.params.arquivo ?? '');
     return reply.redirect(`/admin/c/${client.id}/exportacoes?ok=importado`, 303);
   });
 
-  async function systemBody(req: Req, client: Client, form?: { error: string; values: Record<string, string | undefined> }) {
-    return systemPage({
-      client,
-      baseUrl: config.baseUrl,
-      metaConfigured: { appSecret: Boolean(config.meta.appSecret), verifyToken: Boolean(config.meta.verifyToken) },
-      googleAds: {
-        configured: clientGoogleAdsConfigured(config, client),
-        own: ownGoogleAds(client),
-        clientId: client.googleAdsClientId ?? '',
-        loginCustomerId: client.googleAdsLoginCustomerId ?? '',
-        conversionNames: resolveConversionNames(config, client),
-        ownConversionNames: { lead: client.conversionNameLead ?? '', venda: client.conversionNameVenda ?? '' },
-        defaults: { clientId: config.googleAds.clientId, loginCustomerId: config.googleAds.loginCustomerId },
-      },
-      whatsapp: sessions.status(client.id),
-      whatsappHealth: await connectionHealth(db, client, sessions.status(client.id), sessions.lastEventAt(client.id)),
-      backups: await recentRuns(db, 'backup', null),
-      spendRuns: await recentRuns(db, 'ad_spend', client.id),
-      conversation: {
-        keyConfigured: contentStore !== null,
-        summary: await recordingSummary(db, client.id),
-        retentionRuns: await recentRuns(db, 'retention', null),
-        form,
-      },
-      msg: form ? flash('erro', form.error) : messages(req),
-    });
+  async function systemBody(req: Req, client: Client, refused?: { error: string; values: Record<string, string | undefined> }) {
+    const data = await systemView(db, config, client, await systemConnection(db, client, sessions, contentStore));
+    return systemPage(data, refused ? flash('erro', refused.error) : messages(req), refused?.values);
   }
 
   app.get('/admin/c/:cid/sistema', async (req: Req, reply) => {
@@ -161,19 +119,12 @@ export async function adminRoutes(
     const client = await loadClient(req, reply);
     if (!client) return;
     const b = req.body ?? {};
-    const hours = hoursFromForm(b);
-    const result = await saveConversationSettings(
-      db,
-      contentStore,
-      client,
-      { mode: b.modo, consent: Boolean(b.aceite), confirmWipe: Boolean(b.apagar), alertMinutes: b.prazo, hours },
-      { username: req.user!.username },
-    );
+    const result = await saveAnalysisForm(db, contentStore, client, formFields(b), { username: req.user!.username });
     if (!result.ok) {
       reply.code(400);
-      return render(req, reply, client, 'sistema', 'Sistema', await systemBody(req, client, { error: result.error, values: b }));
+      return render(req, reply, client, 'sistema', 'Sistema', await systemBody(req, client, { error: result.erro, values: b }));
     }
-    return reply.redirect(`/admin/c/${client.id}/sistema?ok=${result.wiped ? 'conversasApagadas' : 'conversasSalvas'}`, 303);
+    return reply.redirect(`/admin/c/${client.id}/sistema?ok=${result.chave}`, 303);
   });
 
   app.post('/admin/c/:cid/sistema/whatsapp/desconectar', async (req: Req, reply) => {
@@ -193,22 +144,8 @@ export async function adminRoutes(
   app.post('/admin/c/:cid/sistema/google-ads', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
-    const b = req.body ?? {};
-    if (b.limpar) {
-      await clearGoogleAdsSettings(db, client.id);
-      return reply.redirect(`/admin/c/${client.id}/sistema?ok=googleAdsLimpo`, 303);
-    }
-    await saveGoogleAdsSettings(db, client.id, {
-      developerToken: b.developerToken,
-      clientId: b.clientId,
-      clientSecret: b.clientSecret,
-      refreshToken: b.refreshToken,
-      loginCustomerId: b.loginCustomerId,
-      conversionNameLead: b.conversionNameLead,
-      conversionNameVenda: b.conversionNameVenda,
-    });
-    await updateClient(db, client.id, { googleAdsCustomerId: b.customerId ?? '' });
-    return reply.redirect(`/admin/c/${client.id}/sistema?ok=googleAdsSalvo`, 303);
+    const done = await saveGoogleAdsForm(db, client, formFields(req.body ?? {}));
+    return reply.redirect(`/admin/c/${client.id}/sistema?ok=${done.chave}`, 303);
   });
 
   app.post('/admin/c/:cid/sistema/gasto', async (req: Req, reply) => {

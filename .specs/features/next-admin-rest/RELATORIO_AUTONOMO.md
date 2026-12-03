@@ -2,6 +2,7 @@
 
 ## Feito
 - Spec e tarefas aprovadas; usuário ausente a partir de 2026-12-03.
+- Lote 1, T1: `src/services/adminSystemView.ts`; o Fastify desenha Exportações e Sistema a partir dele.
 
 ## Decisões e como desfazer
 - Três lotes de subagentes: T1-T6, T7-T11, T12-T16.

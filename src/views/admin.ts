@@ -1,14 +1,8 @@
-import type { Client } from '../db/schema.js';
-import { formatMoney, formatPhone } from '../lib/format.js';
+import { CONVERSATION_MODES, type Client } from '../db/schema.js';
+import { parseHours } from '../lib/businessHours.js';
 import { html, type SafeHtml } from '../lib/html.js';
-import { siteSnippet } from '../services/adminActions.js';
-import { dateTime } from '../services/adminView.js';
-import { hoursFromColumn, parseHours } from '../lib/businessHours.js';
-import { SETTINGS_ERRORS } from '../services/conversations/settings.js';
-import { CONVERSATION_MODES, type ConversationMode } from '../db/schema.js';
-import type { HealthReason } from '../services/connectionHealth.js';
-import type { SessionStatus } from '../services/whatsappSessions.js';
-import { healthNote } from './whatsapp.js';
+import type { ExportsDto, RunDto, SystemDto, WhatsAppCardDto } from '../services/adminSystemView.js';
+import { healthLinesNote } from './whatsapp.js';
 import { ADMIN_FEED_URL, ADMIN_URL, alertBadge } from './alerts.js';
 
 type Section = 'relatorio' | 'atendimento' | 'conversas' | 'leituras' | 'contatos' | 'vendas' | 'exportacoes' | 'sistema';
@@ -60,48 +54,38 @@ export function clientListPage(list: Client[]): SafeHtml {
     )}</ul>`;
 }
 
-export function exportsPage(
-  stats: { lead: { prontos: number; foraDoPrazo: number }; venda: { prontos: number; foraDoPrazo: number }; anuncioSemIdentificador: number },
-  files: { arquivo: string; tipo: 'lead' | 'venda'; linhas: number; valorCentavos: number; exportadoEm: number; importado: number }[],
-  client: Client,
-  names: { lead: string; venda: string },
-  msg?: SafeHtml | '',
-): SafeHtml {
-  const base = `/admin/c/${client.id}/exportacoes`;
-  const box = (tipo: 'lead' | 'venda', title: string) => {
-    const s = stats[tipo];
-    return html`<form method="post" action="${base}" class="card">
-      <h3>${title}</h3>
-      <p class="tile-value">${s.prontos}</p>
-      <p class="muted small">prontos para enviar como “${tipo === 'lead' ? names.lead : names.venda}”${s.foraDoPrazo ? `; ${s.foraDoPrazo} com clique há mais de 90 dias (o Ads recusa)` : ''}</p>
-      <input type="hidden" name="tipo" value="${tipo}">
-      <button class="btn btn-primary" type="submit"${s.prontos ? '' : ' disabled'}>Gerar arquivo</button>
-    </form>`;
-  };
+export function exportsPage(data: ExportsDto, msg?: SafeHtml | ''): SafeHtml {
+  const base = `/admin/c/${data.loja.id}/exportacoes`;
   return html`<div class="page-head"><h1>Exportações para o Google Ads</h1></div>
     ${msg ?? ''}
-    <div class="two-col">${box('lead', 'Leads')}${box('venda', 'Vendas')}</div>
-    ${stats.anuncioSemIdentificador
-      ? html`<p class="muted small">${stats.anuncioSemIdentificador} contato(s) de anúncio chegaram sem identificador de clique (gclid, gbraid ou wbraid). Eles aparecem no relatório, mas não entram no arquivo.</p>`
-      : ''}
+    <div class="two-col">${data.caixas.map(
+      (c) => html`<form method="post" action="${base}" class="card">
+      <h3>${c.titulo}</h3>
+      <p class="tile-value">${c.prontos}</p>
+      <p class="muted small">${c.texto}</p>
+      <input type="hidden" name="tipo" value="${c.tipo}">
+      <button class="btn btn-primary" type="submit"${c.prontos ? '' : ' disabled'}>Gerar arquivo</button>
+    </form>`,
+    )}</div>
+    ${data.semIdentificador ? html`<p class="muted small">${data.semIdentificador}</p>` : ''}
     <p class="muted small">Gere o arquivo, baixe e envie em Google Ads → Metas → Conversões → Uploads. Depois marque como importado.</p>
     <p class="muted small">Conversões com gbraid ou wbraid exigem que a ação de conversão no Google Ads esteja com a contagem em “Todas”.</p>
 
     <h2 class="section-title">Arquivos gerados</h2>
-    ${files.length
+    ${data.arquivos.length
       ? html`<div class="table-wrap"><table>
           <thead><tr><th>Arquivo</th><th>Tipo</th><th class="num">Linhas</th><th class="num">Valor</th><th>Gerado</th><th>Status</th><th></th></tr></thead>
-          <tbody>${files.map(
+          <tbody>${data.arquivos.map(
             (f) => html`<tr>
-              <td><a href="${base}/${encodeURIComponent(f.arquivo)}">${f.arquivo}</a></td>
-              <td>${f.tipo === 'lead' ? 'Lead' : 'Venda'}</td>
+              <td><a href="${f.href}">${f.arquivo}</a></td>
+              <td>${f.tipo}</td>
               <td class="num">${f.linhas}</td>
-              <td class="num">${f.tipo === 'venda' ? formatMoney(f.valorCentavos, client.currency) : '—'}</td>
-              <td>${dateTime(f.exportadoEm, client)}</td>
-              <td>${f.importado ? 'Importado' : 'Aguardando upload'}</td>
+              <td class="num">${f.valor}</td>
+              <td>${f.gerado}</td>
+              <td>${f.status}</td>
               <td>${f.importado
                 ? ''
-                : html`<form method="post" action="${base}/${encodeURIComponent(f.arquivo)}/importado" class="inline">
+                : html`<form method="post" action="${f.href}/importado" class="inline">
                     <button class="btn btn-secondary btn-small" type="submit">Marcar importado</button>
                   </form>`}</td>
             </tr>`,
@@ -110,118 +94,79 @@ export function exportsPage(
       : html`<p class="empty">Nenhum arquivo gerado ainda.</p>`}`;
 }
 
-interface RunRow {
-  status: 'rodando' | 'ok' | 'erro';
-  detail: string | null;
-  startedAt: number;
-}
-
-function runsTable(runs: RunRow[], client: Client): SafeHtml {
+function runsTable(runs: RunDto[]): SafeHtml {
   if (!runs.length) return html`<p class="empty">Nunca rodou.</p>`;
   return html`<div class="table-wrap"><table>
     <thead><tr><th>Quando</th><th>Status</th><th>Detalhe</th></tr></thead>
     <tbody>${runs.map(
       (r) => html`<tr>
-        <td>${dateTime(r.startedAt, client)}</td>
+        <td>${r.quando}</td>
         <td><span class="badge ${r.status === 'ok' ? 'badge-ok' : r.status === 'erro' ? 'badge-error' : ''}">${r.status}</span></td>
-        <td class="small">${r.detail ?? ''}</td>
+        <td class="small">${r.detalhe}</td>
       </tr>`,
     )}</tbody>
   </table></div>`;
 }
 
-function whatsappBaileysCard(base: string, status: SessionStatus, health?: HealthReason[]): SafeHtml {
-  const label: Record<SessionStatus['state'], SafeHtml> = {
-    conectado: html`<span class="badge badge-ok">Conectado</span>${status.state === 'conectado' && status.phone ? html` ${formatPhone(status.phone)}` : ''}`,
-    conectando: html`<span class="badge badge-warn">Conectando</span>`,
-    aguardando_qr: html`<span class="badge badge-warn">Aguardando o QR code ser escaneado</span>`,
-    reconectando: html`<span class="badge badge-warn">Reconectando</span>`,
-    qr_expirado: html`<span class="badge badge-error">QR expirado</span>`,
-    desconectado_logout: html`<span class="badge badge-error">Desconectado pelo celular</span> A loja precisa escanear o QR code de novo.`,
-    substituida: html`<span class="badge badge-error">Aberto em outro lugar</span> Este login do WhatsApp foi aberto por outro servidor. Conecte de novo para retomar aqui.`,
-    desconectado: html`<span class="badge badge-error">Desconectado</span>`,
-  };
-  const canDisconnect = status.state !== 'desconectado' && status.state !== 'desconectado_logout';
+function whatsappBaileysCard(base: string, w: Extract<WhatsAppCardDto, { modo: 'baileys' }>): SafeHtml {
   return html`<section class="card">
     <div class="contact-head">
       <h3>WhatsApp (Baileys)</h3>
-      ${canDisconnect ? html`<form method="post" action="${base}/whatsapp/desconectar"><button class="btn btn-secondary btn-small" type="submit">Desconectar</button></form>` : ''}
+      ${w.podeDesconectar ? html`<form method="post" action="${base}/whatsapp/desconectar"><button class="btn btn-secondary btn-small" type="submit">Desconectar</button></form>` : ''}
     </div>
-    ${healthNote(health)}
+    ${healthLinesNote(w.saude)}
     <dl class="facts">
-      <div><dt>Conexão</dt><dd>${label[status.state]}</dd></div>
+      <div><dt>Conexão</dt><dd><span class="badge badge-${w.tom}">${w.rotulo}</span>${w.telefone ? html` ${w.telefone}` : ''}${w.detalhe ? html` ${w.detalhe}` : ''}</dd></div>
     </dl>
     <p class="small muted">A loja conecta pelo QR code em <code>/painel/whatsapp</code>.</p>
   </section>`;
 }
 
-export function systemPage(opts: {
-  client: Client;
-  baseUrl: string;
-  metaConfigured: { appSecret: boolean; verifyToken: boolean };
-  googleAds: {
-    configured: boolean;
-    own: { developerToken: boolean; clientId: boolean; clientSecret: boolean; refreshToken: boolean };
-    clientId: string;
-    loginCustomerId: string;
-    conversionNames: { lead: string; venda: string };
-    ownConversionNames: { lead: string; venda: string };
-    defaults: { clientId: string; loginCustomerId: string };
-  };
-  whatsapp: SessionStatus;
-  whatsappHealth?: HealthReason[];
-  backups: RunRow[];
-  spendRuns: RunRow[];
-  conversation: {
-    keyConfigured: boolean;
-    summary: { lastMessageAt: number | null; unavailableAudios: number };
-    retentionRuns: RunRow[];
-    /** Set when the form was refused: the values the admin sent, shown again. */
-    form?: { error: string; values: Record<string, string | undefined> };
-  };
-  msg?: SafeHtml | '';
-}): SafeHtml {
-  const { client, baseUrl } = opts;
-  const base = `/admin/c/${client.id}/sistema`;
+type Fields = Record<string, string | undefined>;
+
+/** `form` is set when the analysis was refused: the values the admin sent, shown again. */
+export function systemPage(data: SystemDto, msg?: SafeHtml | '', form?: Fields): SafeHtml {
+  const base = `/admin/c/${data.loja.id}/sistema`;
   const yesNo = (ok: boolean) => (ok ? html`<span class="badge badge-ok">configurado</span>` : html`<span class="badge badge-error">faltando</span>`);
-  const snippet = siteSnippet(baseUrl, client.publicKey);
+  const w = data.whatsapp;
+  const g = data.gasto;
   return html`<div class="page-head"><h1>Sistema</h1></div>
-    ${opts.msg ?? ''}
+    ${msg ?? ''}
     <section class="card">
       <h3>Instalação no site</h3>
       <p class="small">Cole antes do <code>&lt;/body&gt;</code> em todas as páginas. O script detecta sozinho os links de WhatsApp (wa.me e api.whatsapp.com). Para mudar a mensagem padrão, adicione <code>data-message="..."</code>.</p>
-      <pre class="code">${snippet}</pre>
+      <pre class="code">${data.snippet}</pre>
     </section>
 
-    ${client.whatsappMode === 'cloud'
+    ${w.modo === 'cloud'
       ? html`<section class="card">
           <h3>WhatsApp (Cloud API)</h3>
           <dl class="facts">
-            <div><dt>URL de callback do webhook</dt><dd><code>${baseUrl}/webhook</code></dd></div>
-            <div><dt>Verify token (META_VERIFY_TOKEN)</dt><dd>${yesNo(opts.metaConfigured.verifyToken)}</dd></div>
-            <div><dt>App secret (META_APP_SECRET)</dt><dd>${yesNo(opts.metaConfigured.appSecret)}</dd></div>
-            <div><dt>Phone number ID deste cliente</dt><dd>${client.whatsappPhoneNumberId ? html`<code>${client.whatsappPhoneNumberId}</code>` : yesNo(false)}</dd></div>
+            <div><dt>URL de callback do webhook</dt><dd><code>${w.callbackUrl}</code></dd></div>
+            <div><dt>Verify token (META_VERIFY_TOKEN)</dt><dd>${yesNo(w.verifyToken)}</dd></div>
+            <div><dt>App secret (META_APP_SECRET)</dt><dd>${yesNo(w.appSecret)}</dd></div>
+            <div><dt>Phone number ID deste cliente</dt><dd>${w.phoneNumberId ? html`<code>${w.phoneNumberId}</code>` : yesNo(false)}</dd></div>
           </dl>
           <p class="small muted">No app da Meta, assine o campo <code>messages</code> do webhook.</p>
         </section>`
-      : whatsappBaileysCard(base, opts.whatsapp, opts.whatsappHealth)}
+      : whatsappBaileysCard(base, w)}
 
     <section class="card">
       <div class="contact-head">
         <h3>Gasto do Google Ads</h3>
-        <form method="post" action="${base}/gasto"><button class="btn btn-secondary btn-small" type="submit"${opts.googleAds.configured && client.googleAdsCustomerId ? '' : ' disabled'}>Sincronizar agora</button></form>
+        <form method="post" action="${base}/gasto"><button class="btn btn-secondary btn-small" type="submit"${g.podeSincronizar ? '' : ' disabled'}>Sincronizar agora</button></form>
       </div>
       <dl class="facts">
-        <div><dt>Credenciais da API</dt><dd>${yesNo(opts.googleAds.configured)}</dd></div>
-        <div><dt>Customer ID deste cliente</dt><dd>${client.googleAdsCustomerId ? html`<code>${client.googleAdsCustomerId}</code>` : yesNo(false)}</dd></div>
+        <div><dt>Credenciais da API</dt><dd>${yesNo(g.credenciais)}</dd></div>
+        <div><dt>Customer ID deste cliente</dt><dd>${g.customerId ? html`<code>${g.customerId}</code>` : yesNo(false)}</dd></div>
       </dl>
       <p class="small muted">Roda todo dia às 6h e relê os últimos 7 dias.</p>
-      ${runsTable(opts.spendRuns, client)}
+      ${runsTable(g.execucoes)}
     </section>
 
-    ${googleAdsForm(base, client, opts.googleAds)}
+    ${googleAdsForm(base, data.googleAds)}
 
-    ${conversationCard(base, client, opts.conversation)}
+    ${conversationCard(base, data.conversas, form)}
 
     <section class="card">
       <div class="contact-head">
@@ -229,28 +174,28 @@ export function systemPage(opts: {
         <form method="post" action="${base}/backup"><button class="btn btn-secondary btn-small" type="submit">Fazer backup agora</button></form>
       </div>
       <p class="small muted">Roda todo dia às 3h.</p>
-      ${runsTable(opts.backups, client)}
+      ${runsTable(data.backups)}
     </section>`;
 }
 
 
-function googleAdsForm(base: string, client: Client, g: Parameters<typeof systemPage>[0]['googleAds']): SafeHtml {
-  const secretHint = (own: boolean) => (own ? 'salvo; deixe em branco para manter' : 'usa o padrão do servidor');
+function googleAdsForm(base: string, g: SystemDto['googleAds']): SafeHtml {
+  const { campos: v, dicas } = g;
   return html`<section class="card">
     <h3>Configuração do Google Ads deste cliente</h3>
     <p class="small muted">Tudo o que ficar em branco usa o padrão do servidor (variáveis <code>GOOGLE_ADS_*</code> e <code>CONVERSION_NAME_*</code> do <code>.env</code>). Preencha só o que for diferente para este cliente.</p>
     <form method="post" action="${base}/google-ads" class="sale-edit">
       <div class="grid-form">
-        <label>ID da conta do cliente (Customer ID)<input name="customerId" inputmode="numeric" placeholder="123-456-7890" value="${client.googleAdsCustomerId ?? ''}"></label>
-        <label>ID da conta administradora (MCC)<input name="loginCustomerId" inputmode="numeric" placeholder="${g.defaults.loginCustomerId || 'opcional'}" value="${g.loginCustomerId}"></label>
-        <label>Developer token<input name="developerToken" type="password" autocomplete="off" placeholder="${secretHint(g.own.developerToken)}"></label>
-        <label>OAuth client ID<input name="clientId" autocomplete="off" placeholder="${g.defaults.clientId ? 'padrão do servidor' : ''}" value="${g.clientId}"></label>
-        <label>OAuth client secret<input name="clientSecret" type="password" autocomplete="off" placeholder="${secretHint(g.own.clientSecret)}"></label>
-        <label>Refresh token<input name="refreshToken" type="password" autocomplete="off" placeholder="${secretHint(g.own.refreshToken)}"></label>
-        <label>Conversão de lead<input name="conversionNameLead" placeholder="${g.conversionNames.lead}" value="${g.ownConversionNames.lead}"></label>
-        <label>Conversão de venda<input name="conversionNameVenda" placeholder="${g.conversionNames.venda}" value="${g.ownConversionNames.venda}"></label>
+        <label>ID da conta do cliente (Customer ID)<input name="customerId" inputmode="numeric" placeholder="123-456-7890" value="${v.customerId}"></label>
+        <label>ID da conta administradora (MCC)<input name="loginCustomerId" inputmode="numeric" placeholder="${dicas.loginCustomerId}" value="${v.loginCustomerId}"></label>
+        <label>Developer token<input name="developerToken" type="password" autocomplete="off" placeholder="${dicas.developerToken}"></label>
+        <label>OAuth client ID<input name="clientId" autocomplete="off" placeholder="${dicas.clientId}" value="${v.clientId}"></label>
+        <label>OAuth client secret<input name="clientSecret" type="password" autocomplete="off" placeholder="${dicas.clientSecret}"></label>
+        <label>Refresh token<input name="refreshToken" type="password" autocomplete="off" placeholder="${dicas.refreshToken}"></label>
+        <label>Conversão de lead<input name="conversionNameLead" placeholder="${dicas.conversionNameLead}" value="${v.conversionNameLead}"></label>
+        <label>Conversão de venda<input name="conversionNameVenda" placeholder="${dicas.conversionNameVenda}" value="${v.conversionNameVenda}"></label>
       </div>
-      <p class="small muted">Os campos secretos nunca são exibidos de volta. Para gerar o refresh token deste cliente: <code>npm run cli -- google-auth --id ${client.id}</code>.</p>
+      <p class="small muted">Os campos secretos nunca são exibidos de volta. Para gerar o refresh token deste cliente: <code>${g.comandoToken}</code>.</p>
       <div class="row">
         <button class="btn btn-primary" type="submit">Salvar</button>
         <button class="btn btn-secondary" type="submit" name="limpar" value="1" formnovalidate>Voltar ao padrão do servidor</button>
@@ -260,40 +205,34 @@ function googleAdsForm(base: string, client: Client, g: Parameters<typeof system
 }
 
 
-const MODE_LABEL: Record<ConversationMode, { name: string; hint: string }> = {
-  off: { name: 'Desligado', hint: 'Nada das conversas é registrado.' },
-  metrics: { name: 'Só horários', hint: 'Registra quem falou e quando, sem o texto nem o áudio. Alimenta a tela Atendimento.' },
-  content: { name: 'Conteúdo', hint: 'Também guarda o texto e o áudio, criptografados, por 60 dias. Só você lê, no admin.' },
-};
-
-/** Monday first, as people read a week; the index is the weekday number of the stored hours (0 = domingo). */
-const WEEK: [number, string][] = [[1, 'Segunda'], [2, 'Terça'], [3, 'Quarta'], [4, 'Quinta'], [5, 'Sexta'], [6, 'Sábado'], [0, 'Domingo']];
-
-function conversationCard(base: string, client: Client, c: Parameters<typeof systemPage>[0]['conversation']): SafeHtml {
-  const sent = c.form?.values;
-  const mode = (CONVERSATION_MODES as readonly string[]).includes(sent?.modo ?? '') ? (sent!.modo as ConversationMode) : client.conversationMode;
-  const hours = sent
-    ? (() => {
-        const parsed = parseHours(Array.from({ length: 7 }, (_, i) => (sent[`fechado_${i}`] ? null : { start: sent[`inicio_${i}`] ?? '', end: sent[`fim_${i}`] ?? '' })));
-        return parsed instanceof Error ? null : parsed;
-      })()
-    : hoursFromColumn(client.businessHours);
-  const inContent = client.conversationMode === 'content';
-  const last = c.summary.lastMessageAt ? dateTime(c.summary.lastMessageAt, client) : 'nenhuma ainda';
+function conversationCard(base: string, c: SystemDto['conversas'], sent?: Fields): SafeHtml {
+  const mode = (CONVERSATION_MODES as readonly string[]).includes(sent?.modo ?? '') ? sent!.modo : c.modo;
+  const sentHours = sent ? parseHours(Array.from({ length: 7 }, (_, i) => (sent[`fechado_${i}`] ? null : { start: sent[`inicio_${i}`] ?? '', end: sent[`fim_${i}`] ?? '' }))) : null;
+  // The refused form comes back as typed, even when its hours do not parse.
+  const rows = c.horario.map((d) =>
+    sent
+      ? {
+          ...d,
+          inicio: sent[`inicio_${d.dia}`] ?? '08:00',
+          fim: sent[`fim_${d.dia}`] ?? '18:00',
+          fechado: sentHours instanceof Error ? Boolean(sent[`fechado_${d.dia}`]) : sentHours![d.dia] === null,
+        }
+      : d,
+  );
   return html`<section class="card" id="conversas">
     <h3>Análise de conversas</h3>
     <p class="small muted">Escolha quanto do atendimento desta loja é registrado. Mudar o modo vale só para as mensagens seguintes.</p>
-    ${c.keyConfigured ? '' : html`<p class="flash flash-erro" role="alert">${SETTINGS_ERRORS.semChave}</p>`}
+    ${c.semChave ? html`<p class="flash flash-erro" role="alert">${c.semChave}</p>` : ''}
     <form method="post" action="${base}/conversas" class="sale-edit">
       <fieldset class="stack">
         <legend class="small">Modo</legend>
-        ${CONVERSATION_MODES.map(
-          (m) => html`<label class="radio"><input type="radio" name="modo" value="${m}"${m === mode ? ' checked' : ''}${m === 'content' && !c.keyConfigured ? ' disabled' : ''}>
-            <strong>${MODE_LABEL[m].name}</strong> <span class="small muted">${MODE_LABEL[m].hint}</span></label>`,
+        ${c.modos.map(
+          (m) => html`<label class="radio"><input type="radio" name="modo" value="${m.valor}"${m.valor === mode ? ' checked' : ''}${m.desabilitado ? ' disabled' : ''}>
+            <strong>${m.nome}</strong> <span class="small muted">${m.dica}</span></label>`,
         )}
       </fieldset>
-      ${inContent
-        ? html`<p class="small">Guardar conversas autorizado por <strong>${client.conversationConsentBy ?? '—'}</strong>${client.conversationConsentAt ? ` em ${dateTime(client.conversationConsentAt, client)}` : ''}.</p>
+      ${c.emConteudo
+        ? html`<p class="small">Guardar conversas autorizado por <strong>${c.autorizadoPor}</strong>${c.autorizadoEm ? ` em ${c.autorizadoEm}` : ''}.</p>
             <label class="check"><input type="checkbox" name="apagar" value="1"> Estou ciente: ao sair de “Conteúdo”, o texto e os áudios guardados desta loja são apagados. Horários e fichas ficam.</label>`
         : html`<label class="check"><input type="checkbox" name="aceite" value="1"${sent?.aceite ? ' checked' : ''}> A loja autorizou guardar as conversas (necessário para “Conteúdo”).</label>`}
 
@@ -301,31 +240,28 @@ function conversationCard(base: string, client: Client, c: Parameters<typeof sys
       <p class="small muted">Usado em Atendimento para separar o que começou dentro e fora do horário, inclusive nas conversas já registradas.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Dia</th><th>Início</th><th>Fim</th><th>Fechado</th></tr></thead>
-        <tbody>${WEEK.map(([i, name]) => {
-          const day = hours ? hours[i] : sent && !sent[`fechado_${i}`] ? { start: sent[`inicio_${i}`] ?? '', end: sent[`fim_${i}`] ?? '' } : null;
-          const closed = hours ? day === null : Boolean(sent?.[`fechado_${i}`]);
-          return html`<tr>
-            <td>${name}</td>
-            <td><input type="time" name="inicio_${i}" value="${day?.start ?? sent?.[`inicio_${i}`] ?? '08:00'}" aria-label="Início de ${name}"></td>
-            <td><input type="time" name="fim_${i}" value="${day?.end ?? sent?.[`fim_${i}`] ?? '18:00'}" aria-label="Fim de ${name}"></td>
-            <td><input type="checkbox" name="fechado_${i}" value="1"${closed ? ' checked' : ''} aria-label="${name} fechado"></td>
-          </tr>`;
-        })}</tbody>
+        <tbody>${rows.map(
+          (d) => html`<tr>
+            <td>${d.nome}</td>
+            <td><input type="time" name="inicio_${d.dia}" value="${d.inicio}" aria-label="Início de ${d.nome}"></td>
+            <td><input type="time" name="fim_${d.dia}" value="${d.fim}" aria-label="Fim de ${d.nome}"></td>
+            <td><input type="checkbox" name="fechado_${d.dia}" value="1"${d.fechado ? ' checked' : ''} aria-label="${d.nome} fechado"></td>
+          </tr>`,
+        )}</tbody>
       </table></div>
 
       <h4 class="section-title">Alerta de lead sem resposta</h4>
-      ${client.conversationMode === 'off' ? html`<p class="small">Sem alerta de lead sem resposta: ligue “Só horários” ou “Conteúdo”.</p>` : ''}
-      ${client.whatsappMode === 'cloud' ? html`<p class="small">Sem alerta de lead sem resposta no modo Cloud API.</p>` : ''}
-      <label>Prazo do alerta (minutos do horário comercial)<input type="number" name="prazo" min="5" max="480" step="1" inputmode="numeric" value="${sent?.prazo ?? client.alertMinutes}" required></label>
+      ${c.semAlerta.map((line) => html`<p class="small">${line}</p>`)}
+      <label>Prazo do alerta (minutos do horário comercial)<input type="number" name="prazo" min="5" max="480" step="1" inputmode="numeric" value="${sent?.prazo ?? c.prazo}" required></label>
       <div class="row"><button class="btn btn-primary" type="submit">Salvar</button></div>
     </form>
 
     <dl class="facts">
-      <div><dt>Última mensagem registrada</dt><dd>${last}</dd></div>
-      <div><dt>Áudios indisponíveis nos últimos 7 dias</dt><dd>${c.summary.unavailableAudios}</dd></div>
+      <div><dt>Última mensagem registrada</dt><dd>${c.ultimaMensagem}</dd></div>
+      <div><dt>Áudios indisponíveis nos últimos 7 dias</dt><dd>${c.audiosIndisponiveis}</dd></div>
     </dl>
     <h4 class="section-title">Retenção</h4>
     <p class="small muted">Roda todo dia às 4h: apaga o texto e os áudios de conversas sem mensagem há 60 dias. Horários, tipos e fichas continuam.</p>
-    ${runsTable(c.retentionRuns, client)}
+    ${runsTable(c.retencao)}
   </section>`;
 }
