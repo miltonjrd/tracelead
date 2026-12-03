@@ -46,8 +46,8 @@ test('NAD-01 AC15: o menu do relatório tem os itens, a ordem, os destinos e a c
   for (const leads of [0, 2]) {
     for (let i = 0; i < leads; i++) await addLead(admin.db, admin.client, [['c', Date.now() - 90 * MIN]], { name: `Lead ${i}` });
     const { page } = await admin.window();
-    // "Sistema" is still Fastify's: its menu is today's.
-    await open(admin, page, `${base}/sistema`);
+    // "Conversas" is still Fastify's: its menu is today's.
+    await open(admin, page, `${base}/conversas`);
     const today = await menu(page);
     await open(admin, page, base);
     const mine = await menu(page);

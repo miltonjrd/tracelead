@@ -68,8 +68,8 @@ test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualiz
   await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]]);
   await addLead(s.db, s.b, [['c', Date.now() - 60 * MIN]]);
   const base = `/admin/c/${s.a.id}`;
-  // The report, the contacts, the sales, the exports and "Sem resposta" are Next's: their menu is checked in the `web/admin*.test.ts` files.
-  const urls = ['/atendimento', '/conversas', '/leituras', '/sistema'].map((p) => base + p);
+  // The report, the contacts, the sales, the exports, "Sistema" and "Sem resposta" are Next's: their menu is checked in the `web/admin*.test.ts` files.
+  const urls = ['/atendimento', '/conversas', '/leituras'].map((p) => base + p);
   for (const url of urls) {
     const res = await s.get(url);
     assert.equal(res.statusCode, 200, url);
@@ -110,7 +110,7 @@ test('ALRT C47: loja com WhatsApp desconectado leva o aviso junto do nome', asyn
 test('ALRT C48: no admin não há som, pedido de permissão nem notificação', async () => {
   const s = await screen();
   await addLead(s.db, s.a, [['c', Date.now() - 60 * MIN]]);
-  for (const url of [`/admin/c/${s.a.id}/sistema`]) {
+  for (const url of [`/admin/c/${s.a.id}/conversas`]) {
     const body = (await s.get(url)).body;
     for (const mark of ['data-alert-controls', 'data-alert-enable', 'data-alert-gesture', 'Ativar alertas']) assert.ok(!body.includes(mark), `${url} ${mark}`);
   }

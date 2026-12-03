@@ -1,9 +1,9 @@
 // The store's WhatsApp screen is Next's: connecting, QR, disconnecting, limit and isolation are in `web/screen.test.ts`.
+// A store user kept out of another store's connection in the admin is in `web/adminSystem.test.ts`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { clients } from '../src/db/schema.js';
-import { createClient } from '../src/services/accounts.js';
 import { form, login, setup } from './helpers.js';
 
 async function baileysSetup() {
@@ -12,20 +12,6 @@ async function baileysSetup() {
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
   return { ...ctx, cookie };
 }
-
-test('loja não acessa a conexão de outro cliente pelo admin', async () => {
-  const ctx = await baileysSetup();
-  const other = await createClient(ctx.db, { name: 'Outra Loja' });
-  await ctx.sessions.connect(other.id);
-  ctx.fake.last().qr('QR-DA-OUTRA');
-  assert.equal(ctx.sessions.status(other.id).state, 'aguardando_qr');
-
-  // the admin area of another client sends a store user back to the panel, with no QR
-  const admin = await ctx.app.inject({ method: 'GET', url: `/admin/c/${other.id}/sistema`, headers: { cookie: ctx.cookie } });
-  assert.equal(admin.statusCode, 303);
-  assert.equal(admin.headers.location, '/painel');
-  assert.doesNotMatch(admin.body, /<svg/);
-});
 
 test('NPS-06 AC8: o Fastify responde 404 à tela do WhatsApp, ao estado, a conectar e a desconectar, sem abrir sessão', async () => {
   const ctx = await baileysSetup();

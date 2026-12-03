@@ -9,6 +9,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import { eq } from 'drizzle-orm';
 import { users } from '../../src/db/schema.js';
 import { startInternalApi } from '../../src/internalApi.js';
+import type { FetchLike } from '../../src/jobs/googleAds.js';
 import { createSession } from '../../src/services/auth.js';
 import { openContentStore } from '../../src/services/conversations/contentStore.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
@@ -19,8 +20,10 @@ export async function startAdmin() {
   const ctx = await seed();
   const dir = mkdtempSync(join(tmpdir(), 'tracelead-telas-'));
   const content = openContentStore({ dbPath: join(dir, 'c.db'), audioDir: join(dir, 'audio'), key: randomBytes(32) });
+  /** What stands for Google's api behind the worker: by default no call goes out. */
+  const google: { fetch: FetchLike } = { fetch: async () => Promise.reject(new Error('sem rede nos testes')) };
   const startApi = async (port: number) =>
-    (await startInternalApi({ token: TOKEN, port, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content, config: ctx.config }))!;
+    (await startInternalApi({ token: TOKEN, port, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content, config: ctx.config, fetchImpl: (url, init) => google.fetch(url, init) }))!;
   let api = await startApi(0);
   const apiPort = (api.server.address() as { port: number }).port;
   const next = await startNext({ DATABASE_PATH: ctx.path, INTERNAL_API_TOKEN: TOKEN, INTERNAL_API_URL: `http://127.0.0.1:${apiPort}`, BASE_URL: 'http://loja.exemplo' });
@@ -33,6 +36,7 @@ export async function startAdmin() {
   return {
     ...ctx,
     content,
+    google,
     next,
     proxy,
     fastify,

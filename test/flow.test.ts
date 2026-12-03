@@ -1,7 +1,9 @@
 import { listStages } from '../src/services/funnel.js';
 import { saveSale } from '../src/services/adminActions.js';
 import { reportView, storesView } from '../src/services/adminView.js';
-import { exportsView, generateExport } from '../src/services/adminSystemView.js';
+import { runBackup } from '../src/jobs/backup.js';
+import { runJob } from '../src/jobs/runs.js';
+import { exportsView, generateExport, systemView } from '../src/services/adminSystemView.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
@@ -255,13 +257,11 @@ test('filtro de datas mostra contatos de dias anteriores', async () => {
 test('health e backup', async () => {
   const ctx = await setup();
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/health' })).statusCode, 200);
-  const cookie = await login(ctx.app, 'admin', 'admin-pass-123');
-  const r = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/sistema/backup`, ...form(cookie, {}) });
-  assert.match(r.headers.location as string, /ok=job/);
-  const page = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/sistema`, headers: { cookie } });
-  assert.match(page.body, /tracelead-.+\.db \(\d+ KB\)/);
-  assert.match(page.body, new RegExp(`data-client=&quot;${ctx.client.publicKey}&quot;`), 'snippet exibido como texto');
-  assert.match(page.body, /aria-current="page"/);
+  // "Sistema" is Next's (`web/adminSystem.test.ts`): the job its button runs and what the screen draws.
+  assert.equal((await runJob(ctx.db, 'backup', null, () => runBackup(ctx.db, ctx.config))).ok, true);
+  const screen = await systemView(ctx.db, ctx.config, ctx.client, { status: { state: 'desconectado' }, health: [], keyConfigured: false });
+  assert.match(screen.backups[0]!.detalhe, /tracelead-.+\.db \(\d+ KB\)/);
+  assert.ok(screen.snippet.includes(`data-client="${ctx.client.publicKey}"`), 'snippet com a chave da loja');
 });
 
 test('marcar venda devolve as duas listas e contagens', async () => {

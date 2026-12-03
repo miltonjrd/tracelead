@@ -21,7 +21,8 @@ export function useActions() {
     setBusy((now) => new Set([...now].filter((other) => other !== key)));
     // A rule that refused has its own sentence; anything else is a write that did not happen.
     const refused = (reply.status === 422 || reply.status === 404) && !reply.body.lojas;
-    if (reply.status === 200) setMessage({ kind: 'ok', text: reply.body.mensagem });
+    // A backup or a sync that ran and failed is a 200 with its own sentence in `erro`.
+    if (reply.status === 200) setMessage(reply.body.erro ? { kind: 'erro', text: reply.body.erro } : { kind: 'ok', text: reply.body.mensagem });
     else setMessage({ kind: 'erro', text: refused ? reply.body.erro : NETWORK_ERROR });
     return reply;
   }

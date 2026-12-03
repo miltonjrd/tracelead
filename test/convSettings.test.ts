@@ -9,61 +9,57 @@ import { eq } from 'drizzle-orm';
 import { clients, conversationMessages, conversations, readingNotes } from '../src/db/schema.js';
 import { recentRuns, runJob } from '../src/jobs/runs.js';
 import { hoursFromColumn } from '../src/lib/businessHours.js';
+import { formFields, saveAnalysisForm, systemConnection, systemView } from '../src/services/adminSystemView.js';
 import { openContentStore } from '../src/services/conversations/contentStore.js';
 import { recordMessage } from '../src/services/conversations/recorder.js';
-import { form, login, setup } from './helpers.js';
+import { setup } from './helpers.js';
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 const DEFAULT_DAYS = { fechado_0: '1', inicio_0: '08:00', fim_0: '18:00' } as Record<string, string>;
 for (const i of [1, 2, 3, 4, 5, 6]) Object.assign(DEFAULT_DAYS, { [`inicio_${i}`]: '08:00', [`fim_${i}`]: '18:00' });
 
+/** The screen is Next's (`web/adminSystem.test.ts`): here, what it draws and what its "Salvar" calls. */
 async function screen(withKey = true) {
   const dir = mkdtempSync(join(tmpdir(), 'tracelead-set-'));
   const audioDir = join(dir, 'audio');
   const contentStore = withKey ? openContentStore({ dbPath: join(dir, 'c.db'), audioDir, key: randomBytes(32) }) : null;
   const ctx = await setup({ contentStore });
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
-  const url = `/admin/c/${ctx.client.id}/sistema`;
-  const get = (query = '') => ctx.app.inject({ method: 'GET', url: `${url}${query}`, headers: { cookie: admin } });
-  const post = (data: Record<string, string>) => ctx.app.inject({ method: 'POST', url: `${url}/conversas`, ...form(admin, { ...DEFAULT_DAYS, ...data }) });
   const fresh = async () => (await ctx.db.query.clients.findFirst({ where: eq(clients.id, ctx.client.id) }))!;
-  return { ...ctx, contentStore, audioDir, admin, get, post, fresh, url };
+  const get = async () => {
+    const client = await fresh();
+    return systemView(ctx.db, ctx.config, client, await systemConnection(ctx.db, client, ctx.sessions, contentStore));
+  };
+  const post = async (data: Record<string, string>) => saveAnalysisForm(ctx.db, contentStore, await fresh(), formFields({ ...DEFAULT_DAYS, ...data }), { username: 'admin' });
+  const day = async (n: number) => (await get()).conversas.horario.find((d) => d.dia === n)!;
+  return { ...ctx, contentStore, audioDir, get, post, fresh, day };
 }
+
+const refusal = (r: Awaited<ReturnType<typeof saveAnalysisForm>>) => (r.ok ? '' : r.erro);
+const saved = (r: Awaited<ReturnType<typeof saveAnalysisForm>>) => (r.ok ? r.chave : r.erro);
 
 test('CFG-01 AC01: loja nova mostra o modo "Desligado" na tela de sistema', async () => {
   const s = await screen();
-  const res = await s.get();
-  assert.equal(res.statusCode, 200);
-  assert.match(res.body, /Análise de conversas/);
-  assert.match(res.body, /value="off" checked/);
-  assert.doesNotMatch(res.body, /value="metrics" checked/);
-  assert.match(res.body, /Desligado/);
-  assert.match(res.body, /Só horários/);
-  assert.match(res.body, /Conteúdo/);
+  const { conversas } = await s.get();
+  assert.equal(conversas.modo, 'off');
+  assert.deepEqual(conversas.modos.map((m) => m.nome), ['Desligado', 'Só horários', 'Conteúdo']);
   assert.equal((await s.fresh()).conversationMode, 'off');
 });
 
 test('CFG-01 AC02: horário comercial dia a dia, padrão segunda a sábado das 8h às 18h, com "fechado"', async () => {
   const s = await screen();
-  const res = await s.get();
   for (const i of [1, 2, 3, 4, 5, 6]) {
-    assert.match(res.body, new RegExp(`name="inicio_${i}" value="08:00"`));
-    assert.match(res.body, new RegExp(`name="fim_${i}" value="18:00"`));
-    assert.doesNotMatch(res.body, new RegExp(`name="fechado_${i}" value="1" checked`));
+    const d = await s.day(i);
+    assert.deepEqual([d.inicio, d.fim, d.fechado], ['08:00', '18:00', false]);
   }
-  assert.match(res.body, /name="fechado_0" value="1" checked/, 'domingo fechado');
-  const saved = await s.post({ modo: 'metrics', inicio_1: '09:30', fim_1: '12:00', fechado_6: '1', inicio_0: '10:00', fim_0: '14:00', fechado_0: '' });
-  assert.equal(saved.statusCode, 303);
-  assert.match(String(saved.headers.location), /ok=conversasSalvas/);
+  assert.equal((await s.day(0)).fechado, true, 'domingo fechado');
+  assert.equal(saved(await s.post({ modo: 'metrics', inicio_1: '09:30', fim_1: '12:00', fechado_6: '1', inicio_0: '10:00', fim_0: '14:00', fechado_0: '' })), 'conversasSalvas');
   const hours = hoursFromColumn((await s.fresh()).businessHours);
   assert.deepEqual(hours[1], { start: '09:30', end: '12:00' });
   assert.deepEqual(hours[0], { start: '10:00', end: '14:00' });
   assert.equal(hours[6], null);
-  const after = await s.get('?ok=conversasSalvas');
-  assert.match(after.body, /name="inicio_1" value="09:30"/);
-  assert.match(after.body, /name="fechado_6" value="1" checked/);
-  assert.match(after.body, /Análise de conversas salva/);
+  assert.equal((await s.day(1)).inicio, '09:30');
+  assert.equal((await s.day(6)).fechado, true);
 });
 
 test('CFG-01 AC04: trocar o modo vale para as mensagens seguintes e não apaga o que já foi registrado', async () => {
@@ -84,21 +80,18 @@ test('CFG-01 AC04: trocar o modo vale para as mensagens seguintes e não apaga o
 
 test('CFG-01 AC05: início depois do fim é recusado com o erro, e nada é salvo', async () => {
   const s = await screen();
-  const bad = await s.post({ modo: 'metrics', inicio_2: '18:00', fim_2: '08:00' });
-  assert.equal(bad.statusCode, 400);
-  assert.match(bad.body, /O início precisa ser antes do fim/);
-  assert.match(bad.body, /name="inicio_2" value="18:00"/, 'o que foi digitado volta na tela');
+  assert.match(refusal(await s.post({ modo: 'metrics', inicio_2: '18:00', fim_2: '08:00' })), /O início precisa ser antes do fim/);
   const client = await s.fresh();
   assert.equal(client.conversationMode, 'off');
   assert.equal(client.businessHours, null);
-  assert.equal((await s.post({ modo: 'metrics', inicio_3: '', fim_3: '' })).statusCode, 400, 'horário vazio');
-  assert.equal((await s.post({ modo: 'invalido' })).statusCode, 400, 'modo desconhecido');
+  assert.equal((await s.post({ modo: 'metrics', inicio_3: '', fim_3: '' })).ok, false, 'horário vazio');
+  assert.equal((await s.post({ modo: 'invalido' })).ok, false, 'modo desconhecido');
   assert.equal((await s.fresh()).conversationMode, 'off');
 });
 
 test('CFG-01 AC06: a tela mostra a última mensagem registrada, os áudios indisponíveis em 7 dias e a retenção', async () => {
   const s = await screen();
-  assert.match((await s.get()).body, /Última mensagem registrada<\/dt><dd>nenhuma ainda/);
+  assert.equal((await s.get()).conversas.ultimaMensagem, 'nenhuma ainda');
   const now = Date.now();
   const [conv] = await s.db.insert(conversations).values({ clientId: s.client.id, phone: '+5511900000001', startedBy: 'cliente', startedAt: now, firstClientAt: now, lastMessageAt: now, lastSender: 'cliente' }).returning();
   const add = (waId: string, kind: 'audio' | 'texto', content: 'indisponivel' | 'guardado', at: number) =>
@@ -110,39 +103,33 @@ test('CFG-01 AC06: a tela mostra a última mensagem registrada, os áudios indis
   await add('t1', 'texto', 'indisponivel', now - DAY);
   await runJob(s.db, 'retention', null, async () => '2 conversas e 1 áudios apagados');
   assert.equal((await recentRuns(s.db, 'retention', null)).length, 1);
-  const body = (await s.get()).body;
-  assert.match(body, /Áudios indisponíveis nos últimos 7 dias<\/dt><dd>2</);
-  assert.doesNotMatch(body, /Última mensagem registrada<\/dt><dd>nenhuma/);
-  assert.match(body, /2 conversas e 1 áudios apagados/);
-  assert.match(body, /Roda todo dia às 4h/);
+  const { conversas } = await s.get();
+  assert.equal(conversas.audiosIndisponiveis, 2);
+  assert.notEqual(conversas.ultimaMensagem, 'nenhuma ainda');
+  assert.deepEqual(conversas.retencao.map((r) => r.detalhe), ['2 conversas e 1 áudios apagados']);
 });
 
 test('ARQ-01 AC01: "Conteúdo" exige a marcação de que a loja autorizou, e grava quem marcou e quando', async () => {
   const s = await screen();
-  const refused = await s.post({ modo: 'content' });
-  assert.equal(refused.statusCode, 400);
-  assert.match(refused.body, /Marque que a loja autorizou/);
+  assert.match(refusal(await s.post({ modo: 'content' })), /Marque que a loja autorizou/);
   assert.equal((await s.fresh()).conversationMode, 'off');
   const before = Date.now();
-  const ok = await s.post({ modo: 'content', aceite: '1' });
-  assert.equal(ok.statusCode, 303);
+  assert.equal((await s.post({ modo: 'content', aceite: '1' })).ok, true);
   const client = await s.fresh();
   assert.equal(client.conversationMode, 'content');
   assert.equal(client.conversationConsentBy, 'admin');
   assert.ok(client.conversationConsentAt! >= before && client.conversationConsentAt! <= Date.now());
-  assert.match((await s.get()).body, /autorizado por <strong>admin<\/strong>/);
+  assert.equal((await s.get()).conversas.autorizadoPor, 'admin');
 });
 
 test('ARQ-01 AC02: sem CONVERSATION_KEY o "Conteúdo" não liga e o aviso aparece', async () => {
   const s = await screen(false);
-  const page = await s.get();
-  assert.match(page.body, /CONVERSATION_KEY/);
-  assert.match(page.body, /value="content"[^>]*disabled/);
-  const res = await s.post({ modo: 'content', aceite: '1' });
-  assert.equal(res.statusCode, 400);
-  assert.match(res.body, /CONVERSATION_KEY/);
+  const { conversas } = await s.get();
+  assert.match(conversas.semChave!, /CONVERSATION_KEY/);
+  assert.equal(conversas.modos.find((m) => m.valor === 'content')!.desabilitado, true);
+  assert.match(refusal(await s.post({ modo: 'content', aceite: '1' })), /CONVERSATION_KEY/);
   assert.equal((await s.fresh()).conversationMode, 'off');
-  assert.equal((await s.post({ modo: 'metrics' })).statusCode, 303, 'Só horários não precisa de chave');
+  assert.equal((await s.post({ modo: 'metrics' })).ok, true, 'Só horários não precisa de chave');
 });
 
 test('ARQ-01 AC11: sair de "Conteúdo" pede confirmação e apaga todo o texto e áudio da loja, mantendo horários e fichas', async () => {
@@ -161,14 +148,12 @@ test('ARQ-01 AC11: sair de "Conteúdo" pede confirmação e apaga todo o texto e
   await s.db.insert(readingNotes).values({ conversationId: conv.id, leadQuality: 'bom', observation: 'fica', updatedAt: Date.now() });
 
   const noConfirm = await s.post({ modo: 'metrics' });
-  assert.equal(noConfirm.statusCode, 400);
-  assert.match(noConfirm.body, /marque que o texto e os áudios guardados desta loja serão apagados/);
+  assert.match(refusal(noConfirm), /marque que o texto e os áudios guardados desta loja serão apagados/);
   assert.equal(store.getText(t.messageId), 'texto guardado', 'nada foi apagado sem confirmar');
   assert.equal((await s.fresh()).conversationMode, 'content');
 
   const done = await s.post({ modo: 'metrics', apagar: '1' });
-  assert.equal(done.statusCode, 303);
-  assert.match(String(done.headers.location), /ok=conversasApagadas/);
+  assert.equal(saved(done), 'conversasApagadas');
   assert.equal(store.getText(t.messageId), null);
   assert.equal(store.getAudio(client.id, a.messageId), null);
   const clientDir = join(s.audioDir, String(client.id));
@@ -178,5 +163,5 @@ test('ARQ-01 AC11: sair de "Conteúdo" pede confirmação e apaga todo o texto e
   const after = await s.fresh();
   assert.equal(after.conversationMode, 'metrics');
   assert.equal(after.conversationConsentBy, null, 'um novo aceite será exigido');
-  assert.match((await s.get('?ok=conversasApagadas')).body, /Análise de conversas salva\. O texto e os áudios guardados desta loja foram apagados/);
+  assert.match(done.ok ? done.mensagem : '', /Análise de conversas salva\. O texto e os áudios guardados desta loja foram apagados/);
 });
