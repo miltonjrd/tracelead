@@ -1,20 +1,23 @@
 // @jsxRuntime automatic
 'use client';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { PAGE_SIZE } from '../../../src/services/panel.js';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 import { AlertsBlock } from '../../lib/alerts/alerts-block.js';
 import { FilterBar } from './filter-bar.js';
+import { FilterMemory } from './filter-memory.js';
 import { NewContactsNotice } from './new-contacts-notice.js';
 import { OriginDialog } from './origin-dialog.js';
 import { Pager } from './pager.js';
 import { ContactRow, LedgerRow } from './rows.js';
 import { SaleDialog } from './sale-dialog.js';
+import { ListSkeleton } from './skeleton.js';
 import { Toast } from './toast.js';
 import { useContacts } from './use-contacts.js';
 
 /** The filters, the two lists and the pager, with the texts of the removed Fastify screen. */
-export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; whatsappOff: boolean }) {
+export function ContactsView({ clientId, inicial, whatsappOff }: { clientId: number; inicial: PanelDto; whatsappOff: boolean }) {
   const contacts = useContacts(inicial);
   /** The contact of the open sale window, as it was when the window opened. */
   const [sale, setSale] = useState<RowDto | null>(null);
@@ -39,13 +42,50 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
       quiet: () => open.current === row,
       done: () => void (open.current === row && closeWindow()),
     });
+  const { dados, wanted } = contacts;
+  const windowOpen = sale !== null || origin !== null;
+  /** What was asked, for the next tap to start from it and not from the list still being replaced. */
+  const asked = wanted === null ? null : new URLSearchParams(wanted);
+  const filtros = asked ? { q: asked.get('q') ?? '', origem: asked.get('origem') ?? '', etapa: asked.get('etapa') ?? '', de: asked.get('de') ?? '', ate: asked.get('ate') ?? '' } : dados.filtros;
+  const porPagina = asked ? Number(asked.get('por')) || PAGE_SIZE : dados.porPagina;
+  const root = useRef<HTMLDivElement>(null);
+
+  // The fields are uncontrolled: "Limpar", a shortcut or the back button have to write in them.
+  useEffect(() => {
+    if (wanted === null) return;
+    const params = new URLSearchParams(wanted);
+    const form = root.current?.querySelector<HTMLFormElement>('form.search');
+    for (const name of ['q', 'origem', 'etapa', 'de', 'ate', 'por']) {
+      const field = form?.elements.namedItem(name) as HTMLInputElement | null;
+      if (field) field.value = params.get(name) ?? '';
+    }
+  }, [wanted]);
+
+  /** The links and GET forms of the list stay as they are for a browser without script; here they are read in place. */
+  function follow(e: MouseEvent) {
+    const link = (e.target as Element).closest('a');
+    const href = link?.getAttribute('href');
+    if (!href?.startsWith('/painel?') || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (link!.closest('.pager')) window.scrollTo(0, 0);
+    contacts.show(href.slice('/painel'.length));
+  }
+  function submit(e: FormEvent) {
+    const form = e.target as HTMLFormElement;
+    if (form.getAttribute('action') !== '/painel') return;
+    e.preventDefault();
+    const search = `?${new URLSearchParams(new FormData(form) as unknown as Record<string, string>)}`;
+    if (form.classList.contains('pager-size')) window.scrollTo(0, 0);
+    contacts.show(search);
+  }
   return (
-    <>
-      <FilterBar {...contacts.dados} />
+    <div ref={root} onClick={follow} onSubmit={submit}>
+      <FilterBar {...dados} filtros={filtros} porPagina={porPagina} mostrados={dados.filtros} />
       <Toast aviso={contacts.aviso} busy={contacts.busy} onUndo={(id) => contacts.act(id, 'reabrir')} />
       <AlertsBlock />
-      <NewContactsNotice {...contacts.dados} onShow={contacts.showFirstPage} />
-      <Lists
+      {wanted === null && <NewContactsNotice {...dados} onShow={contacts.showFirstPage} />}
+      {/* An open window lives in its row: the rows stay until it closes. */}
+      {wanted !== null && !windowOpen ? <ListSkeleton /> : <Lists
         contacts={contacts}
         whatsappOff={whatsappOff}
         onSell={openWindow(setSale)}
@@ -70,8 +110,9 @@ export function ContactsView({ inicial, whatsappOff }: { inicial: PanelDto; what
             />
           )
         }
-      />
-    </>
+      />}
+      <FilterMemory clientId={clientId} filtros={dados.filtros} porPagina={dados.porPagina} />
+    </div>
   );
 }
 

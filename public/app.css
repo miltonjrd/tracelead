@@ -1133,6 +1133,45 @@ tbody tr:last-child td {
   width: 100%;
 }
 
+/* Placeholder of the contacts list while a filter or page is being read. */
+.skeleton {
+  margin: 28px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 3fr 2fr 2fr;
+  gap: 16px;
+  padding: 22px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.skeleton-row:last-child {
+  border-bottom: 0;
+}
+
+.skeleton-row span {
+  height: 14px;
+  background: var(--border);
+  border-radius: 999px;
+  animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row span {
+    animation: none;
+  }
+}
+
 /* Search and pagination of the contacts list. */
 .search {
   display: flex;

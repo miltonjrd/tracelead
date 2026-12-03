@@ -4,7 +4,10 @@ import { PAGE_SIZE } from '../../../src/services/panel.js';
 import { listHref, type PanelDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 
-type Props = Pick<PanelDto, 'filtros' | 'etapas' | 'atalhos' | 'porPagina'>;
+type Props = Pick<PanelDto, 'filtros' | 'etapas' | 'atalhos' | 'porPagina'> & {
+  /** The filters of the list on screen, when they are not yet the ones asked. */
+  mostrados?: PanelDto['filtros'];
+};
 
 /**
  * `/painel` with no parameter reopens the remembered filters, so an address that means "no filter"
@@ -15,7 +18,7 @@ export const explicitHref = (href: string) => (href === '/painel' ? '/painel?q='
 const submit = (e: ChangeEvent<HTMLSelectElement>) => e.currentTarget.form?.requestSubmit();
 
 /** Search, filters and period shortcuts: a plain GET form and links, which work without JavaScript. */
-export function FilterBar({ filtros, etapas, atalhos, porPagina }: Props) {
+export function FilterBar({ filtros, etapas, atalhos, porPagina, mostrados = filtros }: Props) {
   // The store's today, the latest date a period may take: the end of the shortcuts that run up to it.
   const today = atalhos.map((a) => a.ate).sort().at(-1);
   const filtered = !!(filtros.q || filtros.origem || filtros.etapa || filtros.de || filtros.ate);
@@ -78,7 +81,7 @@ export function FilterBar({ filtros, etapas, atalhos, porPagina }: Props) {
       </form>
       <nav className="period-shortcuts" aria-label="Período">
         {atalhos.map((a) => {
-          const active = filtros.de === a.de && filtros.ate === a.ate;
+          const active = mostrados.de === a.de && mostrados.ate === a.ate;
           return (
             <a key={a.label} className={`period-link${active ? ' active' : ''}`} href={link(a.de, a.ate)} aria-current={active ? 'true' : undefined}>
               {a.label}

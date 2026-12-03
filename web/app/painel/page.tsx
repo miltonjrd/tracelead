@@ -8,7 +8,6 @@ import { requireStore } from '../../lib/session.js';
 import { UNAVAILABLE_MESSAGE } from '../../lib/view.js';
 import { askWorker, type WorkerReply } from '../../lib/worker.js';
 import { ContactsView } from './contacts-view.js';
-import { FilterMemory } from './filter-memory.js';
 
 export const metadata = { title: 'Contatos · TraceLead' };
 
@@ -41,8 +40,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
           WhatsApp desconectado. Conecte para receber novos contatos
         </p>
       )}
-      <ContactsView inicial={dados} whatsappOff={off} />
-      <FilterMemory clientId={client.id} filtros={dados.filtros} porPagina={dados.porPagina} />
+      <ContactsView clientId={client.id} inicial={dados} whatsappOff={off} />
     </main>
   );
 }

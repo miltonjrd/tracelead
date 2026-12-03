@@ -1,6 +1,9 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { PanelDto } from '../../../src/services/panelView.js';
+
+export const RETRY_MS = 5_000;
 
 /** What the store reads when no usable answer came back: the text of the Fastify screen. */
 export const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
@@ -41,9 +44,82 @@ export function useContacts(inicial: PanelDto) {
   const [moved, setMoved] = useState<number | null>(null);
   const reading = useRef(0);
   /** While a window is open the rows stay put; a reading that arrives meanwhile waits here. */
-  const held = useRef<{ next?: PanelDto } | null>(null);
+  const held = useRef<{ show?: () => void } | null>(null);
+  /** The search of the address asked by a filter or a page and not shown yet. */
+  const [wanted, setWanted] = useState<string | null>(null);
+  const pending = useRef<{ search: string; chosen: boolean; stop: () => void } | null>(null);
+  /** How many filters and pages were asked, to drop what an older tap still brings. */
+  const asked = useRef(0);
+
+  const put = (next: PanelDto) => {
+    if (held.current) held.current.show = () => setDados(next);
+    else setDados(next);
+  };
+
+  /**
+   * Reads the list of a filter or page. Rows, address and remembered filters change only when it
+   * arrives; one that fails is asked again, without a word, until another is chosen or the screen is
+   * left. `chosen` is false for back and forward, whose address is already in the history.
+   */
+  function show(search: string, chosen = true) {
+    pending.current?.stop();
+    asked.current++;
+    reading.current++;
+    if (held.current) held.current.show = undefined;
+    const abort = new AbortController();
+    let timer: number | undefined;
+    pending.current = {
+      search,
+      chosen,
+      stop: () => {
+        abort.abort();
+        window.clearTimeout(timer);
+      },
+    };
+    setWanted(search);
+    const arrive = (next: PanelDto) => {
+      pending.current = null;
+      // The list and the remembered filters first: the address only changes once both are in place.
+      flushSync(() => {
+        setWanted(null);
+        setErrors({});
+        setMoved(null);
+        setDados(next);
+      });
+      if (!chosen) return;
+      const to = `/painel${search}`;
+      // Choosing what is already in the address adds nothing to go back to.
+      if (to === `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, '', to);
+      else window.history.pushState(null, '', to);
+    };
+    const ask = async () => {
+      try {
+        const res = await fetch(`/painel/api/contatos${search}`, { cache: 'no-store', signal: abort.signal });
+        if (res.status === 401) return toLogin();
+        if (!res.ok) throw new Error(String(res.status));
+        const next = (await res.json()) as PanelDto;
+        if (abort.signal.aborted) return;
+        if (held.current) held.current.show = () => arrive(next);
+        else arrive(next);
+      } catch {
+        if (!abort.signal.aborted) timer = window.setTimeout(ask, RETRY_MS);
+      }
+    };
+    void ask();
+  }
+
+  useEffect(() => {
+    const back = () => show(window.location.search, false);
+    window.addEventListener('popstate', back);
+    return () => {
+      window.removeEventListener('popstate', back);
+      pending.current?.stop();
+    };
+  }, []);
 
   async function reread() {
+    // A filter on its way is asked again, so that what it brings already holds the action.
+    if (pending.current) return show(pending.current.search, pending.current.chosen);
     const mine = ++reading.current;
     try {
       const res = await fetch(`/painel/api/contatos${window.location.search}`, { cache: 'no-store' });
@@ -52,8 +128,7 @@ export function useContacts(inicial: PanelDto) {
       const next = (await res.json()) as PanelDto;
       // An older reading that arrives late must not undo a newer one.
       if (mine !== reading.current) return;
-      if (held.current) held.current.next = next;
-      else setDados(next);
+      put(next);
     } catch {
       /* the list stays as it was; the next action or reload reads it again */
     }
@@ -65,17 +140,19 @@ export function useContacts(inicial: PanelDto) {
    */
   async function showFirstPage(href: string) {
     const seen = reading.current;
+    const before = asked.current;
     try {
       const res = await fetch(`/painel/api/contatos${new URL(href, window.location.href).search}`, { cache: 'no-store' });
       if (res.status === 401) return toLogin();
       if (!res.ok) return;
       const next = (await res.json()) as PanelDto;
+      // A filter or page was chosen after the tap: that is the one to show.
+      if (asked.current !== before) return;
       window.history.replaceState(null, '', href);
       // An action read the list at the old address meanwhile: read again, now at the new one.
       if (reading.current !== seen) return reread();
       reading.current++;
-      if (held.current) held.current.next = next;
-      else setDados(next);
+      put(next);
     } catch {
       /* the list and the announcement stay; the store taps again */
     }
@@ -129,10 +206,10 @@ export function useContacts(inicial: PanelDto) {
   }
 
   function release() {
-    const next = held.current?.next;
+    const waiting = held.current?.show;
     held.current = null;
-    if (next) setDados(next);
+    waiting?.();
   }
 
-  return { dados, busy, errors, aviso, moved, act, showFirstPage, hold, release };
+  return { dados, wanted, busy, errors, aviso, moved, act, show, showFirstPage, hold, release };
 }
