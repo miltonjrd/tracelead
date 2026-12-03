@@ -1,8 +1,7 @@
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
 import type { Client } from '../db/schema.js';
-import { LEAD_QUALITIES, OPTION_KINDS, RATINGS, type LeadQuality, type OptionKind, type Rating } from '../db/schema.js';
-import { changeOption, OPTION_MESSAGES, type OptionAction } from '../services/analysisView.js';
+import { LEAD_QUALITIES, RATINGS, type LeadQuality, type Rating } from '../db/schema.js';
 import { drawConversations, listConversations } from '../services/conversationList.js';
 import { endConversation } from '../services/conversationContent.js';
 import { listFilters, NOTE_MESSAGES, noteFromBody } from '../services/conversationScreens.js';
@@ -10,19 +9,16 @@ import { conversationAudio, conversationDetail } from '../services/conversationV
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { html } from '../lib/html.js';
 import { flash, page } from '../views/layout.js';
-import { conversationHasSale, listOptions, loadNote, saveNote, usageByOption, type NoteView } from '../services/readingNotes.js';
+import { conversationHasSale, listOptions, loadNote, saveNote, type NoteView } from '../services/readingNotes.js';
 import { scoreNote } from '../services/readingScore.js';
-import { conversationPage, conversationsPage, readingOptionsPage } from '../views/conversations.js';
+import { conversationPage, conversationsPage } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
 type Req = FastifyRequest<{ Params: { cid: string; id?: string }; Querystring: Record<string, string | undefined>; Body: Record<string, string | undefined> }>;
 
 // Fixed texts for ?ok=, so the query string can't inject arbitrary messages.
-const CONVERSATION_MESSAGES: Record<string, string> = {
-  ...OPTION_MESSAGES,
-  ...NOTE_MESSAGES,
-};
+const CONVERSATION_MESSAGES: Record<string, string> = NOTE_MESSAGES;
 
 export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; contentStore?: ContentStore | null }) {
   const { db } = opts;
@@ -120,34 +116,6 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     }
     return reply.send(bytes);
   });
-
-  async function optionsScreen(req: Req, reply: FastifyReply, client: Client, error?: string) {
-    const options = Object.fromEntries(await Promise.all(OPTION_KINDS.map(async (k) => [k, await listOptions(db, k, { includeHidden: true })]))) as Record<OptionKind, Awaited<ReturnType<typeof listOptions>>>;
-    const ok = req.query.ok && CONVERSATION_MESSAGES[req.query.ok];
-    const msg = error ? flash('erro', error) : flash('ok', ok);
-    if (error) reply.code(400);
-    return render(req, reply, client, 'conversas', 'Opções da ficha', readingOptionsPage({ client, options, usage: await usageByOption(db), msg }));
-  }
-
-  app.get('/admin/c/:cid/leituras/opcoes', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    return optionsScreen(req, reply, client);
-  });
-
-  async function change(req: Req, reply: FastifyReply, action: (id: number) => OptionAction) {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const r = await changeOption(db, action(Number(req.params.id)));
-    if (!r.ok) return optionsScreen(req, reply, client, r.erro);
-    return reply.redirect(`/admin/c/${client.id}/leituras/opcoes?ok=${r.chave}`, 303);
-  }
-
-  app.post('/admin/c/:cid/leituras/opcoes/novo', (req: Req, reply) => change(req, reply, () => ({ tipo: 'novo', kind: req.body?.kind, name: req.body?.name })));
-  app.post('/admin/c/:cid/leituras/opcoes/:id/renomear', (req: Req, reply) => change(req, reply, (id) => ({ tipo: 'renomear', id, name: req.body?.name })));
-  for (const tipo of ['ocultar', 'mostrar'] as const) {
-    app.post(`/admin/c/:cid/leituras/opcoes/:id/${tipo}`, (req: Req, reply) => change(req, reply, (id) => ({ tipo, id })));
-  }
 }
 
 function notFoundPage(req: Req): string {

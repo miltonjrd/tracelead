@@ -275,9 +275,9 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] `captures/opcoes-desktop.png` e `captures/opcoes-mobile.png`
-- [ ] Caddy passa a rota; a tela e os POSTs saem do Fastify
-- [ ] Gate `full` passa
+- [x] `captures/opcoes-desktop.png` e `captures/opcoes-mobile.png`
+- [x] Caddy passa a rota; a tela e os POSTs saem do Fastify
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

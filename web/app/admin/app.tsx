@@ -2,7 +2,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { ExportsDto, SystemDto } from '../../../src/services/adminSystemView.js';
-import type { AttendanceDto, ReadingsDto } from '../../../src/services/analysisView.js';
+import type { AttendanceDto, OptionsDto, ReadingsDto } from '../../../src/services/analysisView.js';
 import type { ContactsDto, ReportDto, SalesDto, StoresDto, WaitingDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
 import { AttendanceView } from './attendance-view.js';
@@ -10,6 +10,7 @@ import { ContactsView } from './contacts-view.js';
 import { ExportsView } from './exports-view.js';
 import { AdminMenu } from './menu.js';
 import { NewStoreView, type CreatedStore } from './new-store-view.js';
+import { OptionsView } from './options-view.js';
 import { ReadingsView } from './readings-view.js';
 import { ReportView } from './report-view.js';
 import { apiPath, parseRoute, TITLES, type Route } from './routes.js';
@@ -108,7 +109,8 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   });
 
   // The same screens that have a menu today: the list, "Novo cliente" and the 404 have none.
-  const store = 'id' in screen.route && !screen.missing ? { id: screen.route.id, section: screen.route.tela } : null;
+  // The options of the reading note are under "Conversas" in the menu.
+  const store = 'id' in screen.route && !screen.missing ? { id: screen.route.id, section: screen.route.tela === 'opcoes' ? ('conversas' as const) : screen.route.tela } : null;
   const [waiting, setWaiting] = useWaitingCount(espera, store !== null);
   // "Sem resposta" brings the number with its own list.
   const total = screen.route.tela === 'espera' ? (screen.data as WaitingDto | undefined)?.total : undefined;
@@ -152,6 +154,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       if (screen.route.tela === 'sistema') return <SystemView data={screen.data as SystemDto} update={update} />;
       if (screen.route.tela === 'atendimento') return <AttendanceView data={screen.data as AttendanceDto} go={push} />;
       if (screen.route.tela === 'leituras') return <ReadingsView data={screen.data as ReadingsDto} go={push} />;
+      if (screen.route.tela === 'opcoes') return <OptionsView data={screen.data as OptionsDto} update={update} />;
     }
     return <StoresView data={screen.data as StoresDto} update={update} />;
   }

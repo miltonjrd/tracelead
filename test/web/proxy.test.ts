@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
-import { clients, contacts, funnelStages } from '../../src/db/schema.js';
+import { clients, contacts, funnelStages, readingOptions } from '../../src/db/schema.js';
 import { form, login } from '../helpers.js';
 import { listen, NEXT_PATHS, seed, startNext, startProxy } from './harness.js';
 
@@ -67,8 +67,8 @@ test('NPS-06 AC7: os dois Caddyfiles levam /painel/resultados e /painel/funil ao
 });
 
 test('NAD-01 AC15: os dois Caddyfiles levam as telas migradas do /admin ao Next, e o resto do /admin continua no Fastify', async () => {
-  const moved = ['/admin', '/admin/api/lojas', '/admin/novo', '/admin/c/1', '/admin/c/1?semana=2026-01-05', '/admin/c/1/contatos', '/admin/c/1/contatos?filtro=todos', '/admin/c/1/vendas', '/admin/sem-resposta', '/admin/c/1/exportacoes', '/admin/c/1/sistema', '/admin/c/1/atendimento', '/admin/c/1/atendimento?atalho=7', '/admin/c/1/leituras'];
-  const kept = ['/admin/', '/admin/sem-resposta/', '/admin/Sem-resposta', '/admin/c/1/vendas/', '/admin/c/1/vendas/1', '/admin/c/1/contatos/', '/admin/c/1/Contatos', '/admin/c/1/contatos/1/origem', '/admin/c/1/', '/admin/c/1/atendimento/', '/admin/c/1/Atendimento', '/admin/c/1/leituras/', '/admin/c/1/Leituras', '/admin/C/1', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema/', '/admin/c/1/sistema/backup', '/admin/c/1/ativar', '/admin/c/1/desativar', '/admin/c/1/exportacoes/', '/admin/c/1/exportacoes/x.csv', '/admin/c/1/exportacoes/x.csv/importado'];
+  const moved = ['/admin', '/admin/api/lojas', '/admin/novo', '/admin/c/1', '/admin/c/1?semana=2026-01-05', '/admin/c/1/contatos', '/admin/c/1/contatos?filtro=todos', '/admin/c/1/vendas', '/admin/sem-resposta', '/admin/c/1/exportacoes', '/admin/c/1/sistema', '/admin/c/1/atendimento', '/admin/c/1/atendimento?atalho=7', '/admin/c/1/leituras', '/admin/c/1/leituras/opcoes'];
+  const kept = ['/admin/', '/admin/sem-resposta/', '/admin/Sem-resposta', '/admin/c/1/vendas/', '/admin/c/1/vendas/1', '/admin/c/1/contatos/', '/admin/c/1/Contatos', '/admin/c/1/contatos/1/origem', '/admin/c/1/', '/admin/c/1/atendimento/', '/admin/c/1/Atendimento', '/admin/c/1/leituras/', '/admin/c/1/Leituras', '/admin/c/1/leituras/opcoes/', '/admin/c/1/leituras/opcoes/novo', '/admin/C/1', '/admin/novo/', '/admin/Novo', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema/', '/admin/c/1/sistema/backup', '/admin/c/1/ativar', '/admin/c/1/desativar', '/admin/c/1/exportacoes/', '/admin/c/1/exportacoes/x.csv', '/admin/c/1/exportacoes/x.csv/importado'];
   for (const file of ['Caddyfile', 'Caddyfile.spike']) {
     const rule = new RegExp(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').match(/@next path_regexp (\S+)/)![1]!);
     for (const path of moved) assert.ok(rule.test(path.split('?')[0]!), `${file} ${path}`);
@@ -111,6 +111,17 @@ test('o Fastify responde 404 às telas antigas de Atendimento e Leituras', async
   for (const screen of ['atendimento', 'leituras']) {
     assert.equal((await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/${screen}`, headers: { cookie: admin } })).statusCode, 404, screen);
   }
+});
+
+test('o Fastify responde 404 à tela e às ações antigas das Opções da ficha, sem gravar', async () => {
+  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
+  const base = `/admin/c/${ctx.client.id}/leituras/opcoes`;
+  const before = await ctx.db.select().from(readingOptions);
+  assert.equal((await ctx.app.inject({ method: 'GET', url: base, headers: { cookie: admin } })).statusCode, 404);
+  for (const path of ['novo', `${before[0]!.id}/renomear`, `${before[0]!.id}/ocultar`, `${before[0]!.id}/mostrar`]) {
+    assert.equal((await ctx.app.inject({ method: 'POST', url: `${base}/${path}`, ...form(admin, { kind: 'motivo', name: 'De fora' }) })).statusCode, 404, path);
+  }
+  assert.deepEqual(await ctx.db.select().from(readingOptions), before);
 });
 
 test('NAD-02 AC2: o Fastify responde 404 ao relatório antigo', async () => {

@@ -5,7 +5,7 @@ import { formatDateBr, localDateTime } from '../lib/time.js';
 import { SITUATIONS, type ConversationRow } from '../services/conversationList.js';
 import type { ListForm } from '../services/conversationScreens.js';
 import type { ConversationDetail, DetailMessage } from '../services/conversationView.js';
-import { LEAD_QUALITIES, type OptionKind, type Rating, type ReadingOption } from '../db/schema.js';
+import { LEAD_QUALITIES, type Rating, type ReadingOption } from '../db/schema.js';
 import { OBSERVATION_MAX, type NoteView } from '../services/readingNotes.js';
 import { formatScore } from '../services/readingScore.js';
 import { BUCKETS, type Bucket } from '../services/attendance.js';
@@ -237,44 +237,4 @@ export function conversationPage(opts: { client: Client; detail: ConversationDet
         ${opts.extra ?? ''}
       </aside>
     </div>`;
-}
-
-const OPTION_TITLE: Record<OptionKind, { title: string; hint: string }> = {
-  motivo: { title: 'Motivos de perda', hint: 'Escolha única na ficha. Não aparece quando a conversa tem venda.' },
-  objecao: { title: 'Objeções', hint: 'Várias por ficha.' },
-  criterio: { title: 'Critérios de atendimento', hint: 'São seis e fixos: só dá para renomear. Cada um vale Fez 2, Parcial 1, Não fez 0.' },
-};
-
-export function readingOptionsPage(opts: { client: Client; options: Record<OptionKind, ReadingOption[]>; usage: Map<number, number>; msg?: SafeHtml | '' }): SafeHtml {
-  const base = `/admin/c/${opts.client.id}/leituras/opcoes`;
-  const card = (kind: OptionKind) => html`<section class="card">
-    <h3>${OPTION_TITLE[kind].title}</h3>
-    <p class="small muted">${OPTION_TITLE[kind].hint}</p>
-    ${opts.options[kind].map((o) => {
-      const used = opts.usage.get(o.id) ?? 0;
-      return html`<div class="row option-row">
-        <form method="post" action="${base}/${o.id}/renomear" class="inline">
-          <input name="name" value="${o.name}" maxlength="80" aria-label="Nome" required${o.hidden ? html` class="muted"` : ''}>
-          <button class="btn btn-secondary btn-small" type="submit">Renomear</button>
-        </form>
-        ${kind === 'criterio'
-          ? ''
-          : o.hidden
-            ? html`<form method="post" action="${base}/${o.id}/mostrar" class="inline"><span class="badge">Oculto</span><button class="btn btn-secondary btn-small" type="submit">Mostrar de novo</button></form>`
-            : html`<form method="post" action="${base}/${o.id}/ocultar" class="inline"><button class="btn btn-secondary btn-small" type="submit"${used ? html` data-confirm="Este item está em ${used} ficha${used > 1 ? 's' : ''}. Ocultar tira o item das novas fichas; as fichas já feitas continuam com ele."` : ''}>Ocultar</button></form>`}
-        <span class="small muted">${used ? `Em ${used} ficha${used > 1 ? 's' : ''}` : 'Sem uso'}</span>
-      </div>`;
-    })}
-    ${kind === 'criterio'
-      ? ''
-      : html`<form method="post" action="${base}/novo" class="row">
-          <input type="hidden" name="kind" value="${kind}">
-          <input name="name" placeholder="Novo item" maxlength="80" aria-label="Novo item" required>
-          <button class="btn btn-primary btn-small" type="submit">Adicionar</button>
-        </form>`}
-  </section>`;
-  return html`<div class="page-head"><h1>Opções da ficha</h1><a class="btn btn-secondary btn-small" href="/admin/c/${opts.client.id}/conversas">← Conversas</a></div>
-    <p class="muted small">As listas valem para todas as lojas. Ocultar um item o tira das novas fichas e mantém as fichas já feitas.</p>
-    ${opts.msg ?? ''}
-    <div class="stack">${card('motivo')}${card('objecao')}${card('criterio')}</div>`;
 }
