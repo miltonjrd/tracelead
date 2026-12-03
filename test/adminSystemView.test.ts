@@ -140,3 +140,49 @@ test('NAR-01 AC22: o código do Next não importa as regras que os serviços apl
   const rules = /\b(openContentStore|createExportFile|markFileImported|exportStats|saveConversationSettings|saveGoogleAdsSettings|clearGoogleAdsSettings|attendanceReport|readingReport|listConversations|drawConversations|saveNote|addOption|renameOption|hideOption|ignoreContact|clearConversation|runBackup|syncAdSpend|endConversation|conversationScreen|conversationDetail)\b/;
   for (const file of nextSources()) assert.doesNotMatch(readFileSync(file, 'utf8'), rules, file);
 });
+
+/** The server side of the admin in Next: where a rule would be rewritten. */
+const ADMIN_SERVER = ['web/lib/admin.ts', 'web/lib/adminAnalysis.ts', 'web/lib/adminSystem.ts', 'web/app/admin/api/[...rota]/route.ts', 'web/app/admin/[[...tela]]/page.tsx'];
+
+/** What each of them takes from `src/services`: a rule written again would drop or add a name here. */
+const SERVICES: Record<string, string[]> = {
+  'web/lib/admin.ts': ['contactsView', 'findStore', 'reportView', 'salesView', 'storesView', 'waitingView'],
+  'web/lib/adminAnalysis.ts': ['NOTE_MESSAGES', 'attendanceView', 'changeOption', 'conversationsView', 'findConversation', 'noteForm', 'optionsView', 'readingsView', 'saveNoteForm'],
+  'web/lib/adminSystem.ts': ['SYSTEM_MESSAGES', 'exportsView', 'findStore', 'formFields', 'generateExport', 'markImported', 'saveGoogleAdsForm', 'systemView'],
+  'web/app/admin/api/[...rota]/route.ts': [
+    'ADMIN_MESSAGES', 'PanelError', 'contactsView', 'createStore', 'deleteSale', 'findStore', 'isOrigem', 'reportView', 'salesView', 'saveSale', 'setClientActive', 'setOrigem', 'siteSnippet', 'storesView', 'waitingView',
+  ],
+  'web/app/admin/[[...tela]]/page.tsx': ['waitingCount'],
+};
+
+/** The names a source takes from `src/` as values, by whether they come from the services. */
+function imported(source: string) {
+  const services: string[] = [];
+  const others: string[] = [];
+  for (const [, type, names, from] of source.matchAll(/^(?:import|export)\s+(type\s+)?([^;]*?)\s+from\s+'([^']+)'/gm)) {
+    const path = /(?:^|\/)src\/(.+)$/.exec(from!)?.[1];
+    if (type || !path) continue;
+    const values = names!.replace(/[{}]/g, '').split(',').map((n) => n.trim()).filter((n) => n && !n.startsWith('type '));
+    (path.startsWith('services/') ? services : others).push(...values);
+  }
+  return { services: services.sort(), others };
+}
+
+test('NAR-01 AC22: o código do Next toma as regras dos serviços, sem consultar o banco nem refazer contas de período, filtro ou amostra', () => {
+  for (const file of ADMIN_SERVER) {
+    const source = readFileSync(file, 'utf8');
+    assert.deepEqual(imported(source), { services: [...SERVICES[file]!].sort(), others: [] }, file);
+    assert.doesNotMatch(source, /drizzle-orm|import\(|\brequire\(/, file);
+  }
+  // No file of the admin screens, on either side, does by itself what a rule needs: dates, bounds,
+  // ordering or cutting a list, and none of them reads `src/` other than the services and the labels.
+  const screens = [...new Set([...ADMIN_SERVER, ...nextSources(join('web', 'app', 'admin')), join('web', 'lib', 'worker.ts')])];
+  for (const file of screens) {
+    const source = readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /\bnew Date\b|\bDate\.(now|parse|UTC)\b|\bIntl\.|\btoLocale\w*\(|\bMath\.|\.sort\(|\.toSorted\(|\.splice\(|\bparseInt\(|\bparseFloat\(/, file);
+    assert.doesNotMatch(source, /\.slice\(\d*,/, file);
+    for (const [, type, from] of source.matchAll(/^import\s+(type\s+)?[^;]*?\s+from\s+'(?:\.\.\/)+src\/([^']+)'/gm)) {
+      if (!type && !ADMIN_SERVER.includes(file)) assert.match(from!, /^(services\/|views\/labels\.js$)/, file);
+    }
+  }
+});
