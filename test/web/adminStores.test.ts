@@ -61,6 +61,19 @@ test('NAD-01 AC17: loja que não existe responde 404 com a lista de clientes', a
   assert.deepEqual(problems, []);
 });
 
+test('NAD-01 AC17: o id escrito de outro jeito ("01", "1.0") não é loja, na tela como na API', async () => {
+  const id = admin.client.id;
+  for (const written of [`0${id}`, `${id}.0`]) {
+    for (const screen of ['', '/contatos', '/vendas']) {
+      const page = await raw(`/admin/c/${written}${screen}`);
+      assert.equal(page.res.status, 404, `${written}${screen}`);
+      const api = await raw(`/admin/api/lojas/${written}/${screen.slice(1) || 'relatorio'}`);
+      assert.equal(api.res.status, 404, `api ${written}${screen}`);
+    }
+  }
+  assert.equal((await raw(`/admin/c/${id}`)).res.status, 200);
+});
+
 test('NAD-01 AC18: com uma só loja /admin leva ao relatório dela; com duas ou com "todos" mostra a lista', async () => {
   const single = await raw('/admin');
   assert.deepEqual([single.res.status, single.res.headers.get('location')], [307, `/admin/c/${admin.client.id}`]);
@@ -71,6 +84,18 @@ test('NAD-01 AC18: com uma só loja /admin leva ao relatório dela; com duas ou 
   const two = await raw('/admin');
   assert.equal(two.res.status, 200);
   assert.match(two.body, /<h1>Clientes<\/h1>/);
+});
+
+test('NAD-01 AC18: chegar a /admin sem recarregar também leva à única loja, sem deixar /admin no histórico', async () => {
+  const { page } = await admin.window();
+  await open(admin, page, '/admin?todos=1');
+  await visit(page, '/admin');
+  await page.locator('main h1', { hasText: /^Semana de / }).waitFor();
+  assert.equal(address(page), `/admin/c/${admin.client.id}`);
+  await page.goBack();
+  await page.locator('main h1', { hasText: 'Clientes' }).waitFor();
+  assert.equal(address(page), '/admin?todos=1');
+  await inPlace(page);
 });
 
 test('NAD-02 AC13: Desativar e Reativar mudam a loja, os acessos, o rastreio e a conexão, sem recarregar nem confirmar', async () => {

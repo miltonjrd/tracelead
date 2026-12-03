@@ -42,8 +42,8 @@ export function listStores(db: Db): Promise<Client[]> {
 
 /** The store an address names, by its id as text; undefined when there is none. */
 export async function findStore(db: Db, id: string | number): Promise<Client | undefined> {
-  const n = Number(id);
-  return Number.isInteger(n) ? db.query.clients.findFirst({ where: eq(clients.id, n) }) : undefined;
+  // Only the id as it is written: "01", "1.0" or "1e0" name no store, for the page as for the api.
+  return /^[1-9]\d{0,14}$/.test(String(id)) ? db.query.clients.findFirst({ where: eq(clients.id, Number(id)) }) : undefined;
 }
 
 export interface StoresDto {

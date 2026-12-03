@@ -269,6 +269,18 @@ test('NAD-02 AC13: desativar encerra os acessos e a conexão do WhatsApp; reativ
   ctx.sessions.pause(ctx.client.id);
 });
 
+test('NAD-02 AC13: reativar uma loja da Cloud API não pede conexão ao worker', async () => {
+  await ctx.db.update(clients).set({ whatsappMode: 'cloud', active: false }).where(eq(clients.id, ctx.client.id));
+  try {
+    // This Next's worker never answers, so anything asked of it would come back as 502.
+    const { res, body } = await post(`${store()}/ativar`, {}, { server: alone });
+    assert.deepEqual([res.status, body.lojas[0].ativa], [200, true]);
+    assert.equal(await active(), true);
+  } finally {
+    await ctx.db.update(clients).set({ whatsappMode: 'baileys', active: true }).where(eq(clients.id, ctx.client.id));
+  }
+});
+
 test('NAD-02 AC14: sem o worker, desativar e reativar gravam e respondem 502 com a lista gravada', async () => {
   await alertStore(ctx.db, ctx.client);
   for (const [verb, ativa] of [['desativar', false], ['ativar', true]] as const) {

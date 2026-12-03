@@ -107,3 +107,22 @@ test('NAD-02 AC1 AC19: o menu leva à página sem recarregar, e a sessão vencid
   await page.clock.runFor(30_500);
   await page.waitForURL(`${admin.proxy.url}/login`);
 });
+
+test('NAD-02 AC20: a aba vista de novo atualiza a lista e a contagem sem esperar o intervalo', async () => {
+  const { page } = await admin.window();
+  await page.clock.install();
+  const seen = () => page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+
+  await open(admin, page, '/admin/sem-resposta');
+  await page.locator('.empty').waitFor();
+  await lead(a, 'Carla', 90);
+  await seen();
+  await page.locator('#sem-resposta li', { hasText: 'Carla' }).waitFor({ timeout: 5_000 });
+
+  // On a store's screen only the number of the menu is asked.
+  await open(admin, page, `/admin/c/${a.id}`);
+  await badge(page).filter({ hasText: '1' }).waitFor();
+  await lead(a, 'Dora', 90);
+  await seen();
+  await badge(page).filter({ hasText: '2' }).waitFor({ timeout: 5_000 });
+});

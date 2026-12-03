@@ -145,9 +145,15 @@ test('NAD-01 AC19: sem resposta agrupa por loja pelas regras das esperas, com o 
 
 test('NAD-01 AC19: o código do admin no Next não consulta o banco por conta própria', () => {
   const root = new URL('../web/app/admin/', import.meta.url);
-  const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
-  assert.ok(files.length > 0);
+  const screens = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
+  assert.ok(screens.length > 0);
+  // `web/lib/admin.ts` is where the first paint reads the screens.
+  const files = [...screens.map((f) => new URL(f, root)), new URL('../web/lib/admin.ts', import.meta.url)];
+  // Only types may come from the schema or the helpers: with a value of theirs a rule could be rebuilt here.
+  const valueImport = /^(?:import|export)\s+(?!type\b)(?:[^;'"]*?\bfrom\s+)?['"][^'"]*src\/(?:db|lib)\/|\bawait\s+import\(\s*['"][^'"]*src\/(?:db|lib)\//m;
   for (const file of files) {
-    assert.doesNotMatch(readFileSync(new URL(file, root), 'utf8'), /drizzle-orm|\.select\(|\.insert\(|\.update\(|\.delete\(|db\(\)\.query/, file);
+    const code = readFileSync(file, 'utf8');
+    assert.doesNotMatch(code, /drizzle-orm|\.select\(|\.insert\(|\.update\(|\.delete\(|db\(\)\.query/, file.pathname);
+    assert.doesNotMatch(code, valueImport, file.pathname);
   }
 });

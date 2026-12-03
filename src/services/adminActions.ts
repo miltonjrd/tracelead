@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { users, type Client } from '../db/schema.js';
 import { parseMoney } from '../lib/format.js';
-import { fromLocal, isIsoDate } from '../lib/time.js';
+import { addDays, fromLocal, isIsoDate } from '../lib/time.js';
 import { createClient, createUser, generatePassword } from './accounts.js';
 import { PanelError } from './panel.js';
 import { updateSale } from './sales.js';
@@ -70,7 +70,8 @@ export async function saveSale(db: Db, client: Client, saleId: number, input: Re
   const { valor, data, hora, telefone } = input;
   const cents = parseMoney(valor);
   if (cents === null) throw new PanelError('Valor inválido.');
-  if (!isIsoDate(data) || typeof hora !== 'string' || !/^\d{2}:\d{2}$/.test(hora)) throw new PanelError('Data ou hora inválida.');
+  // `fromLocal` would roll an impossible day or hour over into the next one: a real day reads back as itself.
+  if (!isIsoDate(data) || addDays(data, 0) !== data || typeof hora !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) throw new PanelError('Data ou hora inválida.');
   await updateSale(db, client, saleId, {
     valorCentavos: cents,
     soldAt: fromLocal(data, client.timezone, hora),

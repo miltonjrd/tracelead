@@ -181,3 +181,19 @@ test('NAD-01 AC17: vendas de uma loja que não existe respondem 404 com a lista 
   assert.equal(res!.status(), 404);
   await page.locator('h1', { hasText: 'Clientes' }).waitFor();
 });
+
+test('NAD-02 AC18: enquanto exclui, o mesmo "Excluir" não envia de novo', async () => {
+  const a = await sale('Ana');
+  const { page } = await admin.window();
+  await open(admin, page, base);
+  page.on('dialog', (d) => void d.accept());
+  const held = await hold(page, '**/admin/api/lojas/*/vendas/*/excluir');
+  await button(page, 'Ana', 'Excluir').click();
+  assert.equal(await button(page, 'Ana', 'Excluir').isDisabled(), true);
+  await button(page, 'Ana', 'Excluir').click({ force: true });
+  await page.waitForTimeout(500);
+  await held.release();
+  await notice(page, 'Venda excluída.');
+  assert.equal(held.seen.length, 1);
+  assert.equal(await stored(a.id), undefined);
+});

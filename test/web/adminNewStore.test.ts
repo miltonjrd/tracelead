@@ -99,6 +99,18 @@ test('NAD-02 AC15: recarregar a tela do cliente criado volta ao formulário; sem
   assert.equal(await page.locator('dl.facts').count(), 0);
 });
 
+test('NAD-02 AC15: sair da página esquece a senha provisória, mesmo que o navegador a guarde para voltar', async () => {
+  const { page } = await admin.window();
+  await open(admin, page, '/admin/novo');
+  await fill(page, 'De Saída', 'saida');
+  await create(page).click();
+  const password = (await page.locator('dl.facts code').textContent())!;
+  // What a browser fires when it leaves a document it keeps: the same page may be shown again as it was.
+  await page.evaluate("dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))");
+  await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
+  assert.ok(!(await page.content()).includes(password));
+});
+
 test('NAD-02 AC16: recusa mostra a mensagem de hoje, mantém o digitado e não cria nada', async () => {
   const { page } = await admin.window();
   await open(admin, page, '/admin/novo');

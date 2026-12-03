@@ -196,3 +196,32 @@ test('NAD-01 AC17: contatos de uma loja que não existe respondem 404 com a list
   assert.equal(res!.status(), 404);
   await page.locator('h1', { hasText: 'Clientes' }).waitFor();
 });
+
+test('NAD-02 AC18: enquanto ignora, o mesmo "Ignorar contato" não envia de novo', async () => {
+  await lead('Ana');
+  const { page } = await admin.window();
+  await open(admin, page, `${base}?filtro=todos`);
+  page.on('dialog', (d) => void d.accept());
+  const held = await hold(page, '**/admin/api/**/ignorar');
+  await ignore(page, 'Ana').click();
+  assert.equal(await ignore(page, 'Ana').isDisabled(), true);
+  await ignore(page, 'Ana').click({ force: true });
+  await page.waitForTimeout(500);
+  await held.release();
+  await notice(page, IGNORED);
+  assert.equal(held.seen.length, 1);
+});
+
+test('NAD-02 AC9: a recusa 404 de "Ignorar contato" mostra a frase dela, não a falha de rede', async () => {
+  const added = await lead('Ana');
+  const { page } = await admin.window();
+  await open(admin, page, `${base}?filtro=todos`);
+  await admin.db.delete(conversations);
+  await admin.db.delete(contacts).where(eq(contacts.id, added.contactId));
+  answer(page, true);
+  const reply = page.waitForResponse((r) => r.url().endsWith('/ignorar'));
+  await ignore(page, 'Ana').click();
+  assert.equal((await reply).status(), 404);
+  await notice(page, 'Contato não encontrado');
+  assert.equal(await page.locator('.flash', { hasText: NETWORK_ERROR }).count(), 0);
+});

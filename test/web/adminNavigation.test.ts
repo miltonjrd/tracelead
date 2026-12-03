@@ -6,7 +6,7 @@ import type { Page } from 'playwright';
 import { sales, sessions } from '../../src/db/schema.js';
 import { createClient } from '../../src/services/accounts.js';
 import { addLead, alertStore, MIN } from '../alertSeed.js';
-import { address, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { address, hold, inPlace, open, startAdmin, visit, type Admin } from './adminHarness.js';
 
 let admin: Admin;
 before(async () => {
@@ -98,4 +98,20 @@ test('NAD-02 AC19: com a sessão vencida, trocar de tela manda para /login', asy
   await admin.db.delete(sessions).where(eq(sessions.userId, admin.adminId));
   await link(page, 'Contatos').click();
   await page.waitForURL(`${admin.proxy.url}/login`);
+});
+
+test('NAD-02 AC7: ir para "Novo cliente", que não lê nada, abandona a leitura pendente', async () => {
+  const { page } = await admin.window();
+  await open(admin, page, `/admin/c/${admin.client.id}`);
+  const held = await hold(page, '**/admin/api/lojas');
+  await visit(page, '/admin?todos=1');
+  await page.locator('.skeleton').waitFor();
+  await visit(page, '/admin/novo');
+  await h1(page, 'Novo cliente');
+  await held.release();
+  await page.waitForTimeout(1_000);
+  assert.equal(await page.locator('main h1').textContent(), 'Novo cliente');
+  assert.equal(address(page), '/admin/novo');
+  assert.equal(held.seen.length, 1);
+  await inPlace(page);
 });
