@@ -113,8 +113,8 @@ O painel da loja está no Next (AD-003). O `/admin` continua em HTML do Fastify,
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NAD-01 | P1: As telas no Next | Tasks | In Progress |
-| NAD-02 | P1: Usar sem recarregar | Tasks | In Progress |
+| NAD-01 | P1: As telas no Next | Execute | Verified |
+| NAD-02 | P1: Usar sem recarregar | Execute | Verified |
 
 ## Differences from the source
 

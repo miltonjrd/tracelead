@@ -17,7 +17,15 @@
 - `Caddyfile.spike` mudou junto com o `Caddyfile`.
 - `convButtons.test.ts` (ENC-01 AC06): o POST virou chamada direta a `ignoreContact`; a afirmação "contato desconhecido não dá erro" não existe mais (a API responde 404). Conferir.
 
+- Verificador: 5 achados (um defeito real: datas e horas impossíveis eram gravadas por chamada direta à API), corrigidos em 21e17f5. `/admin/c/01` passou a ser loja inexistente.
+- Nome de um teste ajustado para a prova C22 (c01da80).
+- Telas: 14/14 iguais às capturas na rodada 1.
+- Não há segundo verificador: o veredito escrito em `verification.md` continua o da rodada.
+
 ## Pendências
+- A 390 px, campos de Novo cliente e Vendas se sobrepõem e passam da borda, como nas capturas. Mantido; decidir se corrige.
+- Linhas `n` da spec seguem como defaults.
+- `check_commit.py` avisa que `contacts-filters-in-place` está sem provas e verificador. Não mexi.
 - Nada publicado nem enviado ao remoto.
 
 ## Testes
