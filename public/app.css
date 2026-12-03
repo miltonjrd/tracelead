@@ -738,16 +738,19 @@ tbody tr:last-child td {
   gap: 10px;
 }
 
-/* A field is as wide as its column, not as its own size or its longest option. */
-.grid-form label {
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-}
+/* On a narrow window a field is as wide as its column, not as its own size or its longest option. Wider
+   ones keep the layout of the approved captures. */
+@media (max-width: 760px) {
+  .grid-form label {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
 
-.grid-form input,
-.grid-form select {
-  width: 100%;
-  min-width: 0;
+  .grid-form input,
+  .grid-form select {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 .code {
