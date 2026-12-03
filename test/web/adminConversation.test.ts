@@ -565,3 +565,39 @@ test('NAR-04 AC5: salvar a ficha com a outra página de mensagens pendente relê
   assert.equal(await obs(page).inputValue(), 'salvo na espera');
   assert.match((await page.locator('#ficha').textContent())!, /Salva em /);
 });
+
+/** A conversation with the note typed and not saved, whose session then ends; `kinds` are the warnings shown. */
+async function expiring(texts = 1) {
+  const c = await talk({ texts });
+  const { page, bctx } = await admin.window();
+  await open(admin, page, c.path);
+  await obs(page).fill('rascunho');
+  const kinds: string[] = [];
+  page.on('dialog', (d) => void (kinds.push(d.type()), d.dismiss()));
+  await bctx.clearCookies();
+  return { page, kinds };
+}
+
+async function atLogin(page: Page, kinds: string[]) {
+  await page.waitForURL('**/login');
+  assert.deepEqual([kinds, await notes()], [[], []]);
+}
+
+test('NAR-02 AC9: com a ficha não salva e a sessão vencida, salvar manda para /login sem o aviso de saída', async () => {
+  const { page, kinds } = await expiring();
+  await save(page).click();
+  await atLogin(page, kinds);
+});
+
+test('NAR-02 AC9: com a ficha não salva e a sessão vencida, a leitura de outra página manda para /login sem o aviso de saída', async () => {
+  const { page, kinds } = await expiring(201);
+  await page.getByRole('link', { name: '↑ Mensagens anteriores' }).click();
+  await atLogin(page, kinds);
+});
+
+test('NAR-02 AC9: com a ficha não salva e a sessão vencida, a consulta de "Sem resposta" manda para /login sem o aviso de saída', async () => {
+  const { page, kinds } = await expiring();
+  // Coming back to the tab asks at once, without waiting for the interval.
+  await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+  await atLogin(page, kinds);
+});
