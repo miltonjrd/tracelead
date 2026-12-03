@@ -92,3 +92,16 @@ Onde esta seção diverge das anteriores (largura a 1280 px, coluna de 304 px, c
 - Sobreposição de campos a 1280 px em Sistema e Conversas: consertar ou manter.
 - Critério NAR-06 AC1 (C64), acrescentado sem sua aprovação.
 - Como o gate trata as três capturas com estouro (refazê-las ou aceitar).
+
+## Depois das decisões do usuário
+- Resposta fora de ordem (`52c2d49`): hipótese confirmada por teste determinístico (`crossed`, em `adminHarness.ts`), vermelho antes em Opções, Exportações, Sistema e ficha. Gravações pendentes juntas agora terminam com uma releitura, e uma leitura pedida antes de uma ação responder é pedida de novo. Na ficha o caso era a releitura de "Limpar conversa" voltando por cima de "Salvar ficha". A resposta antiga pode aparecer por um instante antes da releitura.
+- NPC-EDGE 2 (`957ebe4`): reproduzido (1 em 10). Causa no produto: em `/painel/whatsapp`, a consulta de alertas e o `router.refresh()` da própria tela navegavam os dois para `/login`, e a segunda carga abortava a primeira. A segunda agora é recusada pela Navigation API; navegador sem ela segue como antes. O teste original não mudou; há um novo, determinístico.
+- Sobreposição a 1280 px (`66b8354`, AD-005): em Sistema os campos ficam em colunas de pelo menos 180 px (duas linhas de quatro; `sistema-desktop.png` desenha cinco e três). "usa o padrão do servidor" aparece inteiro a 1280 px. A 390 px continua cortado, como antes.
+- Capturas (`68afd08`): `conversa-desktop`, `conversas-mobile` e `sistema-mobile` refeitas em 1280, 390 e 390 px. Retiradas as `.running.png` dessas três, de `sistema-desktop` e de `conversas-desktop`.
+
+## Aberto depois das decisões
+- Telas a julgar por outro agente. `screens.md` não foi tocado e ainda cita as fotos retiradas.
+- `proofs.md`, `check_proofs` e a suíte inteira não foram rodados; `verification.md` segue FAIL.
+- NAR-06 AC1 (C64) segue sem aprovação.
+- Vendas e Clientes (etapa anterior) aplicam a resposta de cada gravação sem proteção contra ordem trocada. Não alterados.
+- Testes desta passada: `alerts.test.ts` 10/10 (13 testes) e `adminOptions.test.ts` 10/10 (12 testes); web afetados 380/380; typecheck e `web:build` sem erro.
