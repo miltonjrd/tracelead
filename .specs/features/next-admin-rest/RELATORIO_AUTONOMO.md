@@ -45,3 +45,6 @@
 - Suíte inteira no fim do lote 3: `npm run typecheck`, `npm run build` e `npm run web:build` limpos; `npm test` 534 de 534; `npm run test:web` 425 de 425 (cerca de 20 min); nenhum pulado.
 - Os 48 checks `run web` e o `run unit` têm teste com o id no nome, conferidos na saída do reporter spec.
 - Lote 1, só os afetados, todos passando: 317 testes de `test/` no fim de T5; 21 dos serviços novos após T6; `test/web/admin*.test.ts` 87 (86 na primeira rodada de T6, com um erro no teste novo, corrigido; o arquivo repetido passou 8/8); `results` e `worker` de `test/web/` 28. Typecheck e `web:build` limpos. A suíte inteira não rodou (fim da feature).
+
+## Fechamento
+- check_proofs em 364d00e: 49 provas com teste verdes, 14 fotos aguardando julgamento, build limpo. `Run web` saiu com 1 falha: `test/web/alerts.test.ts` NPC-EDGE 2 (`net::ERR_ABORTED` no `waitForURL`). Instável e anterior à feature: falhou 2 de 8 vezes em 4969c9c e 2 de 5 no HEAD. Teste não alterado.
