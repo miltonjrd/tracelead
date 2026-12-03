@@ -1,19 +1,19 @@
 # O resto do /admin no Next screens
 
 **Verifier**: independent sub-agent (author != verifier)
-**Round**: 1
+**Round**: 2
 
-Pictures retaken at 364d00e after `npm run web:build`, Chromium, 1280x800 and 390x844 at 1x, full page, on `startAdmin` with a temporary database and the walk seed.
+Round 2, at 9406a11, retook only `sistema-desktop` and `conversas-desktop`. Round 1 pictures taken at 364d00e after `npm run web:build`, Chromium, 1280x800 and 390x844 at 1x, full page, on `startAdmin` with a temporary database and the walk seed.
 
 | Screen | Compared with | Verdict | Finding |
 | --- | --- | --- | --- |
 | `captures/exportacoes-desktop.running.png` | `captures/exportacoes-desktop.png` | matches | none |
 | `captures/exportacoes-mobile.running.png` | `captures/exportacoes-mobile.png` | matches | none |
-| `captures/sistema-desktop.running.png` | `captures/sistema-desktop.png` | diverges | 2 rows differ |
+| `captures/sistema-desktop.running.png` | `captures/sistema-desktop.png` | matches | round 2: the 2 rows that differed are the same |
 | `captures/sistema-mobile.running.png` | `captures/sistema-mobile.png` | matches | none |
 | `captures/atendimento-desktop.running.png` | `captures/atendimento-desktop.png` | matches | none |
 | `captures/atendimento-mobile.running.png` | `captures/atendimento-mobile.png` | matches | none |
-| `captures/conversas-desktop.running.png` | `captures/conversas-desktop.png` | diverges | 1 row differs |
+| `captures/conversas-desktop.running.png` | `captures/conversas-desktop.png` | matches | round 2: the 1 row that differed is the same |
 | `captures/conversas-mobile.running.png` | `captures/conversas-mobile.png` | matches | none |
 | `captures/conversa-desktop.running.png` | `captures/conversa-desktop.png` | matches | none |
 | `captures/conversa-mobile.running.png` | `captures/conversa-mobile.png` | matches | none |
@@ -65,8 +65,8 @@ Pictures retaken at 364d00e after `npm run web:build`, Chromium, 1280x800 and 39
 | sentence `Roda todo dia às 6h…` and table Quando, Status, Detalhe with chip `erro`, `invalid_grant` | same | dates, times and the file or script identifiers follow the day and the run |
 | card `Configuração do Google Ads deste cliente`: title and intro with inline code | same |  |
 | eight config fields with these labels and values, five in the first row and three in the second | same |  |
-| config fields: width and overlap at 1280 px | differs | The capture draws the inputs at a fixed width, overlapping their neighbours, with `OAuth client secret` passing the card edge. The picture draws narrower inputs, separated, all inside the card. `Differences from the source` lists this fix only for 390 px. |
-| placeholder `usa o padrão do servidor` (Developer token, OAuth client secret, Refresh token) | differs | Cut off as `usa o padrão do servidc`; the capture shows the whole text. |
+| config fields: width and overlap at 1280 px | same | round 2: fixed-width inputs overlapping their neighbours, `OAuth client secret` passing the card edge, as the capture draws |
+| placeholder `usa o padrão do servidor` (Developer token, OAuth client secret, Refresh token) | same | round 2: whole text |
 | sentence about secret fields with the `google-auth` command | same |  |
 | buttons `Salvar` and `Voltar ao padrão do servidor` | same |  |
 | card `Análise de conversas`: intro, `Modo`, three radios with descriptions, `Conteúdo` selected | same |  |
@@ -155,7 +155,7 @@ Pictures retaken at 364d00e after `npm run web:build`, Chromium, 1280x800 and 39
 | title `Conversas` and button `Opções da ficha` on the right | same |  |
 | filter card: Buscar telefone ou nome, Última mensagem de, até, Origem, Resultado, Situação, Ficha, in this order | same |  |
 | filter grid: five fields in the first row, two in the second | same |  |
-| filter fields: width and overlap at 1280 px | differs | The capture draws `Buscar` under `Última mensagem de` and `Situação` under `Ficha` (overlap). The picture draws the four inputs narrower and separated. `Differences from the source` lists this fix only for 390 px. |
+| filter fields: width and overlap at 1280 px | same | round 2: `Buscar` under `Última mensagem de` and `Situação` under `Ficha`, as the capture draws |
 | buttons `Filtrar`, `Limpar filtros`; `Sortear [5] conversas sem ficha`; `Sortear conversas` | same |  |
 | sentence `4 conversas, da mais recente para a mais antiga.` | same |  |
 | table: Contato, Origem, Resultado, Ficha, Última mensagem, Falou por último | same |  |
@@ -296,7 +296,7 @@ Pictures retaken at 364d00e after `npm run web:build`, Chromium, 1280x800 and 39
 
 ## Notes
 
-- The three `differs` rows are one subject: at 1280 px the Next also removes the field overlap that the captures of Sistema and Conversas draw. The result looks like a repair, but AD-004 and `Differences from the source` limit it to 390 px (at 1280 px they name only the ficha side column). Either the user accepts it and the table gains that line, or the 1280 px layout goes back to the capture.
-- Ficha at 1280 px: counted as the listed difference. Fitting the column with a margin took 70 px from it, not 4 px, so the criteria radios wrap differently. Worth telling the user.
+- The three rows that differed in round 1 (fields at 1280 px in Sistema and Conversas) are the same in round 2.
+- Ficha at 1280 px, checked again at 9406a11 outside the rounds (verdict and inventory above are from round 1): the side column is now 374 px (x=840 to 1214), as wide as in the capture, and the criteria radios wrap as in the capture. The messages column gave up the space (608 to 538 px). Page `scrollWidth` 1280. Nothing there diverges beyond the listed difference; the notes in the `conversa-desktop` inventory about a 304 px column and the other wrap no longer describe the app.
 - Menu strip at 390 px: opening an address draws it from the start, as in the captures. Moving between screens by tapping keeps the strip where the tap left it, with the current item visible and underlined. That is not the state the captures draw and was not counted.
 - No page errors; at 390 px every one of the seven pages measured `scrollWidth` 390.
