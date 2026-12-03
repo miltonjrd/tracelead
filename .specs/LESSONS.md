@@ -200,6 +200,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: C60 (tests)
 - last seen: 2026-12-02T19:11:14Z
 
+### L-032 - A test that proves web/ repeats no service rule scans every file of the screen, not only its route
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-panel-store
+- evidence: next-panel-store C3 (web)
+- last seen: 2026-12-03T01:23:27Z
+
+### L-033 - Assert every conditional line a screen can show, including the ones that need a special data state
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-panel-store
+- evidence: next-panel-store resultsDto aguardando (web)
+- last seen: 2026-12-03T01:23:27Z
+
+### L-034 - A new client-side read gets its own tests for expired session and for overlapping an action in flight
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-panel-store
+- evidence: next-panel-store use-contacts showFirstPage (web)
+- last seen: 2026-12-03T01:23:27Z
+
+### L-035 - Prove browser retry intervals with the Playwright clock, never with wall-clock gaps
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `test/web` · harmful: 0
+- features: next-panel-store
+- evidence: next-panel-store NPS-01 AC8 (test/web)
+- last seen: 2026-12-03T01:23:27Z
+
+### L-036 - Give seeded rows explicit timestamps when the test asserts their order
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `test/web` · harmful: 0
+- features: next-panel-store
+- evidence: next-panel-store NPS-05 AC3 (test/web)
+- last seen: 2026-12-03T01:23:27Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

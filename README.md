@@ -9,7 +9,7 @@ Liga **anúncio → conversa no WhatsApp → venda** e devolve leads e vendas ao
 - Em **Resultados** (`/painel/resultados`) a loja vê os números de um período, com atalhos Hoje · Ontem · 7 · 30 · 90 dias.
 - O admin (`/admin`) vê o relatório semanal, corrige vendas, gera os CSVs "Lead WhatsApp" e "Venda WhatsApp" e acompanha backup e sincronização de gasto. Também analisa o atendimento de cada loja: tempo de resposta, conversas sem resposta, follow-up e, se a loja autorizar, a leitura das conversas com texto e áudio.
 
-Stack: Node 22+ · Fastify · HTMX · Next.js (a lista de contatos e a tela do WhatsApp, em `web/`) · SQLite (Drizzle ORM) · Caddy · Docker Compose.
+Stack: Node 22+ · Fastify · HTMX · Next.js (o painel da loja, em `web/`) · SQLite (Drizzle ORM) · Caddy · Docker Compose.
 
 ## Rodar localmente
 

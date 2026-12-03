@@ -28,12 +28,12 @@
 
 ## Handoff
 
-- **Feature**: next-panel-contacts (`.specs/features/next-panel-contacts`)
-- **Phase / Task**: fechada em 2026-12-02; `validate_verification.py next-panel-contacts` saiu com 0
-- **Completed**: T1-T38, Verifier (7 achados corrigidos), telas iguais às capturas; 84 provas verdes em 9e44d2a
+- **Feature**: next-panel-store (`.specs/features/next-panel-store`)
+- **Phase / Task**: fechada em 2026-12-02; `validate_verification.py next-panel-store` saiu com 0
+- **Completed**: T1-T19, Verifier (4 lacunas de teste fechadas), telas iguais às capturas; 67 provas verdes em 96a7b65
 - **In-progress** (file:line): none
-- **Next step**: publicar só com o aval do usuário; depois, especificar a etapa 2 (Resultados e Funil)
+- **Next step**: publicar as etapas 1 e 2 só com o aval do usuário
 - **Blockers**: nenhum
-- **Open points**: "Alterar origem" não grava ao escolher "Site" em contato "Anúncio" sem clique; o aviso de contatos novos recarrega a página; assumptions com confirmed = n na spec.md; texto novo "Esse contato já foi marcado como vendido." sem confirmação do usuário; segunda venda numa aba desatualizada não grava, mas o aviso mostra o valor digitado nela com "Desfazer"
+- **Open points**: assumptions com confirmed = n na spec.md; a prova `run unit | ✔ ALRT C13` de unanswered-lead-alert aponta para um teste que agora fica em test/web; a parte de loja do public/alerts.js ficou sem uso
 - **Uncommitted files**: none
 - **Branch**: feat/nextjs-spike

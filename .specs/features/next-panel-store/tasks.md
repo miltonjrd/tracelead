@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/next-panel-store/design.md`
-**Status**: Approved
+**Status**: Done
 **Approved**: 2026-12-02 - user: "Executa em sub agentes"
 **Build**: `npm run typecheck; npm run build; npm run web:build`
 **Run unit**: `npx tsx --test --test-reporter=spec test/*.test.ts`

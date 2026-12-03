@@ -213,12 +213,12 @@ Dimensões: validação (nome de etapa, período, valor guardado), falhas, repet
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NPS-01 | P1: Resultados no Next | Execute | Implemented |
-| NPS-02 | P1: Período lembrado | Execute | Implemented |
-| NPS-03 | P1: Funil sem recarregar | Execute | Implemented |
-| NPS-04 | P1: Tela de WhatsApp com o visual de hoje | Execute | Implemented |
-| NPS-05 | P1: Pendências de Contatos | Execute | Implemented |
-| NPS-06 | P1: Acesso, menu e troca das rotas | Execute | Implemented |
+| NPS-01 | P1: Resultados no Next | Execute | Verified |
+| NPS-02 | P1: Período lembrado | Execute | Verified |
+| NPS-03 | P1: Funil sem recarregar | Execute | Verified |
+| NPS-04 | P1: Tela de WhatsApp com o visual de hoje | Execute | Verified |
+| NPS-05 | P1: Pendências de Contatos | Execute | Verified |
+| NPS-06 | P1: Acesso, menu e troca das rotas | Execute | Verified |
 
 **Coverage:** 6 total, 6 mapped to tasks, 0 unmapped
 

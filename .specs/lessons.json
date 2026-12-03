@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 32,
+  "next_id": 37,
   "lessons": [
     {
       "id": "L-001",
@@ -563,6 +563,96 @@
       ],
       "created": "2026-12-02T19:11:14Z",
       "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-032",
+      "key": "weak_test::a test that proves web repeats no service rule scans every file of the screen not only its route",
+      "text": "A test that proves web/ repeats no service rule scans every file of the screen, not only its route",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store C3 (web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-033",
+      "key": "weak_test::assert every conditional line a screen can show including the ones that need a special data state",
+      "text": "Assert every conditional line a screen can show, including the ones that need a special data state",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store resultsDto aguardando (web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-034",
+      "key": "weak_test::a new client side read gets its own tests for expired session and for overlapping an action in flight",
+      "text": "A new client-side read gets its own tests for expired session and for overlapping an action in flight",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store use-contacts showFirstPage (web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-035",
+      "key": "gate_fail::prove browser retry intervals with the playwright clock never with wall clock gaps",
+      "text": "Prove browser retry intervals with the Playwright clock, never with wall-clock gaps",
+      "signal": "gate_fail",
+      "scope": "test/web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store NPS-01 AC8 (test/web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-036",
+      "key": "gate_fail::give seeded rows explicit timestamps when the test asserts their order",
+      "text": "Give seeded rows explicit timestamps when the test asserts their order",
+      "signal": "gate_fail",
+      "scope": "test/web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store NPS-05 AC3 (test/web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
     }
   ]
 }
