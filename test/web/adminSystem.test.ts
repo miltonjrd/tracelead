@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { Page } from 'playwright';
-import { clients, jobRuns, users } from '../../src/db/schema.js';
+import { clicks, clients, jobRuns, users } from '../../src/db/schema.js';
 import { createClient } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { loadAuthState } from '../../src/services/whatsappAuthState.js';
@@ -205,6 +205,27 @@ test('NAR-03 AC10: "Desconectar" desconecta a loja, mostra o estado novo e "What
   assert.equal(await card.getByRole('button', { name: 'Desconectar' }).count(), 0);
   assert.deepEqual([asked, sock.loggedOut, admin.sessions.status(admin.client.id).state], [0, true, 'desconectado']);
   await inPlace(page);
+});
+
+test('NAR-01 AC19: WhatsApp conectado que pode ter parado de receber mostra "Confira a conexão." com os motivos', async () => {
+  const saved = await loadAuthState(admin.db, admin.client.id);
+  saved.state.creds.me = { id: '5511999990000:3@s.whatsapp.net', name: 'Loja' };
+  await saved.saveCreds();
+  await admin.sessions.connect(admin.client.id);
+  admin.fake.last().open('5511999990000:3@s.whatsapp.net');
+  // Five clicks in the last day and not one message: the reason of `connectionHealth`.
+  await admin.db.insert(clicks).values(Array.from({ length: 5 }, (_, i) => ({ clientId: admin.client.id, ref: `SAU${i}`, createdAt: Date.now() - 60_000 })));
+  try {
+    const page = await screen();
+    const box = section(page, 'WhatsApp (Baileys)').getByRole('alert');
+    const text = (await box.textContent())!;
+    assert.ok(text.startsWith('Confira a conexão. O WhatsApp aparece como conectado, mas pode ter parado de receber.'), text);
+    assert.ok(text.endsWith('Se alguém já mandou mensagem e ela não apareceu, desconecte e conecte de novo escaneando o QR code.'), text);
+    assert.deepEqual(await box.locator('li').allTextContents(), ['5 cliques no WhatsApp nas últimas 24 h e nenhuma mensagem recebida.']);
+  } finally {
+    await admin.db.delete(clicks);
+    await admin.sessions.disconnect(admin.client.id);
+  }
 });
 
 test('NAR-03 AC11: "Fazer backup agora" e "Sincronizar agora" que terminam bem atualizam a tabela e mostram "Concluído."', async () => {

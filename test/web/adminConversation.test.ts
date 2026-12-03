@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { Page } from 'playwright';
-import { clients, contacts, conversationBlocks, conversationMessages, conversations, readingNotes, users } from '../../src/db/schema.js';
+import { clients, contacts, conversationBlocks, conversationMessages, conversations, readingNotes, sales, users } from '../../src/db/schema.js';
 import { createClient } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { listOptions, saveNote } from '../../src/services/readingNotes.js';
@@ -600,4 +600,16 @@ test('NAR-02 AC9: com a ficha não salva e a sessão vencida, a consulta de "Sem
   // Coming back to the tab asks at once, without waiting for the interval.
   await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
   await atLogin(page, kinds);
+});
+
+test('NAR-01 AC19: conversa com venda não oferece "Motivo de perda" e diz por quê', async () => {
+  const c = await talk();
+  const now = Date.now();
+  await admin.db.insert(sales).values({ clientId: admin.client.id, contactId: c.contactId, valorCentavos: 1000, soldAt: now, createdAt: now, updatedAt: now });
+  const page = await screen(c.path);
+  await page.getByText('A conversa tem venda, então não há motivo de perda.').waitFor();
+  assert.equal(await page.getByLabel('Motivo de perda').count(), 0);
+  await save(page).click();
+  await notice(page, 'Ficha salva.');
+  assert.equal((await notes())[0]!.lossReasonId, null);
 });
