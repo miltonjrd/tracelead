@@ -1,22 +1,19 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '../db/client.js';
 import type { Client } from '../db/schema.js';
-import { addDays, fromLocal, isIsoDate, localDate } from '../lib/time.js';
-import { LEAD_QUALITIES, OPTION_KINDS, ORIGENS, RATINGS, type LeadQuality, type OptionKind, type Rating } from '../db/schema.js';
-import { conversations as conversationsTable } from '../db/schema.js';
-import { and, eq } from 'drizzle-orm';
+import { LEAD_QUALITIES, OPTION_KINDS, RATINGS, type LeadQuality, type OptionKind, type Rating } from '../db/schema.js';
 import { changeOption, OPTION_MESSAGES, storePeriod, type OptionAction } from '../services/analysisView.js';
 import { attendanceReport } from '../services/attendance.js';
-import { drawConversations, listConversations, SITUATIONS, type ConversationFilters, type Situation } from '../services/conversationList.js';
+import { drawConversations, listConversations } from '../services/conversationList.js';
+import { endConversation, listFilters, NOTE_MESSAGES, noteFromBody } from '../services/conversationScreens.js';
 import { conversationAudio, conversationDetail } from '../services/conversationView.js';
-import { clearConversation, ignoreContact } from '../services/conversations/lifecycle.js';
 import type { ContentStore } from '../services/conversations/contentStore.js';
 import { html } from '../lib/html.js';
 import { flash, page } from '../views/layout.js';
-import { conversationHasSale, listOptions, loadNote, saveNote, usageByOption, type NoteInput, type NoteView } from '../services/readingNotes.js';
+import { conversationHasSale, listOptions, loadNote, saveNote, usageByOption, type NoteView } from '../services/readingNotes.js';
 import { scoreNote } from '../services/readingScore.js';
 import { readingReport } from '../services/readingReport.js';
-import { attendancePage, conversationPage, readingsPage, conversationsPage, readingOptionsPage, type ListForm } from '../views/conversations.js';
+import { attendancePage, conversationPage, readingsPage, conversationsPage, readingOptionsPage } from '../views/conversations.js';
 import { adminKit } from './adminKit.js';
 import { requireRole } from './auth.js';
 
@@ -25,9 +22,7 @@ type Req = FastifyRequest<{ Params: { cid: string; id?: string }; Querystring: R
 // Fixed texts for ?ok=, so the query string can't inject arbitrary messages.
 const CONVERSATION_MESSAGES: Record<string, string> = {
   ...OPTION_MESSAGES,
-  fichaSalva: 'Ficha salva.',
-  limpa: 'Conversa limpa: o texto e os áudios foram apagados e o número não será mais registrado.',
-  ignorada: 'Contato ignorado: a conversa foi apagada e o número não será mais registrado.',
+  ...NOTE_MESSAGES,
 };
 
 export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; contentStore?: ContentStore | null }) {
@@ -58,24 +53,11 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     const client = await loadClient(req, reply);
     if (!client) return;
     const q = req.query;
-    const pick = <T extends string>(value: string | undefined, allowed: readonly T[]): T | undefined => (allowed.includes(value as T) ? (value as T) : undefined);
-    const de = isIsoDate(q.de) ? q.de : '';
-    const ate = isIsoDate(q.ate) ? q.ate : '';
-    const n = Math.min(50, Math.max(1, Math.floor(Number(q.n)) || 5));
-    const filters: ConversationFilters = {
-      from: de ? fromLocal(de, client.timezone) : undefined,
-      to: ate ? fromLocal(addDays(ate, 1), client.timezone) : undefined,
-      origem: pick(q.origem, ORIGENS),
-      resultado: pick(q.resultado, ['aberto', 'vendeu', 'nao_comprou'] as const),
-      situacao: pick<Situation>(q.situacao, SITUATIONS),
-      ficha: pick(q.ficha, ['sem', 'com'] as const),
-      q: (q.q ?? '').slice(0, 80),
-    };
-    const form: ListForm = { de, ate, origem: filters.origem ?? '', resultado: filters.resultado ?? '', situacao: filters.situacao ?? '', ficha: filters.ficha ?? '', q: filters.q ?? '', n };
+    const { filters, form } = listFilters(client, q);
     const drawn = q.acao === 'sortear';
     const pageNo = Math.floor(Number(q.pagina)) || 1;
     const result = drawn
-      ? await drawConversations(db, client, filters, n).then((rows) => ({ rows, total: rows.length, pages: 1, page: 1 }))
+      ? await drawConversations(db, client, filters, form.n).then((rows) => ({ rows, total: rows.length, pages: 1, page: 1 }))
       : await listConversations(db, client, filters, pageNo).then((r) => ({ ...r, page: Math.min(Math.max(1, pageNo), r.pages) }));
     const ok = req.query.ok && CONVERSATION_MESSAGES[req.query.ok];
     return render(req, reply, client, 'conversas', 'Conversas', conversationsPage({ client, form, ...result, drawn, msg: flash('ok', ok) }));
@@ -97,27 +79,6 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
       objecoes: await listOptions(db, 'objecao', { includeHidden: true }),
       criterios: await listOptions(db, 'criterio', { includeHidden: true }),
       hasSale: await conversationHasSale(db, client, conversationId),
-    };
-  }
-
-  /** What the form posted, as a note input; unknown values are dropped by the service, not trusted here. */
-  function noteFromBody(body: Record<string, string | string[] | undefined>): NoteInput {
-    const list = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
-    const criteria: Record<number, Rating> = {};
-    for (const [key, value] of Object.entries(body)) {
-      const m = /^crit_(\d+)$/.exec(key);
-      if (m && typeof value === 'string' && value) criteria[Number(m[1])] = value as Rating;
-    }
-    const lead = typeof body.lead === 'string' && body.lead ? (body.lead as LeadQuality) : null;
-    const reason = typeof body.motivo === 'string' && body.motivo ? Number(body.motivo) : null;
-    return {
-      leadQuality: lead,
-      lossReasonId: reason,
-      objectionIds: list(body.objecao).map(Number).filter(Number.isInteger),
-      criteria,
-      goodExample: Boolean(body.bom),
-      needsTraining: Boolean(body.treino),
-      observation: typeof body.obs === 'string' ? body.obs : '',
     };
   }
 
@@ -153,16 +114,10 @@ export async function conversationRoutes(app: FastifyInstance, opts: { db: Db; c
     app.post(`/admin/c/:cid/conversas/:id/${action}`, async (req: Req, reply) => {
       const client = await loadClient(req, reply);
       if (!client) return;
-      const conv = await db.query.conversations.findFirst({
-        where: and(eq(conversationsTable.id, Number(req.params.id)), eq(conversationsTable.clientId, client.id)),
-      });
-      if (!conv) return reply.code(404).type('text/html').send(notFoundPage(req));
-      if (action === 'limpar') {
-        await clearConversation({ db, store }, client.id, conv.phone);
-        return reply.redirect(`/admin/c/${client.id}/conversas/${conv.id}?ok=limpa`, 303);
-      }
-      await ignoreContact({ db, store }, client.id, conv.phone);
-      return reply.redirect(`/admin/c/${client.id}/conversas?ok=ignorada`, 303);
+      const done = await endConversation(db, store, client, req.params.id ?? '', action);
+      if (!done) return reply.code(404).type('text/html').send(notFoundPage(req));
+      const path = action === 'limpar' ? `conversas/${Number(req.params.id)}` : 'conversas';
+      return reply.redirect(`/admin/c/${client.id}/${path}?ok=${done.chave}`, 303);
     });
   }
 

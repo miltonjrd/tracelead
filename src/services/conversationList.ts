@@ -75,7 +75,7 @@ function conditions(client: Client, f: ConversationFilters): SQL[] {
   return where;
 }
 
-async function load(db: Db, client: Client, f: ConversationFilters) {
+async function load(db: Db, client: Client, f: ConversationFilters, ids?: number[]) {
   return db
     .select({
       id: conversations.id,
@@ -94,7 +94,7 @@ async function load(db: Db, client: Client, f: ConversationFilters) {
     .from(conversations)
     .leftJoin(contacts, and(eq(contacts.clientId, conversations.clientId), eq(contacts.phone, conversations.phone)))
     .leftJoin(readingNotes, eq(readingNotes.conversationId, conversations.id))
-    .where(and(...conditions(client, f)))
+    .where(and(...conditions(client, f), ids ? inArray(conversations.id, ids) : undefined))
     .orderBy(desc(conversations.lastMessageAt), desc(conversations.id));
 }
 
@@ -166,4 +166,11 @@ export async function drawConversations(db: Db, client: Client, filters: Convers
   }
   const count = Math.max(0, Math.min(Math.floor(n) || 0, pool.length));
   return withScores(db, pool.slice(0, count));
+}
+
+/** These conversations of the store, in the order of `ids`; the ones that are gone are left out. */
+export async function conversationsByIds(db: Db, client: Client, ids: number[]): Promise<ConversationRow[]> {
+  if (!ids.length) return [];
+  const found = new Map((await load(db, client, {}, ids)).map((r) => [r.id, r]));
+  return withScores(db, ids.flatMap((id) => found.get(id) ?? []));
 }

@@ -124,8 +124,8 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] Lista, amostra por ids (sem as que sumiram, na ordem), ficha e leitura do formulário
-- [ ] Gate `quick` passa
+- [x] Lista, amostra por ids (sem as que sumiram, na ordem), ficha e leitura do formulário
+- [x] Gate `quick` passa
 
 **Tests**: integration
 **Gate**: quick

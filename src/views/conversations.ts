@@ -3,7 +3,8 @@ import { formatMoney, formatPhone } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import { formatDateBr, localDateTime } from '../lib/time.js';
 import type { Period } from '../services/analysisView.js';
-import { SITUATIONS, type ConversationFilters, type ConversationRow, type Situation } from '../services/conversationList.js';
+import { SITUATIONS, type ConversationRow } from '../services/conversationList.js';
+import { CONFIRMATIONS, KIND_LABEL, QUALITY_LABEL, RATING_LABEL, SITUATION_LABEL, type ListForm } from '../services/conversationScreens.js';
 import type { ConversationDetail, DetailMessage } from '../services/conversationView.js';
 import { LEAD_QUALITIES, type OptionKind, type Rating, type ReadingOption } from '../db/schema.js';
 import { OBSERVATION_MAX, type NoteView } from '../services/readingNotes.js';
@@ -131,27 +132,6 @@ function localDay(ts: number, client: Client): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: client.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
 }
 
-export const SITUATION_LABEL: Record<Situation, string> = {
-  sem_resposta: 'Sem resposta da loja',
-  lenta: 'Primeira resposta acima de 30 min',
-  parada: 'Parada há mais de 24 h',
-  followup: 'Com follow-up',
-};
-
-const QUALITY_LABEL = { bom: 'Lead bom', medio: 'Lead médio', ruim: 'Lead ruim' } as const;
-
-/** What the list form sent, as the form shows it again (dates are ISO days, the rest are the raw values). */
-export interface ListForm {
-  de: string;
-  ate: string;
-  origem: string;
-  resultado: string;
-  situacao: string;
-  ficha: string;
-  q: string;
-  n: number;
-}
-
 function dateTimeShort(ts: number, client: Client): string {
   const [d, t] = localDateTime(ts, client.timezone).split(' ');
   return `${formatDateBr(d!)} ${t!.slice(0, 5)}`;
@@ -232,8 +212,6 @@ export function conversationsPage(opts: {
       : ''}`;
 }
 
-const KIND_LABEL = { texto: 'Texto', audio: 'Áudio', imagem: 'Imagem', video: 'Vídeo', documento: 'Documento', figurinha: 'Figurinha', outro: 'Mensagem' } as const;
-
 function messageBody(m: DetailMessage, base: string, conversationId: number): SafeHtml {
   const b = m.body;
   switch (b.type) {
@@ -266,8 +244,6 @@ export interface ReadingFormData {
   /** The contact has a sale: the loss reason is left out. */
   hasSale: boolean;
 }
-
-const RATING_LABEL: Record<Rating, string> = { fez: 'Fez', parcial: 'Parcial', nao_fez: 'Não fez', na: 'Não se aplica' };
 
 function readingForm(client: Client, conversationId: number, f: ReadingFormData): SafeHtml {
   const n = f.note;
@@ -352,10 +328,10 @@ export function conversationPage(opts: { client: Client; detail: ConversationDet
           <h3>Encerrar análise</h3>
           <p class="small muted">Nenhuma das duas desfaz o que já foi apagado. Contato, funil, vendas e exportações não mudam.</p>
           <form method="post" action="${base}/${d.id}/limpar" class="stack">
-            <button class="btn btn-secondary" type="submit" data-confirm="Limpar esta conversa? O texto e os áudios são apagados agora e as próximas mensagens deste número não serão mais registradas. Horários e ficha ficam. Isto não pode ser desfeito.">Limpar conversa</button>
+            <button class="btn btn-secondary" type="submit" data-confirm="${CONFIRMATIONS.limpar}">Limpar conversa</button>
           </form>
           <form method="post" action="${base}/${d.id}/ignorar" class="stack">
-            <button class="btn btn-danger" type="submit" data-confirm="Ignorar este contato? Texto, áudios, horários e ficha desta conversa são apagados e as próximas mensagens deste número não serão mais registradas. Isto não pode ser desfeito.">Ignorar contato</button>
+            <button class="btn btn-danger" type="submit" data-confirm="${CONFIRMATIONS.ignorar}">Ignorar contato</button>
           </form>
         </section>
         ${opts.extra ?? ''}
