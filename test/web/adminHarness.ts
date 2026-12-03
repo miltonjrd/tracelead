@@ -20,7 +20,7 @@ export async function startAdmin() {
   const dir = mkdtempSync(join(tmpdir(), 'tracelead-telas-'));
   const content = openContentStore({ dbPath: join(dir, 'c.db'), audioDir: join(dir, 'audio'), key: randomBytes(32) });
   const startApi = async (port: number) =>
-    (await startInternalApi({ token: TOKEN, port, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content }))!;
+    (await startInternalApi({ token: TOKEN, port, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content, config: ctx.config }))!;
   let api = await startApi(0);
   const apiPort = (api.server.address() as { port: number }).port;
   const next = await startNext({ DATABASE_PATH: ctx.path, INTERNAL_API_TOKEN: TOKEN, INTERNAL_API_URL: `http://127.0.0.1:${apiPort}`, BASE_URL: 'http://loja.exemplo' });

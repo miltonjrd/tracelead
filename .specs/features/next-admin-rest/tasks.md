@@ -198,10 +198,10 @@ T14 → T15 → T16
 
 **Done when**:
 
-- [ ] `captures/exportacoes-desktop.png` e `captures/exportacoes-mobile.png`
-- [ ] Caddy passa a rota; a tela e os POSTs saem do Fastify; o CSV fica
-- [ ] Skeleton, repetição, abandono, falha de gravação, envio único e login provados nesta tela
-- [ ] Gate `full` passa
+- [x] `captures/exportacoes-desktop.png` e `captures/exportacoes-mobile.png`
+- [x] Caddy passa a rota; a tela e os POSTs saem do Fastify; o CSV fica
+- [x] Skeleton, repetição, abandono, falha de gravação, envio único e login provados nesta tela
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full
@@ -576,5 +576,5 @@ Proof: run web | ✔ NAR-05 AC5:
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** lote 1 (T1-T6) returned
+**Dispatched:** lote 1 (T1-T6) returned; lote 2 (T7-T11) em 9d63075
 **Walked:** none

@@ -1,6 +1,7 @@
 import { listStages } from '../src/services/funnel.js';
 import { saveSale } from '../src/services/adminActions.js';
 import { reportView, storesView } from '../src/services/adminView.js';
+import { exportsView, generateExport } from '../src/services/adminSystemView.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
@@ -130,16 +131,13 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
   // The report screen is Next's (`web/adminReport.test.ts`); this is what it draws.
   assert.match(JSON.stringify(await reportView(ctx.db, ctx.client)), /Campanha X/);
 
-  for (const tipo of ['lead', 'venda']) {
-    const r = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/exportacoes`, ...form(cookie, { tipo }) });
-    assert.match(r.headers.location as string, /ok=arquivo/);
-  }
-  const again = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/exportacoes`, ...form(cookie, { tipo: 'venda' }) });
-  assert.match(again.headers.location as string, /ok=vazio/, 'não exporta a mesma venda duas vezes');
+  // The exports screen is Next's (`web/adminExports.test.ts`); these are the button and the list it draws.
+  for (const tipo of ['lead', 'venda']) assert.equal(generateExport(ctx.db, ctx.client, tipo)?.chave, 'arquivo');
+  assert.equal(generateExport(ctx.db, ctx.client, 'venda')?.chave, 'vazio', 'não exporta a mesma venda duas vezes');
 
-  const list = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes`, headers: { cookie } });
-  const files = [...list.body.matchAll(/exportacoes\/((lead|venda)-[\w-]+\.csv)"/g)].map((m) => m[1]!);
+  const files = (await exportsView(ctx.db, ctx.config, ctx.client)).arquivos.map((f) => f.arquivo);
   assert.equal(files.length, 2);
+  for (const file of files) assert.match(file, /^(lead|venda)-[\w-]+\.csv$/);
 
   const venda = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes/${files.find((f) => f.startsWith('venda'))}`, headers: { cookie } });
   assert.equal(venda.headers['content-type'], 'text/csv; charset=utf-8');

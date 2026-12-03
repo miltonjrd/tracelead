@@ -1,3 +1,4 @@
+import { exportsView } from '../src/services/adminSystemView.js';
 import { contactsView, reportView, salesView } from '../src/services/adminView.js';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -119,7 +120,6 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
   await s.db.insert(exportsTable).values({ clientId: s.client.id, tipo: 'lead', referenciaId: contact!.id, arquivo: 'lead-x.csv', gclid: 'G1', conversaoEm: Date.now(), exportadoEm: Date.now() });
   const urls = [
     `/admin/c/${s.client.id}/atendimento`, `/admin/c/${s.client.id}/conversas`,
-    `/admin/c/${s.client.id}/exportacoes`,
     `/admin/c/${s.client.id}/exportacoes/lead-x.csv`, `/admin/c/${s.client.id}/sistema`,
   ];
   for (const url of urls) {
@@ -127,6 +127,11 @@ test('ARQ-01 AC10: texto e áudio não aparecem no painel, nos CSVs, nos relató
     assert.ok(res.statusCode < 400, `${url} deu ${res.statusCode}`);
     assert.ok(!res.rawPayload.includes(SECRET_TEXT) && !res.rawPayload.includes(SECRET_AUDIO), `${url} mostrou o conteúdo`);
   }
+  // And the admin's exports, a screen of Next.
+  const clientE = (await s.db.query.clients.findFirst({ where: eq(clients.id, contact!.clientId) }))!;
+  const arquivos = JSON.stringify(await exportsView(s.db, s.config, clientE));
+  assert.ok(arquivos.includes('lead-x.csv'), 'o arquivo está na lista das exportações');
+  assert.ok(!arquivos.includes(SECRET_TEXT) && !arquivos.includes(SECRET_AUDIO), 'as exportações mostraram o conteúdo');
   // And the admin's sales.
   const clientS = (await s.db.query.clients.findFirst({ where: eq(clients.id, contact!.clientId) }))!;
   await s.db.insert(sales).values({ clientId: clientS.id, contactId: contact!.id, valorCentavos: 100, soldAt: Date.now(), createdAt: Date.now(), updatedAt: Date.now() });

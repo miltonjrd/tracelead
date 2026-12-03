@@ -1,9 +1,11 @@
 // @jsxRuntime automatic
 'use client';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import type { ExportsDto } from '../../../src/services/adminSystemView.js';
 import type { ContactsDto, ReportDto, SalesDto, StoresDto, WaitingDto } from '../../../src/services/adminView.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
 import { ContactsView } from './contacts-view.js';
+import { ExportsView } from './exports-view.js';
 import { AdminMenu } from './menu.js';
 import { NewStoreView, type CreatedStore } from './new-store-view.js';
 import { ReportView } from './report-view.js';
@@ -140,6 +142,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       if (screen.route.tela === 'relatorio') return <ReportView data={screen.data as ReportDto} />;
       if (screen.route.tela === 'contatos') return <ContactsView data={screen.data as ContactsDto} reread={reread} />;
       if (screen.route.tela === 'vendas') return <SalesView data={screen.data as SalesDto} update={update} />;
+      if (screen.route.tela === 'exportacoes') return <ExportsView data={screen.data as ExportsDto} update={update} />;
     }
     return <StoresView data={screen.data as StoresDto} update={update} />;
   }

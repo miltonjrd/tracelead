@@ -8,10 +8,9 @@ import type { FetchLike } from '../jobs/googleAds.js';
 import { runBackup } from '../jobs/backup.js';
 import { runJob } from '../jobs/runs.js';
 import { exportFileCsv } from '../services/exports.js';
-import { exportsView, formFields, generateExport, markImported, saveAnalysisForm, saveGoogleAdsForm, SYSTEM_MESSAGES, systemConnection, systemView } from '../services/adminSystemView.js';
+import { formFields, saveAnalysisForm, saveGoogleAdsForm, SYSTEM_MESSAGES, systemConnection, systemView } from '../services/adminSystemView.js';
 import {
   adminNav,
-  exportsPage,
   systemPage,
 } from '../views/admin.js';
 import type { WhatsAppSessions } from '../services/whatsappSessions.js';
@@ -70,21 +69,6 @@ export async function adminRoutes(
     });
   }
 
-  app.get('/admin/c/:cid/exportacoes', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const body = exportsPage(await exportsView(db, config, client), messages(req));
-    return render(req, reply, client, 'exportacoes', 'Exportações', body);
-  });
-
-  app.post('/admin/c/:cid/exportacoes', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    const done = generateExport(db, client, req.body?.tipo);
-    if (!done) return reply.code(400).send('Tipo inválido');
-    return reply.redirect(`/admin/c/${client.id}/exportacoes?ok=${done.chave}`, 303);
-  });
-
   app.get('/admin/c/:cid/exportacoes/:arquivo', async (req: Req, reply) => {
     const client = await loadClient(req, reply);
     if (!client) return;
@@ -95,13 +79,6 @@ export async function adminRoutes(
       .type('text/csv; charset=utf-8')
       .header('Content-Disposition', `attachment; filename="${arquivo.replace(/[^\w.-]/g, '_')}"`)
       .send(csv);
-  });
-
-  app.post('/admin/c/:cid/exportacoes/:arquivo/importado', async (req: Req, reply) => {
-    const client = await loadClient(req, reply);
-    if (!client) return;
-    await markImported(db, client, req.params.arquivo ?? '');
-    return reply.redirect(`/admin/c/${client.id}/exportacoes?ok=importado`, 303);
   });
 
   async function systemBody(req: Req, client: Client, refused?: { error: string; values: Record<string, string | undefined> }) {

@@ -1,7 +1,7 @@
 import { CONVERSATION_MODES, type Client } from '../db/schema.js';
 import { parseHours } from '../lib/businessHours.js';
 import { html, type SafeHtml } from '../lib/html.js';
-import type { ExportsDto, RunDto, SystemDto, WhatsAppCardDto } from '../services/adminSystemView.js';
+import type { RunDto, SystemDto, WhatsAppCardDto } from '../services/adminSystemView.js';
 import { healthLinesNote } from './whatsapp.js';
 import { ADMIN_FEED_URL, ADMIN_URL, alertBadge } from './alerts.js';
 
@@ -52,46 +52,6 @@ export function clientListPage(list: Client[]): SafeHtml {
         </form>
       </li>`,
     )}</ul>`;
-}
-
-export function exportsPage(data: ExportsDto, msg?: SafeHtml | ''): SafeHtml {
-  const base = `/admin/c/${data.loja.id}/exportacoes`;
-  return html`<div class="page-head"><h1>Exportações para o Google Ads</h1></div>
-    ${msg ?? ''}
-    <div class="two-col">${data.caixas.map(
-      (c) => html`<form method="post" action="${base}" class="card">
-      <h3>${c.titulo}</h3>
-      <p class="tile-value">${c.prontos}</p>
-      <p class="muted small">${c.texto}</p>
-      <input type="hidden" name="tipo" value="${c.tipo}">
-      <button class="btn btn-primary" type="submit"${c.prontos ? '' : ' disabled'}>Gerar arquivo</button>
-    </form>`,
-    )}</div>
-    ${data.semIdentificador ? html`<p class="muted small">${data.semIdentificador}</p>` : ''}
-    <p class="muted small">Gere o arquivo, baixe e envie em Google Ads → Metas → Conversões → Uploads. Depois marque como importado.</p>
-    <p class="muted small">Conversões com gbraid ou wbraid exigem que a ação de conversão no Google Ads esteja com a contagem em “Todas”.</p>
-
-    <h2 class="section-title">Arquivos gerados</h2>
-    ${data.arquivos.length
-      ? html`<div class="table-wrap"><table>
-          <thead><tr><th>Arquivo</th><th>Tipo</th><th class="num">Linhas</th><th class="num">Valor</th><th>Gerado</th><th>Status</th><th></th></tr></thead>
-          <tbody>${data.arquivos.map(
-            (f) => html`<tr>
-              <td><a href="${f.href}">${f.arquivo}</a></td>
-              <td>${f.tipo}</td>
-              <td class="num">${f.linhas}</td>
-              <td class="num">${f.valor}</td>
-              <td>${f.gerado}</td>
-              <td>${f.status}</td>
-              <td>${f.importado
-                ? ''
-                : html`<form method="post" action="${f.href}/importado" class="inline">
-                    <button class="btn btn-secondary btn-small" type="submit">Marcar importado</button>
-                  </form>`}</td>
-            </tr>`,
-          )}</tbody>
-        </table></div>`
-      : html`<p class="empty">Nenhum arquivo gerado ainda.</p>`}`;
 }
 
 function runsTable(runs: RunDto[]): SafeHtml {

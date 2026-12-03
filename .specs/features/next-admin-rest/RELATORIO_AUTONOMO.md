@@ -8,6 +8,7 @@
 - Lote 1, T4: rotas `/internal/lojas/:id/{sistema,conversas/:c,conversas/:c/limpar|ignorar,analise,backup,gasto}`; toda resposta da API interna com `no-store`.
 - Lote 1, T5: API `/admin/api/lojas/:id/{exportacoes,sistema}` e ações; regras do Next em `web/lib/adminSystem.ts`.
 - Lote 1, T6: API de Atendimento, Leituras, Opções, Conversas e ficha em `web/lib/adminAnalysis.ts`.
+- Lote 2, T7: Exportações no Next; saem do Fastify a tela e os dois POSTs, o CSV fica. As afirmações de texto da tela foram para o serviço e para `test/web/adminExports.test.ts`.
 
 ## Decisões e como desfazer
 - Três lotes de subagentes: T1-T6, T7-T11, T12-T16.
