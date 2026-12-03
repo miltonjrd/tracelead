@@ -66,6 +66,18 @@ test('NPS-06 AC7: os dois Caddyfiles levam /painel/resultados e /painel/funil ao
   assert.ok(!(await call('/painel/sem-resposta')).fromNext);
 });
 
+test('NAD-01 AC15: os dois Caddyfiles levam as telas migradas do /admin ao Next, e o resto do /admin continua no Fastify', async () => {
+  const moved = ['/admin', '/admin/api/lojas'];
+  const kept = ['/admin/', '/ADMIN', '/Admin', '/admin/apix', '/admin/API/lojas', '/admin/sem-resposta/estado', '/admin/c/1/sistema', '/admin/c/1/ativar', '/admin/c/1/desativar'];
+  for (const file of ['Caddyfile', 'Caddyfile.spike']) {
+    const rule = new RegExp(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').match(/@next path_regexp (\S+)/)![1]!);
+    for (const path of moved) assert.ok(rule.test(path), `${file} ${path}`);
+    for (const path of kept) assert.ok(!rule.test(path), `${file} ${path}`);
+  }
+  for (const path of moved) assert.ok((await call(path)).fromNext, path);
+  for (const path of kept) assert.ok(!(await call(path)).fromNext, path);
+});
+
 test('NPS-06 AC8: o Fastify responde 404 à rota antiga de Resultados', async () => {
   for (const url of ['/painel/resultados', '/painel/resultados?atalho=30']) {
     assert.equal((await ctx.app.inject({ method: 'GET', url, headers: { cookie } })).statusCode, 404, url);

@@ -1,0 +1,133 @@
+// @jsxRuntime automatic
+'use client';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import type { StoresDto } from '../../../src/services/adminView.js';
+import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
+import { apiPath, parseRoute, TITLES, type Route } from './routes.js';
+import { ScreenSkeleton } from './skeleton.js';
+import { StoresView } from './stores-view.js';
+
+export interface Screen {
+  route: Route;
+  /** Undefined while it is being read. */
+  data: unknown;
+  /** The address names a store that does not exist: `data` is the list of the ones that do. */
+  missing?: boolean;
+}
+
+export interface AdminProps {
+  inicial: Screen;
+  usuario: string;
+}
+
+/**
+ * Every migrated admin screen: moving between them changes the address and reads from `/admin/api/`
+ * without loading a page. The skeleton, the silent retry and dropping the older reading live only here.
+ */
+export function AdminApp({ inicial, usuario }: AdminProps) {
+  const [screen, setScreen] = useState({ ...inicial, seq: 0 });
+  /** Which visit is on screen, so that nothing an older one still brings is shown. */
+  const seq = useRef(0);
+  const stop = useRef<() => void>(() => {});
+
+  /** Reads the screen, again every few seconds and without a word until it arrives. */
+  function read(route: Route, mine: number) {
+    stop.current();
+    const path = apiPath(route);
+    const abort = new AbortController();
+    let timer: number | undefined;
+    stop.current = () => {
+      abort.abort();
+      window.clearTimeout(timer);
+    };
+    const ask = async () => {
+      try {
+        const res = await fetch(`/admin/api/${path}`, { cache: 'no-store', signal: abort.signal });
+        if (res.status === 401) return toLogin();
+        const body = await res.json();
+        if (abort.signal.aborted) return;
+        if (res.status === 404 && body.lojas) return setScreen({ route, seq: mine, data: body, missing: true });
+        if (!res.ok) throw new Error(String(res.status));
+        const only = route.tela === 'lojas' && !route.todos ? (body as StoresDto).unica : null;
+        if (only !== null) return go(`/admin/c/${only}`, 'replace');
+        setScreen({ route, seq: mine, data: body });
+      } catch {
+        if (!abort.signal.aborted) timer = window.setTimeout(ask, RETRY_MS);
+      }
+    };
+    void ask();
+  }
+
+  /** `none` is back and forward, whose address is already in the history. */
+  function go(href: string, history: 'push' | 'replace' | 'none') {
+    const url = new URL(href, window.location.href);
+    const route = parseRoute(url.pathname, url.searchParams);
+    if (!route) return history === 'replace' ? window.location.replace(url) : window.location.assign(url);
+    if (history !== 'none') {
+      const same = url.href === window.location.href;
+      window.history[same || history === 'replace' ? 'replaceState' : 'pushState'](null, '', url);
+      window.scrollTo(0, 0);
+    }
+    const mine = ++seq.current;
+    setScreen({ route, seq: mine, data: undefined });
+    read(route, mine);
+  }
+
+  useEffect(() => {
+    // `public/app.js` registers it on every Fastify screen.
+    navigator.serviceWorker?.register('/sw.js').catch(() => {});
+    const back = () => go(window.location.href, 'none');
+    window.addEventListener('popstate', back);
+    return () => {
+      window.removeEventListener('popstate', back);
+      stop.current();
+    };
+  }, []);
+
+  const title = screen.missing ? 'Não encontrado' : TITLES[screen.route.tela];
+  useEffect(() => {
+    document.title = `${title} · TraceLead`;
+  });
+
+  /** A plain click on a link to a migrated screen stays on this page. */
+  function click(e: MouseEvent) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = (e.target as Element).closest('a');
+    if (!link || link.target || link.origin !== window.location.origin || !parseRoute(link.pathname, new URLSearchParams(link.search))) return;
+    e.preventDefault();
+    go(link.href, 'push');
+  }
+
+  /** What an action of this visit brings; ignored once another screen was chosen. */
+  const update = (data: unknown) => {
+    if (seq.current === screen.seq) setScreen((now) => ({ ...now, data }));
+  };
+
+  function view() {
+    if (screen.data === undefined) return <ScreenSkeleton />;
+    return <StoresView data={screen.data as StoresDto} update={update} />;
+  }
+
+  return (
+    <div className="shell" onClick={click}>
+      <aside className="sidebar">
+        <a className="brand" href="/">
+          <img src="/static/icon.svg" alt="" width={24} height={24} />
+          TraceLead
+        </a>
+        <form method="post" action="/logout" className="logout">
+          <span className="muted">{usuario}</span>
+          <a className="btn-link" href="/senha">
+            Trocar senha
+          </a>
+          <button className="btn-link" type="submit">
+            Sair
+          </button>
+        </form>
+      </aside>
+      <main className="container" key={screen.seq}>
+        {view()}
+      </main>
+    </div>
+  );
+}

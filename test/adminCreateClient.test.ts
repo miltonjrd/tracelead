@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { clients, users } from '../src/db/schema.js';
+import { storesView } from '../src/services/adminView.js';
 import { form, login, setup } from './helpers.js';
 
 test('admin cria cliente com login pelo painel', async () => {
@@ -105,8 +106,8 @@ test('admin desativa e reativa cliente', async () => {
     headers: { 'content-type': 'text/plain' },
   });
   assert.equal(click.statusCode, 404);
-  const list = await ctx.app.inject({ method: 'GET', url: '/admin?todos=1', headers: { cookie: admin } });
-  assert.ok(list.body.includes('Desativado'));
+  // What the list marks "Desativado"; the screen itself is in `web/adminStores.test.ts`.
+  assert.deepEqual((await storesView(ctx.db)).lojas.map((l) => [l.id, l.ativa]), [[id, false]]);
 
   await ctx.app.inject({ method: 'POST', url: `/admin/c/${id}/ativar`, ...form(admin, {}) });
   assert.ok(await login(ctx.app, 'loja', 'loja-pass-123'));

@@ -1,4 +1,5 @@
 import { listStages } from '../src/services/funnel.js';
+import { storesView } from '../src/services/adminView.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
@@ -106,7 +107,7 @@ test('cliente marca venda no painel e não acessa o admin', async () => {
 
   await assert.rejects(setOrigem(ctx.db, ctx.client.id, contact.id, 'indicacao', { overrideTracked: false }), /veio do rastreio/);
 
-  const admin = await ctx.app.inject({ method: 'GET', url: '/admin', headers: { cookie } });
+  const admin = await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta/estado', headers: { cookie } });
   assert.equal(admin.headers.location, '/painel');
 
   const csrf = await ctx.app.inject({ method: 'POST', url: `/painel/sem-resposta/${contact.id}/dispensar`, ...form(cookie, { ate: '0' }, { origin: 'https://site-malicioso.com' }) });
@@ -122,7 +123,8 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
   await sell(ctx, contact.id, '150');
 
   const cookie = await login(ctx.app, 'admin', 'admin-pass-123');
-  assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin', headers: { cookie } })).headers.location, `/admin/c/${ctx.client.id}`);
+  // With a single store `/admin` opens its report: the redirect itself is in `web/adminStores.test.ts`.
+  assert.equal((await storesView(ctx.db)).unica, ctx.client.id);
 
   const report = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}`, headers: { cookie } });
   assert.equal(report.statusCode, 200);

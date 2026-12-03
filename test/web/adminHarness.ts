@@ -1,0 +1,105 @@
+// The admin screens of Next in a real browser, behind the proxy that stands for Caddy, with the worker's
+// internal api. The skeleton, the retry and "no reload" are read from the page itself.
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { eq } from 'drizzle-orm';
+import { users } from '../../src/db/schema.js';
+import { startInternalApi } from '../../src/internalApi.js';
+import { createSession } from '../../src/services/auth.js';
+import { openContentStore } from '../../src/services/conversations/contentStore.js';
+import { listen, seed, startNext, startProxy } from './harness.js';
+
+const TOKEN = 'token-das-telas';
+
+export async function startAdmin() {
+  const ctx = await seed();
+  const dir = mkdtempSync(join(tmpdir(), 'tracelead-telas-'));
+  const content = openContentStore({ dbPath: join(dir, 'c.db'), audioDir: join(dir, 'audio'), key: randomBytes(32) });
+  const startApi = async (port: number) =>
+    (await startInternalApi({ token: TOKEN, port, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, contentStore: content }))!;
+  let api = await startApi(0);
+  const apiPort = (api.server.address() as { port: number }).port;
+  const next = await startNext({ DATABASE_PATH: ctx.path, INTERNAL_API_TOKEN: TOKEN, INTERNAL_API_URL: `http://127.0.0.1:${apiPort}`, BASE_URL: 'http://loja.exemplo' });
+  const fastify = await listen(ctx.app);
+  const proxy = await startProxy({ next: next.url, fastify });
+  const browser: Browser = await chromium.launch();
+  const adminId = (await ctx.db.select().from(users).where(eq(users.username, 'admin')))[0]!.id;
+  let bctx: BrowserContext | undefined;
+
+  return {
+    ...ctx,
+    content,
+    next,
+    proxy,
+    fastify,
+    adminId,
+    async stopWorker() {
+      await api.close();
+    },
+    async startWorker() {
+      api = await startApi(apiPort);
+    },
+    /** A new browser window signed in as the admin. */
+    async window(viewport = { width: 1280, height: 800 }) {
+      await bctx?.close();
+      bctx = await browser.newContext({ viewport });
+      const sid = await createSession(ctx.db, adminId);
+      await bctx.addCookies([{ name: 'sid', value: sid, url: proxy.url }]);
+      const page = await bctx.newPage();
+      page.setDefaultTimeout(10_000);
+      return { page, bctx };
+    },
+    async stop() {
+      await browser.close();
+      await proxy.stop();
+      await next.stop();
+      await api.close().catch(() => {});
+      await ctx.app.close();
+      ctx.db.$client.close();
+      content.close();
+    },
+  };
+}
+
+export type Admin = Awaited<ReturnType<typeof startAdmin>>;
+
+/** Opens an address with a full load and marks the page, so that a later reload can be told. */
+export async function open(admin: Admin, page: Page, path: string) {
+  await page.goto(`${admin.proxy.url}${path}`);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate('window.__semRecarga = true');
+}
+
+export const inPlace = async (page: Page) => assert.equal(await page.evaluate('window.__semRecarga'), true, 'a página recarregou');
+
+export const address = (page: Page) => {
+  const url = new URL(page.url());
+  return `${url.pathname}${url.search}`;
+};
+
+/** Changes the address and tells the app, as back and forward do. */
+export const visit = (page: Page, path: string) => page.evaluate(`history.pushState(null, '', ${JSON.stringify(path)}); dispatchEvent(new PopStateEvent('popstate'))`);
+
+/** The requests that match wait here until `release`; `seen` are their paths. */
+export async function hold(page: Page, pattern: string | RegExp) {
+  const seen: string[] = [];
+  let release!: () => void;
+  const gate = new Promise<void>((done) => (release = done));
+  await page.route(pattern, async (route) => {
+    const url = new URL(route.request().url());
+    seen.push(`${url.pathname}${url.search}`);
+    await gate;
+    await route.continue().catch(() => {});
+  });
+  return {
+    seen,
+    release: async () => {
+      release();
+      await page.unroute(pattern);
+    },
+  };
+}

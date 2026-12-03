@@ -174,6 +174,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T6: Casca do admin e lista de lojas
 
+**Status**: Done
 **What**: Casca do admin e lista de lojas
 **Where**: `web/app/admin/app.tsx`
 **Depends on**: T5
@@ -181,10 +182,10 @@ T8 → T9 → T10 → T11 → T12
 
 **Done when**:
 
-- [ ] Menu, navegação, skeleton, repetição e abandono; lista com Desativar/Reativar; 404 e redirecionamento de loja única
-- [ ] Telas `captures/lojas-desktop.png` e `captures/lojas-mobile.png`
-- [ ] Caddy e `NEXT_PATHS` passam `/admin` e `/admin/api/`; o GET do Fastify sai no mesmo commit
-- [ ] Gate `full` passa
+- [x] Menu, navegação, skeleton, repetição e abandono; lista com Desativar/Reativar; 404 e redirecionamento de loja única
+- [x] Telas `captures/lojas-desktop.png` e `captures/lojas-mobile.png`
+- [x] Caddy e `NEXT_PATHS` passam `/admin` e `/admin/api/`; o GET do Fastify sai no mesmo commit
+- [x] Gate `full` passa
 
 **Tests**: e2e
 **Gate**: full

@@ -33,7 +33,7 @@ async function refused(who: string, cookie: string | undefined, to: string) {
     assert.deepEqual([res.status, res.headers.get('location')], [303, to], `${who} ${path}`);
     assert.doesNotMatch(await res.text(), /Loja Teste|side-nav/, `${who} ${path}`);
     // The destination is the one Fastify gives for the same session.
-    const fastify = await ctx.app.inject({ method: 'GET', url: '/admin?todos=1', headers: cookie ? { cookie } : {} });
+    const fastify = await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta/estado', headers: cookie ? { cookie } : {} });
     assert.deepEqual([fastify.statusCode, fastify.headers.location], [303, to], `${who} Fastify`);
   }
   for (const path of API) {
@@ -61,7 +61,9 @@ test('NAD-01 AC16: o administrador passa, com a CSP e sem cache, e a sessão vel
   const cookie = await sidOf(adminId);
   for (const path of [...PAGES, ...API]) {
     const res = await get(path, cookie);
-    assert.ok(![303, 307, 401].includes(res.status), `${path}: ${res.status}`);
+    // With a single store `/admin` goes on to its report (AC18); every other address answers itself.
+    if (path === '/admin') assert.deepEqual([res.status, res.headers.get('location')], [307, `/admin/c/${ctx.client.id}`]);
+    else assert.ok(![303, 307, 401].includes(res.status), `${path}: ${res.status}`);
     assert.match(res.headers.get('content-security-policy') ?? '', /'nonce-/, path);
   }
   const token = cookie.slice(`${SESSION_COOKIE}=`.length);

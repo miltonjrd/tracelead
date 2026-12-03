@@ -17,7 +17,6 @@ import {
   adminNav,
   adminWaitingNav,
   clientCreatedPage,
-  clientListPage,
   newClientPage,
   contactsPage,
   exportsPage,
@@ -34,7 +33,7 @@ import { ignoreContact } from '../services/conversations/lifecycle.js';
 import { adminKit } from './adminKit.js';
 import { countLeads, hasAlert } from '../services/waits.js';
 import { ADMIN_MESSAGES, createStore, saveSale } from '../services/adminActions.js';
-import { adminContacts, contactsFilter, listStores, reportWeek, waitingStores } from '../services/adminView.js';
+import { adminContacts, contactsFilter, reportWeek, waitingStores } from '../services/adminView.js';
 import { adminWaitingBlock, adminWaitingPage } from '../views/alerts.js';
 import { requireRole } from './auth.js';
 import { clearGoogleAdsSettings, clientGoogleAdsConfigured, ownGoogleAds, resolveConversionNames, saveGoogleAdsSettings } from '../services/googleAdsSettings.js';
@@ -82,12 +81,6 @@ export async function adminRoutes(
     const erro = req.query.erro && MESSAGES[req.query.erro];
     return erro ? flash('erro', erro) : flash('ok', ok);
   }
-
-  app.get('/admin', async (req: Req, reply) => {
-    const list = await listStores(db);
-    if (list.length === 1 && !req.query.todos) return reply.redirect(`/admin/c/${list[0]!.id}`, 303);
-    return reply.type('text/html').send(page({ title: 'Clientes', user: req.user, body: clientListPage(list) }));
-  });
 
   const connected = (client: Client) => sessions.status(client.id).state === 'conectado';
 
