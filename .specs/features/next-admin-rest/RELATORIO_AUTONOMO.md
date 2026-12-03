@@ -78,3 +78,17 @@ Onde esta seção diverge das anteriores (largura a 1280 px, coluna de 304 px, c
 - `test/web/`: adminConversation, adminSystem, adminOptions e adminWidth, 62 de 62; adminScreens, adminSales e adminNewStore, 19 de 19.
 - `test/`: adminSystemView 8 de 8; webAssets passou.
 - `check_proofs.py` e a suíte inteira não rodaram (passo seguinte do orquestrador).
+
+## Estado final (não fechada)
+- Rodada 2 das telas: 14/14 conferem. A coluna de mensagens da ficha a 1280 px passou de 608 para 538 px.
+- check_proofs em 9406a11: `npm test` 535/535 e web 435/435; só C3 e C7 vermelhos, julgados depois na rodada 2.
+- check_proofs em c0dc8fa: 67 passam, 1 falha. `npm test` 535/535; web com 1 falha em `test/web/adminOptions.test.ts` NAR-06 AC1 (a 8ª linha de Objeções não apareceu em 10 s). O teste isolado passou 6/6.
+- Hipótese não confirmada: com "Adicionar" e "Renomear" pendentes juntos, a resposta que chega por último traz a lista inteira e pode ser mais velha, escondendo o item novo até reler. Não corrigido: o fluxo não prevê outra rodada.
+- validate_verification: 5 erros. `Run web` vermelha; o achado 1 aberto; três fotos com a largura da janela (1280, 390, 390) e capturas mais largas (1284, 460, 398), porque a captura registra o estouro que a AD-004 manda consertar. Fotos não redimensionadas.
+
+## Decidir
+- Corrigir a possível resposta fora de ordem em Opções.
+- Autorizar mexer no teste instável NPC-EDGE 2.
+- Sobreposição de campos a 1280 px em Sistema e Conversas: consertar ou manter.
+- Critério NAR-06 AC1 (C64), acrescentado sem sua aprovação.
+- Como o gate trata as três capturas com estouro (refazê-las ou aceitar).

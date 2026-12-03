@@ -37,11 +37,11 @@
 ## Handoff
 
 - **Feature**: next-admin-rest (`.specs/features/next-admin-rest`)
-- **Phase / Task**: Specify; spec aprovada em 2026-12-03; design.md e tasks.md escritos
-- **Completed**: respostas do usuário na spec, AD-004, 14 capturas; next-admin-daily fechada em 2026-12-03
+- **Phase / Task**: Execute; T1-T16 feitas, verificação feita, gate final não passou (2026-12-03)
+- **Completed**: T1-T16, percurso, Verifier, correções, telas 14/14 na rodada 2
 - **In-progress** (file:line): none
-- **Next step**: aprovação das tarefas e oferta de subagentes
-- **Blockers**: nenhum
-- **Open points**: publicação das etapas só com o aval do usuário; contacts-filters-in-place sem provas e Verifier
-- **Uncommitted files**: .specs/features/next-admin-rest/, .specs/STATE.md
+- **Next step**: decisões do usuário em RELATORIO_AUTONOMO.md ("Decidir"); depois check_proofs e validate_verification
+- **Blockers**: `Run web` intermitente (adminOptions NAR-06 AC1; alerts NPC-EDGE 2); três capturas mais largas que a janela
+- **Open points**: publicação só com o aval do usuário; contacts-filters-in-place sem provas e Verifier
+- **Uncommitted files**: none
 - **Branch**: feat/nextjs-spike

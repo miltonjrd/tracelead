@@ -1,19 +1,19 @@
 # next-admin-rest proofs
 
-**HEAD**: 9406a11
+**HEAD**: c0dc8fa
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 65 pass, 2 fail
+**Result**: 67 pass, 1 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
 | C1 | `browser captures/exportacoes-desktop.running.png` | pass |
 | C2 | `browser captures/exportacoes-mobile.running.png` | pass |
-| C3 | `browser captures/sistema-desktop.running.png` | **diverges** (screens.md) |
+| C3 | `browser captures/sistema-desktop.running.png` | pass |
 | C4 | `browser captures/sistema-mobile.running.png` | pass |
 | C5 | `browser captures/atendimento-desktop.running.png` | pass |
 | C6 | `browser captures/atendimento-mobile.running.png` | pass |
-| C7 | `browser captures/conversas-desktop.running.png` | **diverges** (screens.md) |
+| C7 | `browser captures/conversas-desktop.running.png` | pass |
 | C8 | `browser captures/conversas-mobile.running.png` | pass |
 | C9 | `browser captures/conversa-desktop.running.png` | pass |
 | C10 | `browser captures/conversa-mobile.running.png` | pass |
@@ -71,42 +71,43 @@
 | C62 | `run web / ✔ NAR-05 AC4:` | pass |
 | C63 | `run web / ✔ NAR-05 AC5:` | pass |
 | C64 | `run web / ✔ NAR-06 AC1:` | pass |
+| Run web | `npm run web:build && npx tsx --test --test-concurrency=1 --test-timeout=600000 --test-reporter=spec test/web/*` | **fail** - exit 1 |
 | Build | `npm run typecheck` | pass |
 | Build | `npm run build` | pass |
 | Build | `npm run web:build` | pass |
 
 ## Output
 
-`Run web` - exit 0
+`Run web` - exit 1
 
 ```
-✔ sem resposta do worker a tela continua consultando (0.17518ms)
-API interna do WhatsApp não respondeu
-✔ cliente da API interna desiste em 3 segundos (3022.448737ms)
-API interna do WhatsApp não respondeu
-API interna do WhatsApp não respondeu
-✔ cliente da API interna trata erro, corpo inválido e worker fora do ar como indisponível (73.763598ms)
-✔ cliente da API interna manda o comando com o token e devolve estado ou limite (19.801496ms)
-ℹ tests 435
-ℹ suites 1
-ℹ pass 435
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1123601.856208
+ℹ duration_ms 854081.205637
+
+✖ failing tests:
+
+test at test/web/adminOptions.test.ts:192:1
+✖ NAR-06 AC1: o que é digitado num campo com a própria gravação pendente fica (10899.138405ms)
+  locator.waitFor: Timeout 10000ms exceeded.
+  Call log:
+    - waiting for locator('main section.card').filter({ has: locator('h3').filter({ hasText: 'Objeções' }) }).locator('.option-row').nth(7) to be visible
+  
+      at TestContext.<anonymous> (/home/milton/projetos/tracker/test/web/adminOptions.test.ts:203:62) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for locator('main section.card').filter({ has: locator('h3').filter({ hasText: 'Objeções' }) }).locator('.option-row').nth(7) to be visible" ]
+  }
 ```
 
 `Run unit` - exit 0
 
 ```
-✔ registra abertura e fechamento com o código e o tempo de silêncio (19.291715ms)
-✔ reinício acima do limite reabre só até o limite (25.044761ms)
-✔ watchdog reabre sessão conectada que ficou muda por horas (23.264861ms)
-✔ watchdog não mexe em sessão que recebeu mensagem recentemente (17.169952ms)
-✔ watchdog reabre conexão travada em conectando (21.658523ms)
-✔ avisa quando os pendentes não chegam em 45s e não avisa quando chegam (27.159887ms)
-✔ tela de conexão mostra cada estado (19.020709ms)
+✔ registra abertura e fechamento com o código e o tempo de silêncio (17.70956ms)
+✔ reinício acima do limite reabre só até o limite (23.679531ms)
+✔ watchdog reabre sessão conectada que ficou muda por horas (22.069366ms)
+✔ watchdog não mexe em sessão que recebeu mensagem recentemente (15.097467ms)
+✔ watchdog reabre conexão travada em conectando (21.052353ms)
+✔ avisa quando os pendentes não chegam em 45s e não avisa quando chegam (25.300816ms)
+✔ tela de conexão mostra cada estado (11.076595ms)
 ℹ tests 535
 ℹ suites 0
 ℹ pass 535
@@ -114,5 +115,5 @@ API interna do WhatsApp não respondeu
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 83885.552092
+ℹ duration_ms 76439.982453
 ```
