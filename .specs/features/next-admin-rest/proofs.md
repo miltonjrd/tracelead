@@ -1,9 +1,9 @@
 # next-admin-rest proofs
 
-**HEAD**: c0dc8fa
+**HEAD**: 6de9a7b
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 67 pass, 1 fail
+**Result**: 67 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -71,43 +71,42 @@
 | C62 | `run web / ✔ NAR-05 AC4:` | pass |
 | C63 | `run web / ✔ NAR-05 AC5:` | pass |
 | C64 | `run web / ✔ NAR-06 AC1:` | pass |
-| Run web | `npm run web:build && npx tsx --test --test-concurrency=1 --test-timeout=600000 --test-reporter=spec test/web/*` | **fail** - exit 1 |
 | Build | `npm run typecheck` | pass |
 | Build | `npm run build` | pass |
 | Build | `npm run web:build` | pass |
 
 ## Output
 
-`Run web` - exit 1
+`Run web` - exit 0
 
 ```
+✔ sem resposta do worker a tela continua consultando (0.204778ms)
+API interna do WhatsApp não respondeu
+✔ cliente da API interna desiste em 3 segundos (3025.232193ms)
+API interna do WhatsApp não respondeu
+API interna do WhatsApp não respondeu
+✔ cliente da API interna trata erro, corpo inválido e worker fora do ar como indisponível (79.714359ms)
+✔ cliente da API interna manda o comando com o token e devolve estado ou limite (21.45153ms)
+ℹ tests 441
+ℹ suites 1
+ℹ pass 441
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 854081.205637
-
-✖ failing tests:
-
-test at test/web/adminOptions.test.ts:192:1
-✖ NAR-06 AC1: o que é digitado num campo com a própria gravação pendente fica (10899.138405ms)
-  locator.waitFor: Timeout 10000ms exceeded.
-  Call log:
-    - waiting for locator('main section.card').filter({ has: locator('h3').filter({ hasText: 'Objeções' }) }).locator('.option-row').nth(7) to be visible
-  
-      at TestContext.<anonymous> (/home/milton/projetos/tracker/test/web/adminOptions.test.ts:203:62) {
-    name: 'TimeoutError',
-    log: [ "  - waiting for locator('main section.card').filter({ has: locator('h3').filter({ hasText: 'Objeções' }) }).locator('.option-row').nth(7) to be visible" ]
-  }
+ℹ duration_ms 1149350.071033
 ```
 
 `Run unit` - exit 0
 
 ```
-✔ registra abertura e fechamento com o código e o tempo de silêncio (17.70956ms)
-✔ reinício acima do limite reabre só até o limite (23.679531ms)
-✔ watchdog reabre sessão conectada que ficou muda por horas (22.069366ms)
-✔ watchdog não mexe em sessão que recebeu mensagem recentemente (15.097467ms)
-✔ watchdog reabre conexão travada em conectando (21.052353ms)
-✔ avisa quando os pendentes não chegam em 45s e não avisa quando chegam (25.300816ms)
-✔ tela de conexão mostra cada estado (11.076595ms)
+✔ registra abertura e fechamento com o código e o tempo de silêncio (20.474682ms)
+✔ reinício acima do limite reabre só até o limite (28.991249ms)
+✔ watchdog reabre sessão conectada que ficou muda por horas (24.438907ms)
+✔ watchdog não mexe em sessão que recebeu mensagem recentemente (15.549431ms)
+✔ watchdog reabre conexão travada em conectando (25.306877ms)
+✔ avisa quando os pendentes não chegam em 45s e não avisa quando chegam (30.697368ms)
+✔ tela de conexão mostra cada estado (13.63188ms)
 ℹ tests 535
 ℹ suites 0
 ℹ pass 535
@@ -115,5 +114,5 @@ test at test/web/adminOptions.test.ts:192:1
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 76439.982453
+ℹ duration_ms 82015.054554
 ```

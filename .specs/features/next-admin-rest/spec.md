@@ -193,12 +193,12 @@ A primeira etapa levou o dia a dia do `/admin` para o Next. Exportações, Siste
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NAR-01 | P1: As telas no Next | - | Pending |
-| NAR-02 | P1: Navegar sem recarregar | - | Pending |
-| NAR-03 | P1: Exportações e Sistema | - | Pending |
-| NAR-04 | P1: Conversas e ficha | - | Pending |
-| NAR-05 | P1: Opções da ficha | - | Pending |
-| NAR-06 | P1: Digitar enquanto grava | - | Pending |
+| NAR-01 | P1: As telas no Next | Execute | Verified |
+| NAR-02 | P1: Navegar sem recarregar | Execute | Verified |
+| NAR-03 | P1: Exportações e Sistema | Execute | Verified |
+| NAR-04 | P1: Conversas e ficha | Execute | Verified |
+| NAR-05 | P1: Opções da ficha | Execute | Verified |
+| NAR-06 | P1: Digitar enquanto grava | Execute | Verified |
 
 ## Differences from the source
 

@@ -260,6 +260,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: api/[...rota]/route.ts:46 (web)
 - last seen: 2026-12-03T04:30:37Z
 
+### L-042 - Let only one code path navigate to the login when a session expires
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-admin-rest
+- evidence: test/web/alerts.test.ts NPC-EDGE 2 (web)
+- last seen: 2026-12-03T16:45:51Z
+
+### L-043 - Never let an older write response replace a newer list on screen
+- signal: `gate_fail` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-admin-rest
+- evidence: test/web/adminOptions.test.ts NAR-06 AC1 (web)
+- last seen: 2026-12-03T16:45:51Z
+
+### L-044 - Limit a layout repair to the window widths the user approved
+- signal: `spec_deviation` · recurrence: 1 feature(s) · scope: `css` · harmful: 0
+- features: next-admin-rest
+- evidence: public/app.css .grid-form (css)
+- last seen: 2026-12-03T16:45:51Z
+
+### L-045 - Prove a rules-live-in-services criterion with an assertion that fails when the rule is rewritten in the screen
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-admin-rest
+- evidence: verification.md C22 (web)
+- last seen: 2026-12-03T16:45:51Z
+
+### L-046 - Keep what is typed while the form own save is pending
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `web` · harmful: 0
+- features: next-admin-rest
+- evidence: verification.md finding 7 (web)
+- last seen: 2026-12-03T16:45:51Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

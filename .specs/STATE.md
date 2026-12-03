@@ -45,11 +45,11 @@
 ## Handoff
 
 - **Feature**: next-admin-rest (`.specs/features/next-admin-rest`)
-- **Phase / Task**: Execute; T1-T16 feitas, verificação feita, gate final não passou (2026-12-03)
-- **Completed**: T1-T16, percurso, Verifier, correções, telas 14/14 na rodada 2
+- **Phase / Task**: fechada em 2026-12-03; `validate_verification.py next-admin-rest` saiu com 0
+- **Completed**: T1-T16, percurso, Verifier, decisões AD-004 e AD-005, telas 14/14; 67 provas verdes em 6de9a7b
 - **In-progress** (file:line): none
-- **Next step**: decisões do usuário em RELATORIO_AUTONOMO.md ("Decidir"); depois check_proofs e validate_verification
-- **Blockers**: `Run web` intermitente (adminOptions NAR-06 AC1; alerts NPC-EDGE 2); três capturas mais largas que a janela
-- **Open points**: publicação só com o aval do usuário; contacts-filters-in-place sem provas e Verifier
+- **Next step**: publicar as etapas só com o aval do usuário
+- **Blockers**: nenhum
+- **Open points**: NAR-06 AC1 sem aprovação; respostas fora de ordem em Vendas e Clientes; limite de 3 s ao worker; contacts-filters-in-place sem provas e Verifier
 - **Uncommitted files**: none
 - **Branch**: feat/nextjs-spike

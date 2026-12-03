@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 42,
+  "next_id": 47,
   "lessons": [
     {
       "id": "L-001",
@@ -743,6 +743,96 @@
       ],
       "created": "2026-12-03T04:30:37Z",
       "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-042",
+      "key": "gate_fail::let only one code path navigate to the login when a session expires",
+      "text": "Let only one code path navigate to the login when a session expires",
+      "signal": "gate_fail",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "test/web/alerts.test.ts NPC-EDGE 2 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-043",
+      "key": "gate_fail::never let an older write response replace a newer list on screen",
+      "text": "Never let an older write response replace a newer list on screen",
+      "signal": "gate_fail",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "test/web/adminOptions.test.ts NAR-06 AC1 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-044",
+      "key": "spec_deviation::limit a layout repair to the window widths the user approved",
+      "text": "Limit a layout repair to the window widths the user approved",
+      "signal": "spec_deviation",
+      "scope": "css",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "public/app.css .grid-form (css)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-045",
+      "key": "weak_test::prove a rules live in services criterion with an assertion that fails when the rule is rewritten in the screen",
+      "text": "Prove a rules-live-in-services criterion with an assertion that fails when the rule is rewritten in the screen",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md C22 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-046",
+      "key": "ac_gap::keep what is typed while the form own save is pending",
+      "text": "Keep what is typed while the form own save is pending",
+      "signal": "ac_gap",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 7 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
     }
   ]
 }
