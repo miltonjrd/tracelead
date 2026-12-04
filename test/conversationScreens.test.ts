@@ -71,7 +71,8 @@ test('NAR-01 AC19: a lista vem pronta, e o filtro vazio e a amostra vazia dizem 
   assert.deepEqual([all.amostra, all.titulo, all.pagina, all.paginas, all.conteudo], [null, '4 conversas, da mais recente para a mais antiga.', 1, 1, true]);
   assert.deepEqual(all.linhas[0], {
     id: s.leads[3]!.conversationId, contato: 'Pessoa 3', telefone: all.linhas[0]!.telefone, origem: 'Anúncio', campanha: null,
-    resultado: 'Aberto', ficha: null, ultima: '02/12/2026 14:53', falouPorUltimo: 'Cliente',
+    resultado: 'Aberto', ficha: null, primeiro: '02/12/2026 14:53',
+ ultima: '02/12/2026 14:53', falouPorUltimo: 'Cliente',
   });
   assert.ok(all.linhas[0]!.telefone);
   const none = await conversationsView(s.db, s.client, { q: 'ninguém' }, Math.random, NOW);

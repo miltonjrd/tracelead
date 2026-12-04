@@ -52,7 +52,7 @@ test('NAR-01 AC18: Conversas mostra o menu de hoje com "Conversas" marcado, o fi
   assert.equal(await page.title(), 'Conversas · TraceLead');
   assert.equal(await page.locator('nav.side-nav a').count(), 10);
   assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Conversas']);
-  assert.deepEqual(await page.locator('main thead th').allTextContents(), ['Contato', 'Origem', 'Resultado', 'Ficha', 'Última mensagem', 'Falou por último']);
+  assert.deepEqual(await page.locator('main thead th').allTextContents(), ['Contato', 'Origem', 'Resultado', 'Ficha', 'Primeiro contato', 'Última mensagem', 'Falou por último']);
   assert.deepEqual(await names(page), ['Ana', 'Bia', 'Caio']);
   assert.equal(await page.locator('main tbody a').first().getAttribute('href'), `${base}/${ana!.conversationId}`);
   await shows(page, '3 conversas, da mais recente para a mais antiga.');
@@ -192,6 +192,21 @@ test('NAR-02 AC4 AC6: enquanto lê há um skeleton com o menu, e outro destino a
   await held.release();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('main h1').textContent(), 'Leituras');
+});
+
+test('clicar no cabeçalho ordena pela coluna, de novo inverte, sem recarregar e com a ordem no endereço', async () => {
+  await three();
+  const page = await screen();
+  const header = page.locator('main thead').getByRole('link', { name: 'Contato', exact: true });
+  await header.click();
+  await until(() => search(page).get('dir'), 'asc');
+  await page.locator('main th[aria-sort="ascending"]').waitFor();
+  await header.click();
+  await rows(page, ['Caio', 'Bia', 'Ana']);
+  assert.deepEqual([search(page).get('ordem'), search(page).get('dir')], ['contato', 'desc']);
+  await inPlace(page);
+  await page.reload();
+  await rows(page, ['Caio', 'Bia', 'Ana']);
 });
 
 test('NAR-01 AC20: sem sessão de administrador, a lista de conversas recusa sem dado de loja', async () => {

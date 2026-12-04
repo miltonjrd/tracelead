@@ -34,7 +34,7 @@ export function parseRoute(pathname: string, search: URLSearchParams): Route | n
   if (store[2] === '/exportacoes') return { tela: 'exportacoes', id };
   if (store[2] === '/sistema') return { tela: 'sistema', id };
   if (store[2] === '/leituras/opcoes') return { tela: 'opcoes', id };
-  if (store[2] === '/conversas') return { tela: 'conversas', id, query: pick(search, ['q', 'de', 'ate', 'origem', 'resultado', 'situacao', 'ficha', 'n', 'pagina', 'acao', 'amostra']) };
+  if (store[2] === '/conversas') return { tela: 'conversas', id, query: pick(search, ['q', 'de', 'ate', 'origem', 'resultado', 'situacao', 'ficha', 'n', 'pagina', 'acao', 'amostra', 'ordem', 'dir']) };
   if (store[2] === '/atendimento' || store[2] === '/leituras') {
     const query = pick(search, ['atalho', 'de', 'ate']);
     return store[2] === '/atendimento' ? { tela: 'atendimento', id, query } : { tela: 'leituras', id, query };
