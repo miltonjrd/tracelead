@@ -17,6 +17,6 @@ test('NPC-08 AC1: a instalação de produção da raiz não traz next, react nem
 
 test('NPC-08 AC2: o pacote do Next declara o que roda, sem playwright nem typescript', () => {
   const web = read('web/package.json');
-  assert.deepEqual(Object.keys(web.dependencies).sort(), ['next', 'react', 'react-dom']);
+  assert.deepEqual(Object.keys(web.dependencies).sort(), ['chart.js', 'next', 'react', 'react-dom']);
   for (const name of ['playwright', 'typescript']) assert.deepEqual(copies('web/package-lock.json', name).filter(([, p]) => !p.dev), [], name);
 });

@@ -1,6 +1,8 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation.js';
+import { useEffect, useRef, useState } from 'react';
 import type { StageDto } from '../../../../src/services/funnel.js';
+import { useRestored } from '../restored.js';
 import { NETWORK_ERROR, toLogin } from '../use-contacts.js';
 
 export interface Notice {
@@ -20,6 +22,10 @@ export function useFunnel(inicial: StageDto[]) {
   const [aviso, setAviso] = useState<Notice>({});
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
+  const router = useRouter();
+  useRestored(inicial, () => router.refresh());
+  // The list the server reads again replaces the one on the screen.
+  useEffect(() => setEtapas(inicial), [inicial]);
 
   /** `path` is what follows `/painel/api/funil`; true means it was saved. */
   async function act(path: string, body: Record<string, unknown> = {}, etapa?: number): Promise<boolean> {

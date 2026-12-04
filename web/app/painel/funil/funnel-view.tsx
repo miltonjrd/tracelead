@@ -2,6 +2,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import type { StageDto } from '../../../../src/services/funnel.js';
+import { useFollow } from '../follow.js';
 import { useFunnel } from './use-funnel.js';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 /** The stages and their forms, with the classes and texts of the Fastify screen; nothing reloads. */
 export function FunnelView({ inicial, limites, modelo }: Props) {
   const { etapas, aviso, busy, act } = useFunnel(inicial);
+  const follow = useFollow();
   const [nova, setNova] = useState('');
   /** Names typed and not saved, by stage id: reading the list again does not erase them. */
   const [typed, setTyped] = useState<Record<number, string>>({});
@@ -97,7 +99,7 @@ export function FunnelView({ inicial, limites, modelo }: Props) {
                     Salvar
                   </button>
                 </form>
-                <a className="stage-count muted" href={`/painel?etapa=${s.id}`}>{`${s.contatos} ${s.contatos === 1 ? 'contato' : 'contatos'}`}</a>
+                <a className="stage-count muted" href={`/painel?etapa=${s.id}`} onClick={follow}>{`${s.contatos} ${s.contatos === 1 ? 'contato' : 'contatos'}`}</a>
                 <div className="stage-actions">
                   <Arrow label={`Mover ${s.nome} para cima`} title="Mover para cima" path="m18 15-6-6-6 6" disabled={busy || i === 0} onClick={() => act(`/${s.id}/subir`, {}, s.id)} />
                   <Arrow label={`Mover ${s.nome} para baixo`} title="Mover para baixo" path="m6 9 6 6 6-6" disabled={busy || i === etapas.length - 1} onClick={() => act(`/${s.id}/descer`, {}, s.id)} />

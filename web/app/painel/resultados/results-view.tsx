@@ -2,7 +2,8 @@
 'use client';
 import type { FormEvent, MouseEvent } from 'react';
 import type { Atalho } from '../../../../src/services/results.js';
-import type { BreakdownDto, Cartao, ChartDto, ResultsDto } from '../../../../src/services/resultsDto.js';
+import type { BreakdownDto, Cartao, ResultsDto } from '../../../../src/services/resultsDto.js';
+import { ResultsChart } from './chart.js';
 import { PeriodMemory } from './period-memory.js';
 import { useResults } from './use-results.js';
 
@@ -78,7 +79,7 @@ export function ResultsView({ clientId, inicial, atalhos }: { clientId: number; 
               Vendas
             </span>
           </p>
-          <Chart grafico={grafico} />
+          <ResultsChart grafico={grafico} />
           <details className="small">
             <summary>Ver os números em tabela</summary>
             <Table
@@ -164,32 +165,4 @@ function Table({ heads, rows }: { heads: string[]; rows: (string | number)[][] }
 
 function Breakdown({ head, rows }: { head: string; rows: BreakdownDto[] }) {
   return <Table heads={[head, 'Conversas', 'Vendas', 'Valor']} rows={rows.map((r) => [r.nome, r.conversas, r.vendas, r.valor])} />;
-}
-
-/** Drawn as SVG and styled by `.chart*` in public/app.css: the CSP allows no inline style. */
-function Chart({ grafico }: { grafico: ChartDto }) {
-  return (
-    <svg className="chart" viewBox={`0 0 ${grafico.largura} ${grafico.altura}`} role="img" aria-label={grafico.rotulo}>
-      {grafico.linhas.map((l) => (
-        <g key={l.texto}>
-          <line x1={l.x1} x2={l.x2} y1={l.y} y2={l.y} className="chart-grid" />
-          <text x={l.textoX} y={l.textoY} textAnchor="end" className="chart-axis">
-            {l.texto}
-          </text>
-        </g>
-      ))}
-      {grafico.barras.map((b) => (
-        <g key={`${b.tipo} ${b.x}`} className={`bar bar-${b.tipo}`}>
-          <title>{b.texto}</title>
-          <rect x={b.x} y={b.y} width={b.largura} height={b.altura} fill="transparent" />
-          <path d={b.d} />
-        </g>
-      ))}
-      {grafico.eixo.map((e) => (
-        <text key={e.x} x={e.x} y={e.y} textAnchor="middle" className="chart-axis">
-          {e.texto}
-        </text>
-      ))}
-    </svg>
-  );
 }

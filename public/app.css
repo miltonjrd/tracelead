@@ -1567,33 +1567,17 @@ tr.highlight td {
   background: color-mix(in srgb, var(--surface) 88%, #d97706);
 }
 
-/* Results chart: bars, grid and text are styled here because the CSP allows no inline style. */
+/* Results chart: the canvas fills this box; colours of the bars are repeated in chart.tsx. */
 .chart {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: 480px;
+  position: relative;
+  height: 260px;
 }
 
-.chart-grid {
-  stroke: var(--border);
-  stroke-width: 1;
-}
-
-.chart-axis {
-  fill: var(--muted);
-  font-size: 12px;
-}
-
-.bar-conversas path,
 .swatch-conversas {
-  fill: #4a86d8;
   background: #4a86d8;
 }
 
-.bar-vendas path,
 .swatch-vendas {
-  fill: var(--primary);
   background: var(--primary);
 }
 

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { ResultsDto } from '../../../../src/services/resultsDto.js';
+import { useRestored } from '../restored.js';
 import { toLogin } from '../use-contacts.js';
 
 export const RETRY_MS = 5_000;
@@ -55,6 +56,8 @@ export function useResults(inicial: ResultsDto) {
       stop.current();
     };
   }, []);
+
+  useRestored(inicial, () => read(window.location.search, false));
 
   return { ...leitura, choose: (query: URLSearchParams) => read(`?${query}`, true) };
 }

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { PanelDto } from '../../../src/services/panelView.js';
+import { useRestored } from './restored.js';
 
 export const RETRY_MS = 5_000;
 
@@ -126,6 +127,8 @@ export function useContacts(inicial: PanelDto) {
       pending.current?.stop();
     };
   }, []);
+
+  useRestored(inicial, () => show(window.location.search, false));
 
   async function reread() {
     // A filter on its way is asked again, so that what it brings already holds the action.

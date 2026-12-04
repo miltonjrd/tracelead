@@ -141,9 +141,9 @@ test('NPS-01 AC4: o HTML já traz período, cartões, gráfico, quebras e atendi
   assert.ok(html.includes('1 contato(s) deste período ainda sem marcação'));
   assert.match(html, /<i class="swatch swatch-conversas" aria-hidden="true">/);
   assert.match(html, /<i class="swatch swatch-vendas" aria-hidden="true">/);
-  assert.match(html, /<svg class="chart" viewBox="0 0 420 200" role="img" aria-label="Conversas e vendas por dia">/);
-  assert.equal(html.match(/class="bar bar-conversas"/g)?.length, 7);
-  assert.equal(html.match(/class="bar bar-vendas"/g)?.length, 7);
+  assert.match(html, /<div class="chart"><canvas role="img" aria-label="Conversas e vendas por dia">/);
+  assert.equal(html.match(/<li class="bar-conversas">/g)?.length, 7);
+  assert.equal(html.match(/<li class="bar-vendas">/g)?.length, 7);
   assert.ok(html.includes('<summary>Ver os números em tabela</summary>'));
   assert.equal(html.match(/<div class="table-wrap"><table/g)?.length, html.match(/<table/g)?.length);
   assert.doesNotMatch(html, /\sstyle=/);
@@ -168,7 +168,7 @@ test('NPS-01 AC4: estados vazios, sem campanha, sem etapas e análise desligada'
   const s = await shop();
   const empty = await s.screen();
   assert.ok(empty.includes('Nenhuma conversa nem venda neste período.'));
-  assert.doesNotMatch(empty, /<svg class="chart"|<table/);
+  assert.doesNotMatch(empty, /<canvas|<table/);
   assert.deepEqual(headings(empty), ['Resultados']);
   assert.equal(tile(empty, 'Conversas'), '0');
   assert.equal(tile(empty, 'Ticket médio'), '—');
@@ -288,7 +288,7 @@ async function shown() {
     de: await page.locator('input[name="de"]').inputValue(),
     ate: await page.locator('input[name="ate"]').inputValue(),
     cartoes: await page.locator('.tile-value').allTextContents(),
-    barras: await page.locator('.bar-conversas title').count(),
+    barras: await page.locator('li.bar-conversas').count(),
     origens: await page.locator('.section-title:text-is("Por origem") + .table-wrap tbody td:first-child').allTextContents(),
   };
 }
@@ -578,6 +578,12 @@ test('NPS-06 AC6: o menu da tela marca Resultados e traz o contador da loja com 
 test('NPS-01 AC5: com o app.css do Fastify na frente a tela abre estilizada, sem violação de CSP', async () => {
   await open();
   assert.equal(await page.locator('.shell').evaluate((el) => getComputedStyle(el).display), 'grid');
-  assert.equal(await page.locator('.bar-conversas path').first().evaluate((el) => getComputedStyle(el).fill), 'rgb(74, 134, 216)');
+  // The canvas was painted: some pixel has the colour of the conversations bars.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('.chart canvas')!;
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < data.length; i += 4) if (data[i] === 74 && data[i + 1] === 134 && data[i + 2] === 216) return true;
+    return false;
+  });
   assert.deepEqual(problems, []);
 });

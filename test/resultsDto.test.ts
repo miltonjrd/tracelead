@@ -136,14 +136,12 @@ test('RES-01: o dia de hoje é o do fuso da loja', async () => {
   assert.equal(dto.periodo.de, '2026-11-29');
 });
 
-const titles = (dto: ResultsDto) => dto.grafico.barras.map((b) => b.texto);
-const bars = (dto: ResultsDto, tipo: string) => dto.grafico.barras.filter((b) => b.tipo === tipo).length;
+const titles = (dto: ResultsDto) => dto.grafico.pontos.flatMap((p) => [p.conversas.texto, p.vendas.texto]);
 
 test('RES-03 AC12: até 31 dias há uma barra de conversas e uma de vendas por dia', async () => {
   const { db, client } = await store();
   const dto = await load(db, client);
-  assert.equal(bars(dto, 'conversas'), 7);
-  assert.equal(bars(dto, 'vendas'), 7);
+  assert.equal(dto.grafico.pontos.length, 7);
   assert.equal(dto.tabela.titulo, 'Por dia');
   assert.equal(dto.tabela.coluna, 'Dia');
   assert.equal(dto.grafico.rotulo, 'Conversas e vendas por dia');
@@ -153,27 +151,21 @@ test('RES-03 AC12: até 31 dias há uma barra de conversas e uma de vendas por d
 test('RES-03 AC13: acima de 31 dias há uma barra por semana, cortada nas pontas', async () => {
   const { db, client } = await store();
   const dto = await load(db, client, { atalho: '90' });
-  assert.equal(bars(dto, 'conversas'), 13);
-  assert.equal(bars(dto, 'vendas'), 13);
+  assert.equal(dto.grafico.pontos.length, 13);
   assert.equal(dto.tabela.titulo, 'Por semana');
   assert.equal(dto.tabela.coluna, 'Semana');
   assert.equal(dto.grafico.rotulo, 'Conversas e vendas por semana');
   for (const t of ['31/08 a 06/09: 0 conversas', '23/11 a 28/11: 4 conversas', '23/11 a 28/11: 2 vendas']) assert.ok(titles(dto).includes(t), t);
 });
 
-test('RES-03 AC14: cada barra tem texto com a data e a quantidade, e a altura segue a quantidade', async () => {
+test('RES-03 AC14: cada barra tem texto com a data e a quantidade, e o valor é a quantidade', async () => {
   const { db, client } = await store();
   const dto = await load(db, client);
   const t = titles(dto);
   assert.equal(t.length, 14);
   for (const text of ['22/11: 0 conversas', '23/11: 1 conversa', '23/11: 1 venda', '27/11: 0 vendas']) assert.ok(t.includes(text), text);
-  const empty = dto.grafico.barras.find((b) => b.texto === '22/11: 0 conversas')!;
-  assert.match(empty.d, /h[\d.]+z$/);
-  const full = dto.grafico.barras.find((b) => b.texto === '23/11: 1 conversa')!;
-  assert.match(full.d, /Z$/);
-  assert.deepEqual(dto.grafico.linhas.map((l) => l.texto), ['0', '1']);
-  assert.deepEqual(dto.grafico.eixo.map((e) => e.texto), ['22/11', '23/11', '24/11', '25/11', '26/11', '27/11', '28/11']);
-  assert.deepEqual([dto.grafico.largura, dto.grafico.altura], [420, 200]);
+  assert.deepEqual(dto.grafico.pontos.slice(0, 2).map((p) => p.conversas.valor), [0, 1]);
+  assert.deepEqual(dto.grafico.pontos.map((p) => p.eixo), ['22/11', '23/11', '24/11', '25/11', '26/11', '27/11', '28/11']);
 });
 
 test('RES-04 AC17: Por origem lista as origens com conversas ou vendas, da maior para a menor', async () => {

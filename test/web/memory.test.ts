@@ -62,6 +62,8 @@ async function go(act: () => Promise<unknown>) {
 }
 const menu = async (name: string) => {
   await page.getByRole('navigation', { name: 'Painel' }).getByRole('link', { name }).click();
+  // Another screen comes without a page load, so there is no load to wait for: let its reading start.
+  await page.waitForTimeout(500);
   await settle();
 };
 const shown = async () => ({
