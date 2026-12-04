@@ -7,7 +7,7 @@ import { clients, contacts, conversationBlocks, conversationMessages, conversati
 import { createClient } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { listOptions, saveNote } from '../../src/services/readingNotes.js';
-import { addLead, MIN } from '../alertSeed.js';
+import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { address, hold, inPlace, open, startAdmin, until, type Admin } from './adminHarness.js';
 
 const SECRET = 'segredo-da-conversa-4417';
@@ -92,6 +92,8 @@ function dialogs(page: Page) {
 
 test('NAR-01 AC18: a conversa mostra o menu de hoje com "Conversas" marcado e a contagem, calado, e a ficha ao lado das mensagens', async () => {
   const c = await talk();
+  // Business hours around the clock: with the default ones the count depends on the time the test runs.
+  await alertStore(admin.db, admin.client, { conversationMode: 'content' });
   await addLead(admin.db, admin.client, [['c', Date.now() - 90 * MIN]], { name: 'Sem Resposta' });
   for (const path of [`${store}/conversas`, c.path]) {
     const page = await screen(path);

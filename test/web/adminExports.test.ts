@@ -174,7 +174,7 @@ test('NAR-02 AC5: leitura que falha por rede ou 500 mantém o skeleton e repete 
   await open(admin, page, `/admin/c/${admin.client.id}/vendas`);
   const asked: number[] = [];
   await page.route('**/admin/api/lojas/*/exportacoes', (route) => {
-    asked.push(Date.now());
+    asked.push(performance.now());
     if (asked.length === 1) return route.abort();
     if (asked.length === 2) return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
     return route.continue();
