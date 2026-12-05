@@ -72,14 +72,15 @@ test('só avalia sessão conectada em cliente baileys', async () => {
 });
 
 test('a tela do WhatsApp mostra o aviso só quando há motivo', async () => {
-  const { client } = await setup();
-  const { whatsappStatus } = await import('../src/views/whatsapp.js');
-  const quiet = whatsappStatus(client, conectado).value;
+  const { statusMarkup } = await import('./statusMarkup.js');
+  const quiet = statusMarkup('baileys', conectado);
   assert.equal(quiet.includes('Confira a conexão'), false);
-  const warned = whatsappStatus(client, conectado, undefined, undefined, [
-    { kind: 'silencio', hours: 13, clicks: 2 },
-    { kind: 'cliques', clicks: 7 },
-  ]).value;
+  const warned = statusMarkup('baileys', conectado, {
+    health: [
+      { kind: 'silencio', hours: 13, clicks: 2 },
+      { kind: 'cliques', clicks: 7 },
+    ],
+  });
   assert.match(warned, /Confira a conexão/);
   assert.match(warned, /há 13 h/);
   assert.match(warned, /7 cliques/);

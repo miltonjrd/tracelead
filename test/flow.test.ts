@@ -1,9 +1,18 @@
 import { listStages } from '../src/services/funnel.js';
+import { saveSale } from '../src/services/adminActions.js';
+import { reportView, storesView } from '../src/services/adminView.js';
+import { runBackup } from '../src/jobs/backup.js';
+import { runJob } from '../src/jobs/runs.js';
+import { exportsView, generateExport, systemView } from '../src/services/adminSystemView.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { clicks, clients, contacts, sales } from '../src/db/schema.js';
+import { clicks, clients, contacts, sales, users } from '../src/db/schema.js';
+import { parseMoney } from '../src/lib/format.js';
 import { addDays, formatDateBr, fromLocal, localDate } from '../src/lib/time.js';
+import { hasAnyContact, listPanel, markNotBought, markSold, parsePanelQuery, reopen, setOrigem } from '../src/services/panel.js';
+import { setContactStage } from '../src/services/funnel.js';
+import { toPanelDto } from '../src/services/panelView.js';
 import { handleInboundMessage } from '../src/services/tracking.js';
 import { form, login, postWebhook, setup, waPayload } from './helpers.js';
 
@@ -21,6 +30,21 @@ async function clickAndMessage(ctx: Awaited<ReturnType<typeof setup>>, ref = 'AB
   assert.equal(hook.statusCode, 200);
   return (await ctx.db.query.contacts.findFirst({ where: eq(contacts.phone, `+${LEAD_PHONE}`) }))!;
 }
+
+type Ctx = Awaited<ReturnType<typeof setup>>;
+
+/** What the contact list shows for the parameters of its address, as the Next screen reads it. */
+async function list(ctx: Ctx, address = '') {
+  const now = Date.now();
+  const query = parsePanelQuery(Object.fromEntries(new URLSearchParams(address)));
+  const data = await listPanel(ctx.db, ctx.client, now, query);
+  return toPanelDto(data, ctx.client, now, { hasContacts: await hasAnyContact(ctx.db, ctx.client.id) });
+}
+const titles = (rows: { titulo: string }[]) => rows.map((r) => r.titulo);
+const sell = async (ctx: Ctx, contactId: number, valor: string) => {
+  const user = (await ctx.db.query.users.findFirst({ where: eq(users.username, 'loja') }))!;
+  await markSold(ctx.db, ctx.client.id, contactId, parseMoney(valor)!, user.id);
+};
 
 test('clique + mensagem com ref viram um contato de anúncio', async () => {
   const ctx = await setup();
@@ -68,60 +92,54 @@ test('webhook exige assinatura da Meta e responde a verificação', async () => 
 test('cliente marca venda no painel e não acessa o admin', async () => {
   const ctx = await setup();
   const contact = await clickAndMessage(ctx);
-  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel' })).headers.location, '/login');
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta' })).headers.location, '/login');
 
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const panel = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
+  assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta', headers: { cookie } })).statusCode, 200);
+  // The panel screens are Next's; a page Fastify still draws for the store keeps the policy.
+  const panel = await ctx.app.inject({ method: 'GET', url: '/senha', headers: { cookie } });
   assert.equal(panel.statusCode, 200);
-  assert.match(panel.body, /Maria/);
   assert.match(panel.headers['content-security-policy'] as string, /script-src 'self'/);
+  assert.deepEqual(titles((await list(ctx)).pendentes), ['Maria']);
 
-  const bad = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/venda`, ...form(cookie, { valor: 'abc' }, { 'hx-request': 'true' }) });
-  assert.match(bad.body, /Digite o valor/);
+  assert.equal(parseMoney('abc'), null);
 
-  const sold = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/venda`, ...form(cookie, { valor: '1.250,90' }, { 'hx-request': 'true' }) });
-  assert.equal(sold.statusCode, 200);
-  assert.match(sold.body, /Vendeu R\$\s1\.250,90/);
+  await sell(ctx, contact.id, '1.250,90');
+  assert.match((await list(ctx)).marcados[0]!.venda!, /^R\$\s1\.250,90$/);
   const [sale] = await ctx.db.select().from(sales);
   assert.equal(sale?.valorCentavos, 125090);
 
-  const tracked = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/origem`, ...form(cookie, { origem: 'indicacao' }, { 'hx-request': 'true' }) });
-  assert.match(tracked.body, /veio do rastreio/);
+  await assert.rejects(setOrigem(ctx.db, ctx.client.id, contact.id, 'indicacao', { overrideTracked: false }), /veio do rastreio/);
 
-  const admin = await ctx.app.inject({ method: 'GET', url: '/admin', headers: { cookie } });
+  const admin = await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta/estado', headers: { cookie } });
   assert.equal(admin.headers.location, '/painel');
 
-  const csrf = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/nao-comprou`, ...form(cookie, {}, { origin: 'https://site-malicioso.com' }) });
+  const csrf = await ctx.app.inject({ method: 'POST', url: `/painel/sem-resposta/${contact.id}/dispensar`, ...form(cookie, { ate: '0' }, { origin: 'https://site-malicioso.com' }) });
   assert.equal(csrf.statusCode, 403);
 
-  const undo = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/reabrir`, ...form(cookie, {}) });
-  assert.equal(undo.headers.location, '/painel', 'sem HTMX volta para a lista');
+  await reopen(ctx.db, ctx.client.id, contact.id);
   assert.equal((await ctx.db.select().from(sales)).length, 0);
 });
 
 test('admin exporta lead e venda no formato do Google Ads', async () => {
   const ctx = await setup();
   const contact = await clickAndMessage(ctx);
-  const loja = await login(ctx.app, 'loja', 'loja-pass-123');
-  await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/venda`, ...form(loja, { valor: '150' }) });
+  await sell(ctx, contact.id, '150');
 
   const cookie = await login(ctx.app, 'admin', 'admin-pass-123');
-  assert.equal((await ctx.app.inject({ method: 'GET', url: '/admin', headers: { cookie } })).headers.location, `/admin/c/${ctx.client.id}`);
+  // With a single store `/admin` opens its report: the redirect itself is in `web/adminStores.test.ts`.
+  assert.equal((await storesView(ctx.db)).unica, ctx.client.id);
 
-  const report = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}`, headers: { cookie } });
-  assert.equal(report.statusCode, 200);
-  assert.match(report.body, /Campanha X/);
+  // The report screen is Next's (`web/adminReport.test.ts`); this is what it draws.
+  assert.match(JSON.stringify(await reportView(ctx.db, ctx.client)), /Campanha X/);
 
-  for (const tipo of ['lead', 'venda']) {
-    const r = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/exportacoes`, ...form(cookie, { tipo }) });
-    assert.match(r.headers.location as string, /ok=arquivo/);
-  }
-  const again = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/exportacoes`, ...form(cookie, { tipo: 'venda' }) });
-  assert.match(again.headers.location as string, /ok=vazio/, 'não exporta a mesma venda duas vezes');
+  // The exports screen is Next's (`web/adminExports.test.ts`); these are the button and the list it draws.
+  for (const tipo of ['lead', 'venda']) assert.equal(generateExport(ctx.db, ctx.client, tipo)?.chave, 'arquivo');
+  assert.equal(generateExport(ctx.db, ctx.client, 'venda')?.chave, 'vazio', 'não exporta a mesma venda duas vezes');
 
-  const list = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes`, headers: { cookie } });
-  const files = [...list.body.matchAll(/exportacoes\/((lead|venda)-[\w-]+\.csv)"/g)].map((m) => m[1]!);
+  const files = (await exportsView(ctx.db, ctx.config, ctx.client)).arquivos.map((f) => f.arquivo);
   assert.equal(files.length, 2);
+  for (const file of files) assert.match(file, /^(lead|venda)-[\w-]+\.csv$/);
 
   const venda = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes/${files.find((f) => f.startsWith('venda'))}`, headers: { cookie } });
   assert.equal(venda.headers['content-type'], 'text/csv; charset=utf-8');
@@ -133,17 +151,12 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
   const lead = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes/${files.find((f) => f.startsWith('lead'))}`, headers: { cookie } });
   assert.match(lead.body, /GCLID-1,,,Lead WhatsApp,[\d: -]+,,\r\n$/);
 
-  const undo = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/reabrir`, ...form(loja, {}, { 'hx-request': 'true' }) });
-  assert.match(undo.body, /já foi enviada ao Google Ads/);
+  await assert.rejects(reopen(ctx.db, ctx.client.id, contact.id), /já foi enviada ao Google Ads/);
 
   const [sale] = await ctx.db.select().from(sales);
   const today = localDate(Date.now(), ctx.client.timezone);
-  const edit = await ctx.app.inject({
-    method: 'POST',
-    url: `/admin/c/${ctx.client.id}/vendas/${sale!.id}`,
-    ...form(cookie, { valor: '180,00', data: today, hora: '10:15', telefone: `+${LEAD_PHONE}` }),
-  });
-  assert.equal(edit.statusCode, 303);
+  // The sales screen is Next's (`web/adminSales.test.ts`); this is the write its "Salvar" makes.
+  await saveSale(ctx.db, ctx.client, sale!.id, { valor: '180,00', data: today, hora: '10:15', telefone: `+${LEAD_PHONE}` });
   const fixed = await ctx.db.query.sales.findFirst({ where: eq(sales.id, sale!.id) });
   assert.equal(fixed?.valorCentavos, 18000);
   assert.equal(fixed?.soldAt, fromLocal(today, ctx.client.timezone, '10:15'));
@@ -151,59 +164,53 @@ test('admin exporta lead e venda no formato do Google Ads', async () => {
   const reDownload = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes/${files.find((f) => f.startsWith('venda'))}`, headers: { cookie } });
   assert.match(reDownload.body, /150\.00,BRL/, 'arquivo já gerado continua igual ao que foi enviado');
 
-  const wrongPhone = await ctx.app.inject({
-    method: 'POST',
-    url: `/admin/c/${ctx.client.id}/vendas/${sale!.id}`,
-    ...form(cookie, { valor: '180,00', data: today, hora: '10:15', telefone: '+5511000000000' }),
-  });
-  assert.equal(wrongPhone.statusCode, 422);
-  assert.match(wrongPhone.body, /Nenhum contato com o telefone/);
+  await assert.rejects(
+    saveSale(ctx.db, ctx.client, sale!.id, { valor: '180,00', data: today, hora: '10:15', telefone: '+5511000000000' }),
+    { name: 'Error', message: /Nenhum contato com o telefone/ },
+  );
 });
 
-test('contato volta para a lista quando escreve num dia seguinte', async () => {
+test('contato marcado não é mais rastreado: mensagens depois da marcação são ignoradas', async () => {
   const ctx = await setup();
   const tz = ctx.client.timezone;
   const day1 = fromLocal('2026-10-29', tz, '10:00');
   await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: null, timestamp: day1, ref: null });
   await ctx.db.update(contacts).set({ status: 'vendeu', statusAt: day1 + 60_000 });
+  const before = await ctx.db.query.contacts.findFirst();
 
-  await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: null, timestamp: day1 + 2 * 60 * 60 * 1000, ref: null });
-  assert.equal((await ctx.db.query.contacts.findFirst())?.status, 'vendeu', 'mesmo dia: "obrigado" não reabre');
-
+  await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: 'Maria', timestamp: day1 + 2 * 60 * 60 * 1000, ref: null });
   await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: 'Maria', timestamp: fromLocal('2026-10-30', tz, '09:00'), ref: null });
-  const c = await ctx.db.query.contacts.findFirst();
-  assert.equal(c?.status, 'aberto');
-  assert.equal(c?.name, 'Maria');
+  assert.deepEqual(await ctx.db.query.contacts.findFirst(), before, 'nem no mesmo dia, nem em outro: o contato fica como estava');
+
+  // Chegou atrasada, mas é de antes da marcação: ainda é do lead.
+  await handleInboundMessage(ctx.db, ctx.client, { from: LEAD_PHONE, name: 'Maria', timestamp: day1 + 30_000, ref: null });
+  assert.equal((await ctx.db.query.contacts.findFirst())?.name, 'Maria');
+  assert.equal((await ctx.db.query.contacts.findFirst())?.status, 'vendeu');
 });
 
 test('orçamento agora é uma etapa padrão do funil, sem botão próprio', async () => {
   const ctx = await setup();
   const contact = await clickAndMessage(ctx);
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const hx = { 'hx-request': 'true' };
 
-  const lista = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
-  assert.doesNotMatch(lista.body, />Orçamento<\/button>/);
-  assert.doesNotMatch(lista.body, /Tirar do orçamento/);
-  assert.doesNotMatch(lista.body, /Orçamentos <span class="count">/);
-  assert.match(lista.body, /<option value="\d+">Orçamento<\/option>/, 'todo cliente já tem a etapa Orçamento');
+  assert.ok((await list(ctx)).etapas.some((e) => e.nome === 'Orçamento'), 'todo cliente já tem a etapa Orçamento');
 
-  const gone = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/orcamento`, ...form(cookie, {}, hx) });
+  const gone = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/orcamento`, ...form(cookie, {}, { 'hx-request': 'true' }) });
   assert.equal(gone.statusCode, 404);
 
   const [stage] = await listStages(ctx.db, ctx.client.id);
   assert.equal(stage?.name, 'Orçamento');
-  await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/etapa`, ...form(cookie, { etapa: String(stage!.id) }, hx) });
+  await setContactStage(ctx.db, ctx.client.id, contact.id, stage!.id);
 
   // Em etapa Orçamento o contato continua decidível, e a mensagem de outro dia não mexe nele.
-  const em = await ctx.app.inject({ method: 'GET', url: `/painel?etapa=${stage!.id}`, headers: { cookie } });
-  assert.match(em.body, /Vendeu<\/button>/);
-  assert.match(em.body, /Não comprou<\/button>/);
+  const em = await list(ctx, `etapa=${stage!.id}`);
+  assert.deepEqual(em.pendentes.map((r) => [r.id, r.estado]), [[contact.id, 'aberto']]);
 
-  const vendeu = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/venda`, ...form(cookie, { valor: '150' }, hx) });
-  assert.match(vendeu.body, /Marcados hoje <span class="count">1<\/span>/);
-  assert.match(vendeu.body, /badge-etapa">Orçamento</);
-  assert.match(vendeu.body, /Total do dia · 1 venda/);
+  await sell(ctx, contact.id, '150');
+  const vendeu = await list(ctx);
+  assert.deepEqual([vendeu.tituloMarcados, vendeu.marcados.length], ['Marcados hoje', 1]);
+  assert.equal(vendeu.marcados[0]!.etapaId, stage!.id);
+  assert.equal(vendeu.totalMarcados?.texto, 'Total do dia · 1 venda');
 });
 
 test('filtro de datas mostra contatos de dias anteriores', async () => {
@@ -218,114 +225,81 @@ test('filtro de datas mostra contatos de dias anteriores', async () => {
     { clientId: ctx.client.id, phone: '+5511900002222', name: 'Contato de Ontem', firstMessageAt: fromLocal(ontem, tz, '10:00'), lastMessageAt: fromLocal(ontem, tz, '10:00'), origem: 'desconhecida' as const, status: 'aberto' as const, statusAt: fromLocal(ontem, tz, '10:00') },
     { clientId: ctx.client.id, phone: '+5511900003333', name: 'Contato Antigo', firstMessageAt: fromLocal(velho, tz, '10:00'), lastMessageAt: fromLocal(velho, tz, '10:00'), origem: 'desconhecida' as const, status: 'vendeu' as const, statusAt: fromLocal(velho, tz, '18:00') },
   ]);
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const get = (url: string) => ctx.app.inject({ method: 'GET', url, headers: { cookie } });
-
   // Sem filtro: só a janela de 7 dias, e nada marcado em dia anterior.
-  const atual = await get('/painel');
-  assert.match(atual.body, /Contato de Hoje/);
-  assert.doesNotMatch(atual.body, /Contato Antigo/);
+  const atual = await list(ctx);
+  assert.ok(titles(atual.pendentes).includes('Contato de Hoje'));
+  assert.doesNotMatch(JSON.stringify([atual.pendentes, atual.marcados]), /Contato Antigo/);
 
-  const soOntem = await get(`/painel?de=${ontem}&ate=${ontem}`);
-  assert.match(soOntem.body, /Contato de Ontem/);
-  assert.doesNotMatch(soOntem.body, /Contato de Hoje/);
-  assert.match(soOntem.body, new RegExp(`Contatos de ${formatDateBr(ontem)}`));
-  assert.doesNotMatch(soOntem.body, /Sai da lista/, 'fora da janela não ganha aviso de expiração');
+  const soOntem = await list(ctx, `de=${ontem}&ate=${ontem}`);
+  assert.deepEqual(titles(soOntem.pendentes), ['Contato de Ontem']);
+  assert.deepEqual([soOntem.periodo, soOntem.periodoRotulo], [true, `de ${formatDateBr(ontem)}`]);
+  assert.ok([...soOntem.pendentes, ...soOntem.marcados].every((r) => r.saiDaLista === null), 'fora da janela não ganha aviso de expiração');
 
   // Um dia marcado há 20 dias volta no caderno, com total do período.
-  const antigo = await get(`/painel?de=${velho}&ate=${velho}`);
-  assert.match(antigo.body, /Marcados <span class="count">1<\/span>/);
-  assert.match(antigo.body, /Contato Antigo/);
-  assert.doesNotMatch(antigo.body, /Marcados hoje/);
+  const antigo = await list(ctx, `de=${velho}&ate=${velho}`);
+  assert.deepEqual([antigo.tituloMarcados, antigo.marcados.length], ['Marcados', 1]);
+  assert.deepEqual(titles(antigo.marcados), ['Contato Antigo']);
 
   // Período invertido é lido na ordem certa; data inválida é ignorada.
-  const invertido = await get(`/painel?de=${hoje}&ate=${ontem}`);
-  assert.match(invertido.body, /Contato de Ontem/);
-  assert.match(invertido.body, /Contato de Hoje/);
-  const junk = await get('/painel?de=ontem&ate=');
-  assert.doesNotMatch(junk.body, /Contato Antigo/);
+  const invertido = await list(ctx, `de=${hoje}&ate=${ontem}`);
+  assert.deepEqual(titles(invertido.pendentes).sort(), ['Contato de Hoje', 'Contato de Ontem']);
+  const junk = await list(ctx, 'de=ontem&ate=');
+  assert.doesNotMatch(JSON.stringify([junk.pendentes, junk.marcados]), /Contato Antigo/);
 
-  // O atalho de 30 dias fica marcado e a busca continua valendo dentro do período.
-  const trinta = await get(`/painel?de=${addDays(hoje, -29)}&ate=${hoje}`);
-  assert.match(trinta.body, /class="period-link active"[^>]*>30 dias/);
-  const comBusca = await get(`/painel?q=antigo&de=${addDays(hoje, -29)}&ate=${hoje}`);
-  assert.match(comBusca.body, /Contato Antigo/);
-  assert.doesNotMatch(comBusca.body, /Contato de Hoje/);
+  // O atalho de 30 dias é o período em vigor e a busca continua valendo dentro dele.
+  const trinta = await list(ctx, `de=${addDays(hoje, -29)}&ate=${hoje}`);
+  const atalho = trinta.atalhos.find((a) => a.de === trinta.filtros.de && a.ate === trinta.filtros.ate);
+  assert.equal(atalho?.label, '30 dias');
+  const comBusca = await list(ctx, `q=antigo&de=${addDays(hoje, -29)}&ate=${hoje}`);
+  assert.deepEqual(titles([...comBusca.pendentes, ...comBusca.marcados]), ['Contato Antigo']);
 });
 
 test('health e backup', async () => {
   const ctx = await setup();
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/health' })).statusCode, 200);
-  const cookie = await login(ctx.app, 'admin', 'admin-pass-123');
-  const r = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/sistema/backup`, ...form(cookie, {}) });
-  assert.match(r.headers.location as string, /ok=job/);
-  const page = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/sistema`, headers: { cookie } });
-  assert.match(page.body, /tracelead-.+\.db \(\d+ KB\)/);
-  assert.match(page.body, new RegExp(`data-client=&quot;${ctx.client.publicKey}&quot;`), 'snippet exibido como texto');
-  assert.match(page.body, /aria-current="page"/);
+  // "Sistema" is Next's (`web/adminSystem.test.ts`): the job its button runs and what the screen draws.
+  assert.equal((await runJob(ctx.db, 'backup', null, () => runBackup(ctx.db, ctx.config))).ok, true);
+  const screen = await systemView(ctx.db, ctx.config, ctx.client, { status: { state: 'desconectado' }, health: [], keyConfigured: false });
+  assert.match(screen.backups[0]!.detalhe, /tracelead-.+\.db \(\d+ KB\)/);
+  assert.ok(screen.snippet.includes(`data-client="${ctx.client.publicKey}"`), 'snippet com a chave da loja');
 });
 
-test('marcar venda devolve as duas listas, contagens e aviso para o leitor de tela', async () => {
+test('marcar venda devolve as duas listas e contagens', async () => {
   const ctx = await setup();
   const contact = await clickAndMessage(ctx);
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const hx = { 'hx-request': 'true' };
 
-  const sold = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/venda`, ...form(cookie, { valor: '150' }, hx) });
-  assert.equal(sold.headers['hx-retarget'], '#painel-lista');
-  assert.equal(sold.headers['hx-reswap'], 'outerHTML');
-  assert.match(sold.body, /id="painel-lista"/);
-  assert.match(sold.body, /Contatos <span class="count">0<\/span>/);
-  assert.match(sold.body, /Marcados hoje <span class="count">1<\/span>/);
-  assert.match(sold.body, /class="ledger-row moved"/);
-  assert.match(sold.body, /Total do dia · 1 venda/);
-  assert.match(sold.body, /hx-swap-oob="true"[^>]*role="status"[\s\S]*Venda de R\$\s150,00 registrada[\s\S]*aviso-undo/);
+  await sell(ctx, contact.id, '150');
+  const sold = await list(ctx);
+  assert.deepEqual([sold.totalPendentes, sold.tituloMarcados, sold.marcados.length], [0, 'Marcados hoje', 1]);
+  assert.equal(sold.totalMarcados?.texto, 'Total do dia · 1 venda');
 
-  const undo = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/reabrir`, ...form(cookie, {}, hx) });
-  assert.match(undo.body, /Contatos <span class="count">1<\/span>/);
-
-  // A rejected amount only re-renders the card, so the typed form stays where it is.
-  const bad = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/venda`, ...form(cookie, { valor: 'abc' }, hx) });
-  assert.equal(bad.headers['hx-retarget'], undefined);
-  assert.match(bad.body, /Digite o valor/);
+  await reopen(ctx.db, ctx.client.id, contact.id);
+  assert.equal((await list(ctx)).totalPendentes, 1);
 });
 
-test('painel avisa quando o WhatsApp do cliente baileys está desconectado', async () => {
-  const ctx = await setup();
-  await ctx.db.update(clients).set({ whatsappMode: 'baileys' }).where(eq(clients.id, ctx.client.id));
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const res = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
-  assert.match(res.body, /chip-error[^>]*>WhatsApp desconectado/);
-  assert.match(res.body, /Conecte o WhatsApp para começar/);
-});
-
-test('origem fica recolhida no cartão e o botão de salvar tem rótulo para o estado pendente', async () => {
+test('origem pode ser alterada no contato sem clique rastreado', async () => {
   const ctx = await setup();
   const contact = await clickAndMessage(ctx);
   await ctx.db.update(clicks).set({ gclid: null }).where(eq(clicks.id, contact.clickId!));
   await ctx.db.update(contacts).set({ clickId: null }).where(eq(contacts.id, contact.id));
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const res = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
-  assert.match(res.body, /data-modal-open="origem-modal-\d+">Alterar origem<\/button>\s*<dialog class="modal"/);
+  assert.equal((await list(ctx)).pendentes[0]!.origem.editavel, true);
 });
 
 test('painel mostra primeira vez, aviso de expiração e total do dia', async () => {
   const ctx = await setup();
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const empty = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
-  assert.match(empty.body, /Nenhum contato ainda/);
-  assert.doesNotMatch(empty.body, /Tudo marcado/);
+  const empty = await list(ctx);
+  assert.deepEqual([empty.semContatoAinda, empty.pendentes.length], [true, 0]);
 
   const contact = await clickAndMessage(ctx);
   const old = Date.now() - 6 * 24 * 60 * 60 * 1000 - 3_600_000;
   await ctx.db.update(contacts).set({ firstMessageAt: old, lastMessageAt: old, statusAt: old }).where(eq(contacts.id, contact.id));
-  const aging = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
-  assert.match(aging.body, /Sai da lista em 1 dias|Sai da lista hoje/);
+  assert.match((await list(ctx)).pendentes[0]!.saiDaLista!, /Sai da lista em 1 dias|Sai da lista hoje/);
 
-  const sold = await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${contact.id}/venda`, ...form(cookie, { valor: '200' }, { 'hx-request': 'true' }) });
-  assert.match(sold.body, /Total do dia · 1 venda<\/span><strong class="num">R\$\s200,00/);
-  const done = await ctx.app.inject({ method: 'GET', url: '/painel', headers: { cookie } });
-  assert.match(done.body, /Tudo marcado/);
+  await sell(ctx, contact.id, '200');
+  const done = await list(ctx);
+  assert.equal(done.totalMarcados?.texto, 'Total do dia · 1 venda');
+  assert.match(done.totalMarcados!.valor, /^R\$\s200,00$/);
+  assert.deepEqual([done.semContatoAinda, done.pendentes.length], [false, 0]);
 });
 
 test('painel pesquisa por nome ou telefone e pagina a lista de contatos', async () => {
@@ -343,38 +317,28 @@ test('painel pesquisa por nome ou telefone e pagina a lista de contatos', async 
       statusAt: now,
     })),
   );
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const get = (url: string) => ctx.app.inject({ method: 'GET', url, headers: { cookie } });
 
-  const p1 = await get('/painel');
-  assert.match(p1.body, /Contatos <span class="count">25<\/span>/);
-  assert.match(p1.body, /1 \/ 2/);
-  assert.equal((p1.body.match(/class="contact-row/g) ?? []).length, 15);
+  const p1 = await list(ctx);
+  assert.deepEqual([p1.totalPendentes, p1.pagina, p1.paginas, p1.pendentes.length], [25, 1, 2, 15]);
 
-  const p2 = await get('/painel?pagina=2');
-  assert.match(p2.body, /2 \/ 2/);
-  assert.equal((p2.body.match(/class="contact-row/g) ?? []).length, 10);
+  const p2 = await list(ctx, 'pagina=2');
+  assert.deepEqual([p2.pagina, p2.paginas, p2.pendentes.length], [2, 2, 10]);
 
-  const big = await get('/painel?por=30');
-  assert.equal((big.body.match(/class="contact-row/g) ?? []).length, 25);
-  assert.doesNotMatch(big.body, /<a [^>]*aria-label="Próxima página"/);
+  const big = await list(ctx, 'por=30');
+  assert.deepEqual([big.pagina, big.paginas, big.pendentes.length], [1, 1, 25]);
 
-  const byName = await get('/painel?q=joaquina');
-  assert.equal((byName.body.match(/class="contact-row/g) ?? []).length, 1);
-  assert.doesNotMatch(byName.body, /class="pager"/);
+  const byName = await list(ctx, 'q=joaquina');
+  assert.deepEqual([byName.pendentes.length, byName.totalPendentes, byName.paginas], [1, 1, 1]);
 
-  const byPhone = await get('/painel?q=' + encodeURIComponent('(11) 9000-00024'));
-  assert.equal((byPhone.body.match(/class="contact-row/g) ?? []).length, 1);
+  const byPhone = await list(ctx, 'q=' + encodeURIComponent('(11) 9000-00024'));
+  assert.equal(byPhone.pendentes.length, 1);
 
-  const sem = await get('/painel?origem=maps');
-  assert.match(sem.body, /Nenhum contato encontrado com origem Google Maps/);
-  const todas = await get('/painel?origem=desconhecida');
-  assert.match(todas.body, /Contatos <span class="count">25<\/span>/);
-  const invalida = await get('/painel?origem=xyz');
-  assert.match(invalida.body, /Contatos <span class="count">25<\/span>/);
+  const sem = await list(ctx, 'origem=maps');
+  assert.deepEqual([sem.filtros.origem, sem.pendentes.length, sem.marcados.length], ['maps', 0, 0]);
+  assert.equal((await list(ctx, 'origem=desconhecida')).totalPendentes, 25);
+  assert.equal((await list(ctx, 'origem=xyz')).totalPendentes, 25);
 
-  const none = await get('/painel?q=zzz');
-  assert.match(none.body, /Nenhum contato encontrado/);
+  assert.equal((await list(ctx, 'q=zzz')).pendentes.length, 0);
 });
 
 test('pesquisa alcança também os marcados hoje', async () => {
@@ -384,22 +348,18 @@ test('pesquisa alcança também os marcados hoje', async () => {
     { clientId: ctx.client.id, phone: '+5511900001111', name: 'Joaquina Silva', firstMessageAt: now - 120_000, lastMessageAt: now - 120_000, origem: 'desconhecida' as const, status: 'aberto' as const, statusAt: now },
     { clientId: ctx.client.id, phone: '+5511900002222', name: 'Outro Cliente', firstMessageAt: now - 60_000, lastMessageAt: now - 60_000, origem: 'desconhecida' as const, status: 'aberto' as const, statusAt: now },
   ]);
-  const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
-  const get = (url: string) => ctx.app.inject({ method: 'GET', url, headers: { cookie } });
   const joaquina = (await ctx.db.select().from(contacts).where(eq(contacts.phone, '+5511900001111')))[0]!;
 
-  await ctx.app.inject({ method: 'POST', url: `/painel/contatos/${joaquina.id}/nao-comprou`, ...form(cookie, {}) });
+  await markNotBought(ctx.db, ctx.client.id, joaquina.id);
 
-  const achada = await get('/painel?q=joaquina');
-  assert.match(achada.body, /Marcados hoje <span class="count">1<\/span>/);
-  assert.match(achada.body, /Joaquina Silva/);
-  assert.match(achada.body, /Nenhum contato em aberto para “joaquina”/);
+  const achada = await list(ctx, 'q=joaquina');
+  assert.deepEqual([achada.tituloMarcados, achada.marcados.length], ['Marcados hoje', 1]);
+  assert.deepEqual([titles(achada.marcados), achada.pendentes.length, achada.filtros.q], [['Joaquina Silva'], 0, 'joaquina']);
 
   // A marca de outra pessoa não vaza na pesquisa.
-  const outra = await get('/painel?q=outro');
-  assert.doesNotMatch(outra.body, /Marcados hoje/);
-  assert.match(outra.body, /class="contact-row/);
+  const outra = await list(ctx, 'q=outro');
+  assert.deepEqual([outra.marcados.length, outra.pendentes.length], [0, 1]);
 
-  const porOrigem = await get('/painel?origem=maps');
-  assert.doesNotMatch(porOrigem.body, /Joaquina Silva/);
+  const porOrigem = await list(ctx, 'origem=maps');
+  assert.doesNotMatch(JSON.stringify([porOrigem.pendentes, porOrigem.marcados]), /Joaquina Silva/);
 });

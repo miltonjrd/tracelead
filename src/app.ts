@@ -4,7 +4,7 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
-import type { FetchLike } from './jobs/googleAds.js';
+import { contentSecurityPolicy } from './lib/csp.js';
 import { html } from './lib/html.js';
 import { adminRoutes } from './routes/admin.js';
 import { conversationRoutes } from './routes/conversations.js';
@@ -23,16 +23,7 @@ declare module 'fastify' {
   }
 }
 
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'none'",
-].join('; ');
+const CSP = contentSecurityPolicy();
 
 export interface AppDeps {
   config: Config;
@@ -41,10 +32,9 @@ export interface AppDeps {
   /** Text and audio of "Conteúdo" stores; null when there is no CONVERSATION_KEY. */
   contentStore?: ContentStore | null;
   logger?: FastifyServerOptions['logger'];
-  fetchImpl?: FetchLike;
 }
 
-export async function buildApp({ config, db, sessions, contentStore = null, logger = false, fetchImpl }: AppDeps) {
+export async function buildApp({ config, db, sessions, contentStore = null, logger = false }: AppDeps) {
   const app = Fastify({ logger, trustProxy: config.trustProxy, bodyLimit: 1024 * 1024 });
 
   await app.register(cookie);
@@ -77,7 +67,7 @@ export async function buildApp({ config, db, sessions, contentStore = null, logg
   await app.register(trackingRoutes, { db, config });
   await app.register(authRoutes, { db, config });
   await app.register(panelRoutes, { db, sessions });
-  await app.register(adminRoutes, { db, config, sessions, fetchImpl, contentStore });
+  await app.register(adminRoutes, { db, config, sessions });
   await app.register(conversationRoutes, { db, contentStore });
 
   return app;

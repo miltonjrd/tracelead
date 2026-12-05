@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { clients, contacts, conversationMessages, conversations, readingNoteCriteria, readingNotes, readingOptions, type ConversationMode } from '../src/db/schema.js';
-import { login, setup } from './helpers.js';
+import { localDate } from '../src/lib/time.js';
+import { conversationsView, type ListQuery } from '../src/services/conversationScreens.js';
+import { setup } from './helpers.js';
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -10,8 +12,6 @@ const DAY = 24 * 60 * MIN;
 async function screen(mode: ConversationMode = 'content') {
   const ctx = await setup();
   await ctx.db.update(clients).set({ conversationMode: mode }).where(eq(clients.id, ctx.client.id));
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
-  const store = await login(ctx.app, 'loja', 'loja-pass-123');
   let n = 0;
   const conv = async (ageDays: number, replyMin: number | null, c?: { name?: string; origem?: 'anuncio' | 'site'; status?: 'vendeu' | 'aberto'; campanha?: string }) => {
     n++;
@@ -25,11 +25,13 @@ async function screen(mode: ConversationMode = 'content') {
     if (c) await ctx.db.insert(contacts).values({ clientId: ctx.client.id, phone, name: c.name ?? null, firstMessageAt: first, lastMessageAt: last[1], origem: c.origem ?? 'desconhecida', status: c.status ?? 'aberto', statusAt: last[1], campanha: c.campanha ?? null });
     return { id: row!.id, phone };
   };
-  const get = (query = '', cookie = admin) => ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/conversas${query}`, headers: { cookie } });
-  return { ...ctx, admin, store, conv, get };
+  /** The list as an address asks for it, read by the service both servers use. */
+  const list = async (query = '') => conversationsView(ctx.db, (await ctx.db.query.clients.findFirst({ where: eq(clients.id, ctx.client.id) }))!, Object.fromEntries(new URLSearchParams(query)) as ListQuery);
+  return { ...ctx, conv, list };
 }
 
-const linkedIds = (body: string) => [...body.matchAll(/href="\/admin\/c\/\d+\/conversas\/(\d+)"/g)].map((m) => Number(m[1]));
+// The markup, the menu, the links and who may open the screen are Next's: `web/adminConversations.test.ts`.
+const ids = (view: Awaited<ReturnType<typeof conversationsView>>) => view.linhas.map((l) => l.id);
 
 test('LER-01 AC01: a lista traz telefone, nome, origem, status, nota da ficha, última mensagem e quem falou por último', async () => {
   const s = await screen();
@@ -38,22 +40,13 @@ test('LER-01 AC01: a lista traz telefone, nome, origem, status, nota da ficha, �
   const [crit] = await s.db.select().from(readingOptions).where(eq(readingOptions.kind, 'criterio')).limit(2);
   await s.db.insert(readingNotes).values({ conversationId: ana.id, leadQuality: 'bom', updatedAt: Date.now() });
   await s.db.insert(readingNoteCriteria).values({ conversationId: ana.id, optionId: crit!.id, rating: 'fez' });
-  const res = await s.get();
-  assert.equal(res.statusCode, 200);
-  assert.match(res.body, /<title>Conversas/);
-  assert.deepEqual(linkedIds(res.body), [ana.id, sem.id], 'da mais recente para a mais antiga');
-  assert.match(res.body, /Ana Souza/);
-  assert.match(res.body, /\(11\) 90000-0001/, 'telefone formatado');
-  assert.match(res.body, /Anúncio/);
-  assert.match(res.body, /Verão/);
-  assert.match(res.body, /Vendeu/);
-  assert.match(res.body, /Lead bom/);
-  assert.match(res.body, /2 de 2/);
-  assert.match(res.body, /sem ficha/);
-  assert.match(res.body, /sem contato/);
-  assert.match(res.body, /<td>Loja<\/td>/);
-  assert.match(res.body, /<td>Cliente<\/td>/);
-  assert.match(res.body, /href="\/admin\/c\/\d+\/conversas"[^>]*>Conversas/, 'item novo no menu');
+  const view = await s.list();
+  assert.deepEqual(ids(view), [ana.id, sem.id], 'da mais recente para a mais antiga');
+  const [a, b] = view.linhas;
+  assert.deepEqual([a!.contato, a!.telefone, a!.origem, a!.campanha, a!.resultado, a!.ficha], ['Ana Souza', '(11) 90000-0001', 'Anúncio', 'Verão', 'Vendeu', { titulo: 'Lead bom', nota: '2 de 2' }]);
+  assert.deepEqual([a!.falouPorUltimo, b!.falouPorUltimo], ['Loja', 'Cliente']);
+  assert.match(a!.ultima, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+  assert.deepEqual([b!.contato, b!.telefone, b!.origem, b!.ficha], ['(11) 90000-0002', null, null, null], 'sem nome, sem contato e sem ficha');
 });
 
 test('LER-01 AC02/AC03/AC04 na tela: filtros, busca e sorteio usam o serviço', async () => {
@@ -61,61 +54,69 @@ test('LER-01 AC02/AC03/AC04 na tela: filtros, busca e sorteio usam o serviço', 
   const a = await s.conv(1, 2, { name: 'Maria', origem: 'anuncio', status: 'vendeu' });
   const b = await s.conv(3, 90, { name: 'João', origem: 'site', status: 'aberto' });
   const c = await s.conv(5, null, { name: 'Pedro', origem: 'anuncio' });
-  assert.deepEqual(linkedIds((await s.get('?origem=anuncio')).body), [a.id, c.id]);
-  assert.deepEqual(linkedIds((await s.get('?resultado=vendeu')).body), [a.id]);
-  assert.deepEqual(linkedIds((await s.get('?situacao=lenta')).body), [b.id]);
-  assert.deepEqual(linkedIds((await s.get('?situacao=sem_resposta')).body), [c.id]);
-  assert.deepEqual(linkedIds((await s.get('?q=joão')).body), [b.id]);
-  assert.deepEqual(linkedIds((await s.get('?q=0001')).body), [a.id]);
-  const iso = (d: number) => new Date(Date.now() - d * DAY).toISOString().slice(0, 10);
-  assert.deepEqual(linkedIds((await s.get(`?de=${iso(4)}&ate=${iso(2)}`)).body), [b.id]);
-  assert.match((await s.get('?origem=anuncio&q=maria&situacao=parada')).body, /Nenhuma conversa com estes filtros/);
+  assert.deepEqual(ids(await s.list('origem=anuncio')), [a.id, c.id]);
+  assert.deepEqual(ids(await s.list('resultado=vendeu')), [a.id]);
+  assert.deepEqual(ids(await s.list('situacao=lenta')), [b.id]);
+  assert.deepEqual(ids(await s.list('situacao=sem_resposta')), [c.id]);
+  assert.deepEqual(ids(await s.list('q=joão')), [b.id]);
+  assert.deepEqual(ids(await s.list('q=0001')), [a.id]);
+  const iso = (d: number) => localDate(Date.now() - d * DAY, s.client.timezone);
+  assert.deepEqual(ids(await s.list(`de=${iso(4)}&ate=${iso(2)}`)), [b.id]);
+  assert.equal((await s.list('origem=anuncio&q=maria&situacao=parada')).vazio, 'Nenhuma conversa com estes filtros.');
   // valores inventados na URL são ignorados em vez de quebrar
-  assert.equal((await s.get('?origem=xx&situacao=yy&resultado=zz&de=lixo&pagina=abc')).statusCode, 200);
-  assert.equal(linkedIds((await s.get('?origem=xx')).body).length, 3);
+  assert.equal(ids(await s.list('origem=xx&situacao=yy&resultado=zz&de=lixo&pagina=abc')).length, 3);
+  assert.equal(ids(await s.list('origem=xx')).length, 3);
   // o filtro volta preenchido no formulário
-  assert.match((await s.get('?origem=site&q=Ana')).body, /<option value="site" selected>/);
-  assert.match((await s.get('?q=Ana')).body, /name="q" value="Ana"/);
+  const kept = (await s.list('origem=site&q=Ana')).form;
+  assert.deepEqual([kept.origem, kept.q], ['site', 'Ana']);
 
   await s.db.insert(readingNotes).values({ conversationId: a.id, leadQuality: 'bom', updatedAt: Date.now() });
-  const drawn = await s.get('?acao=sortear&n=1&origem=anuncio');
-  assert.deepEqual(linkedIds(drawn.body), [c.id], 'só sem ficha e dentro do filtro');
-  assert.match(drawn.body, /1 conversa sorteada sem ficha/);
-  const all = linkedIds((await s.get('?acao=sortear&n=10')).body);
-  assert.deepEqual([...all].sort(), [b.id, c.id].sort());
-  assert.match((await s.get('?acao=sortear&n=3&origem=maps')).body, /Nenhuma conversa sem ficha neste filtro/);
+  const drawn = await s.list('acao=sortear&n=1&origem=anuncio');
+  assert.deepEqual(ids(drawn), [c.id], 'só sem ficha e dentro do filtro');
+  assert.equal(drawn.titulo, '1 conversa sorteada sem ficha');
+  assert.deepEqual(ids(await s.list('acao=sortear&n=10')).sort(), [b.id, c.id].sort());
+  assert.equal((await s.list('acao=sortear&n=3&origem=maps')).vazio, 'Nenhuma conversa sem ficha neste filtro para sortear.');
 });
 
 test('LER-01 AC10: loja que não está em Conteúdo mostra só horários e remetentes e o aviso para ligar', async () => {
   const s = await screen('metrics');
   await s.conv(1, 2, { name: 'Maria' });
-  const res = await s.get();
-  assert.match(res.body, /não está em “Conteúdo”/);
-  assert.match(res.body, new RegExp(`href="/admin/c/${s.client.id}/sistema"`));
-  assert.match(res.body, /Maria/);
+  const view = await s.list();
+  assert.equal(view.conteudo, false);
+  assert.equal(view.linhas[0]!.contato, 'Maria');
   const on = await screen('content');
   await on.conv(1, 2);
-  assert.doesNotMatch((await on.get()).body, /não está em “Conteúdo”/);
+  assert.equal((await on.list()).conteudo, true);
 });
 
-test('Conversas: lista vazia mostra o estado vazio e usuário de loja não entra', async () => {
+test('Conversas: lista vazia mostra o estado vazio', async () => {
   const s = await screen();
-  const res = await s.get();
-  assert.match(res.body, /Nenhuma conversa com estes filtros/);
-  assert.match(res.body, /0 conversas/);
-  assert.equal((await s.get('', s.store)).statusCode, 303);
-  assert.equal((await s.app.inject({ method: 'GET', url: `/admin/c/${s.client.id}/conversas` })).statusCode, 303);
-  assert.match((await s.get('?acao=sortear')).body, /Nenhuma conversa sem ficha/);
+  const view = await s.list();
+  assert.deepEqual([view.linhas, view.vazio], [[], 'Nenhuma conversa com estes filtros.']);
+  assert.match(view.titulo, /^0 conversas/);
+  assert.match((await s.list('acao=sortear')).vazio, /Nenhuma conversa sem ficha/);
 });
 
-test('Conversas: paginação de 100 em 100 com os filtros mantidos nos links', async () => {
+test('Conversas: paginação de 100 em 100', async () => {
   const s = await screen();
   for (let i = 0; i < 101; i++) await s.conv(1 + i / 1000, 2, { origem: 'site' });
-  const first = await s.get('?origem=site');
-  assert.equal(linkedIds(first.body).length, 100);
-  assert.match(first.body, /Página 1 de 2/);
-  assert.match(first.body, /href="[^"]*origem=site[^"]*pagina=2"/);
-  const second = await s.get('?origem=site&pagina=2');
-  assert.equal(linkedIds(second.body).length, 1);
-  assert.match(second.body, /Página 2 de 2/);
+  const first = await s.list('origem=site');
+  assert.deepEqual([first.linhas.length, first.pagina, first.paginas], [100, 1, 2]);
+  const second = await s.list('origem=site&pagina=2');
+  assert.deepEqual([second.linhas.length, second.pagina, second.paginas], [1, 2, 2]);
+});
+
+test('a lista traz o primeiro contato e ordena por coluna, com os vazios no fim; a amostra guarda a ordem sorteada', async () => {
+  const s = await screen();
+  const bia = await s.conv(1, null, { name: 'Bia', origem: 'site' });
+  const ana = await s.conv(2, null, { name: 'Ana', origem: 'anuncio' });
+  const sem = await s.conv(3, null);
+  assert.match((await s.list()).linhas[0]!.primeiro, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+  assert.deepEqual(ids(await s.list('ordem=contato')), [sem.id, ana.id, bia.id], 'sem nome ordena pelo telefone');
+  assert.deepEqual(ids(await s.list('ordem=origem&dir=asc')), [ana.id, bia.id, sem.id]);
+  assert.deepEqual(ids(await s.list('ordem=origem&dir=desc')), [bia.id, ana.id, sem.id]);
+  assert.deepEqual(ids(await s.list('ordem=xx')), [bia.id, ana.id, sem.id]);
+  const sample = `${bia.id},${ana.id}`;
+  const sorted = await s.list(`amostra=${sample}&ordem=contato`);
+  assert.deepEqual([ids(sorted), sorted.amostra], [[ana.id, bia.id], sample]);
 });

@@ -10,6 +10,19 @@ const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const KEY_LEN = 64;
 
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const SESSION_COOKIE = 'sid';
+
+/** The attributes of the session cookie, shared by every app that writes it. */
+export function sessionCookieOptions(baseUrl: string) {
+  return {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: baseUrl.startsWith('https://'),
+    maxAge: SESSION_TTL_MS / 1000,
+  };
+}
+
 // Sliding expiry is written at most once per hour, not on every request.
 const RENEW_EVERY_MS = 60 * 60 * 1000;
 

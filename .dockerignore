@@ -1,4 +1,3 @@
-node_modules
 dist
 data
 .env
@@ -7,3 +6,5 @@ test
 *.db
 *.db-wal
 *.db-shm
+web/.next
+**/node_modules

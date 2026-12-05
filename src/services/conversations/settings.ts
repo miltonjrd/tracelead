@@ -12,6 +12,8 @@ export interface SettingsInput {
   consent?: boolean;
   /** The "apagar o conteúdo desta loja" box, needed to leave "Conteúdo". */
   confirmWipe?: boolean;
+  /** Business minutes before the unanswered-lead alert, as typed; left out, the stored one stays. */
+  alertMinutes?: string;
   /** Seven days, Sunday first; null is a closed day. */
   hours: unknown;
 }
@@ -22,8 +24,14 @@ export const SETTINGS_ERRORS = {
   modo: 'Escolha um modo de análise.',
   semChave: 'Sem a chave CONVERSATION_KEY no servidor não dá para guardar texto e áudio. Defina a chave no .env e reinicie.',
   semAceite: 'Marque que a loja autorizou guardar as conversas para ligar “Conteúdo”.',
+  prazo: 'O prazo do alerta vai de 5 a 480 minutos.',
   semConfirmacao: 'Para sair de “Conteúdo” marque que o texto e os áudios guardados desta loja serão apagados.',
 } as const;
+
+function parseAlertMinutes(typed: string): number | null {
+  const n = /^\d+$/.test(typed.trim()) ? Number(typed) : NaN;
+  return n >= 5 && n <= 480 ? n : null;
+}
 
 /**
  * Applies the mode and the business hours of a store. Nothing is saved when anything is refused.
@@ -42,6 +50,9 @@ export async function saveConversationSettings(
   const hours = parseHours(input.hours);
   if (hours instanceof Error) return { ok: false, error: hours.message };
 
+  const alertMinutes = input.alertMinutes === undefined ? client.alertMinutes : parseAlertMinutes(input.alertMinutes);
+  if (alertMinutes === null) return { ok: false, error: SETTINGS_ERRORS.prazo };
+
   const entering = mode === 'content' && client.conversationMode !== 'content';
   const leaving = client.conversationMode === 'content' && mode !== 'content';
   if (mode === 'content' && !store) return { ok: false, error: SETTINGS_ERRORS.semChave };
@@ -54,6 +65,7 @@ export async function saveConversationSettings(
     .set({
       conversationMode: mode,
       businessHours: JSON.stringify(hours satisfies BusinessHours),
+      alertMinutes,
       ...(entering ? { conversationConsentBy: admin.username, conversationConsentAt: now } : {}),
       ...(mode === 'content' ? {} : { conversationConsentBy: null, conversationConsentAt: null }),
     })

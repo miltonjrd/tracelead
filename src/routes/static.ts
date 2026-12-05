@@ -22,6 +22,7 @@ function load(path: string, type: string): Asset {
 const versioned: Record<string, Asset> = {
   'app.css': load(resolve(publicDir, 'app.css'), 'text/css; charset=utf-8'),
   'app.js': load(resolve(publicDir, 'app.js'), 'text/javascript; charset=utf-8'),
+  'alerts.js': load(resolve(publicDir, 'alerts.js'), 'text/javascript; charset=utf-8'),
   'icon.svg': load(resolve(publicDir, 'icon.svg'), 'image/svg+xml'),
   'htmx.min.js': load(require.resolve('htmx.org/dist/htmx.min.js'), 'text/javascript; charset=utf-8'),
 };

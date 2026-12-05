@@ -46,7 +46,7 @@ test('sincroniza gasto e liga o gclid à campanha', async () => {
   const now = Date.now();
   const yesterday = addDays(localDate(now, 'America/Sao_Paulo'), -1);
   const google = fakeGoogle(yesterday);
-  const ctx = await setup({ env: ENV, fetchImpl: google.fetchImpl });
+  const ctx = await setup({ env: ENV });
 
   const click = await recordClick(
     ctx.db,
@@ -90,6 +90,6 @@ test('erro da API vira mensagem legível', async () => {
     url.includes('oauth2')
       ? Response.json({ access_token: 'a', expires_in: 3600 })
       : Response.json([{ error: { message: 'outer', details: [{ errors: [{ message: 'The developer token is only approved for use with test accounts.' }] }] } }], { status: 403 });
-  const ctx = await setup({ env: ENV, fetchImpl });
+  const ctx = await setup({ env: ENV });
   await assert.rejects(syncAdSpend(ctx.db, ctx.config, ctx.client, { fetchImpl }), /only approved for use with test accounts/);
 });

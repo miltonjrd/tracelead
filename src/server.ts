@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { openDb } from './db/client.js';
+import { startInternalApi } from './internalApi.js';
 import { startJobs } from './jobs/scheduler.js';
 import { createBaileysSocket } from './services/baileysSocket.js';
 import { openContentStore } from './services/conversations/contentStore.js';
@@ -37,6 +38,7 @@ async function shutdown(signal: string) {
   clearInterval(reconcileTimer);
   await sessions.stopAll();
   await app.close();
+  await internalApi?.close();
   db.$client.close();
   contentStore?.close();
   process.exit(0);
@@ -45,6 +47,16 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
 
 await app.listen({ port: config.port, host: config.host });
+const internalApi = await startInternalApi({
+  token: config.internalApi.token,
+  port: config.internalApi.port,
+  host: config.host,
+  db,
+  sessions,
+  contentStore,
+  config,
+  logger: { level: process.env.LOG_LEVEL ?? 'info' },
+});
 
 // Sessions open after the server is listening, so a slow WhatsApp never delays /health.
 // The CLI runs in another process; reconcile() picks up a client switched away from Baileys.

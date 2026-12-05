@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 9,
+  "next_id": 47,
   "lessons": [
     {
       "id": "L-001",
@@ -148,6 +148,691 @@
       ],
       "created": "2026-11-23T16:47:38Z",
       "last_seen": "2026-11-23T16:47:38Z"
+    },
+    {
+      "id": "L-009",
+      "key": "weak_test::delete test data through the service the product uses so the test also covers the side effects of the real delete",
+      "text": "Delete test data through the service the product uses, so the test also covers the side effects of the real delete.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "client-results"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C34 (tests)"
+      ],
+      "created": "2026-11-28T10:46:31Z",
+      "last_seen": "2026-11-28T10:46:31Z"
+    },
+    {
+      "id": "L-010",
+      "key": "spec_precision_gap::define the count behind every named card or column in the criterion not only its label",
+      "text": "Define the count behind every named card or column in the criterion, not only its label.",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "client-results"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C38 (spec)"
+      ],
+      "created": "2026-11-28T10:46:31Z",
+      "last_seen": "2026-11-28T10:46:31Z"
+    },
+    {
+      "id": "L-011",
+      "key": "ac_gap::when a rule asks about a record s state at a past instant test it after later edits overwrite the current fields",
+      "text": "When a rule asks about a record's state at a past instant, test it after later edits overwrite the current fields",
+      "signal": "ac_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C55 (services)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-012",
+      "key": "weak_test::when the server builds a value the browser consumes feed the browser test from the real server function",
+      "text": "When the server builds a value the browser consumes, feed the browser test from the real server function",
+      "signal": "weak_test",
+      "scope": "browser",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C27 (browser)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-013",
+      "key": "weak_test::assert server built user facing texts from the real builder never from a test fake",
+      "text": "Assert server-built user-facing texts from the real builder, never from a test fake",
+      "signal": "weak_test",
+      "scope": "views",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C29 (views)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-014",
+      "key": "weak_test::prove a page criterion on the served page through app inject not on the view function alone",
+      "text": "Prove a page criterion on the served page through app.inject, not on the view function alone",
+      "signal": "weak_test",
+      "scope": "views",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C20 (views)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-015",
+      "key": "weak_test::when a behavior depends on a client script assert the served page loads it and its url answers",
+      "text": "When a behavior depends on a client script, assert the served page loads it and its URL answers",
+      "signal": "weak_test",
+      "scope": "views",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C14, C45 (views)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-016",
+      "key": "weak_test::seed distinct values for fields a form could confuse and submit the values read from the rendered page",
+      "text": "Seed distinct values for fields a form could confuse and submit the values read from the rendered page",
+      "signal": "weak_test",
+      "scope": "routes",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C33 (routes)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-017",
+      "key": "weak_test::for a time threshold include a case that has not reached it yet",
+      "text": "For a time threshold, include a case that has not reached it yet",
+      "signal": "weak_test",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C53 (services)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-018",
+      "key": "weak_test::seed another store and a row past the period end when testing a filtered count",
+      "text": "Seed another store and a row past the period end when testing a filtered count",
+      "signal": "weak_test",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C52 (services)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-019",
+      "key": "weak_test::prove store timezone rules with a store whose local date differs from the default zone",
+      "text": "Prove store-timezone rules with a store whose local date differs from the default zone",
+      "signal": "weak_test",
+      "scope": "routes",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C50, C51 (routes)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-020",
+      "key": "weak_test::give browser fakes every injected dependency so each browser rule has an assertion",
+      "text": "Give browser fakes every injected dependency so each browser rule has an assertion",
+      "signal": "weak_test",
+      "scope": "browser",
+      "status": "candidate",
+      "features": [
+        "unanswered-lead-alert"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 10 (browser)"
+      ],
+      "created": "2026-11-28T23:04:01Z",
+      "last_seen": "2026-11-28T23:04:01Z"
+    },
+    {
+      "id": "L-021",
+      "key": "ac_gap::exclude folders from a path matcher with the trailing slash and test a sibling path that only shares the prefix",
+      "text": "Exclude folders from a path matcher with the trailing slash and test a sibling path that only shares the prefix",
+      "signal": "ac_gap",
+      "scope": "web/proxy",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "web/proxy.ts matcher; C28 (web/proxy)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-022",
+      "key": "weak_test::test every branch of a rule shown on screen including the ones fed by values from another process",
+      "text": "Test every branch of a rule shown on screen, including the ones fed by values from another process",
+      "signal": "weak_test",
+      "scope": "web/tests",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C1 (web/tests)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-023",
+      "key": "ac_gap::give every polling screen a criterion for how it recovers after a failed request",
+      "text": "Give every polling screen a criterion for how it recovers after a failed request",
+      "signal": "ac_gap",
+      "scope": "web/ui",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "web/lib/view.ts; NEXT-07 (web/ui)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-024",
+      "key": "weak_test::prove browser behaviour such as timers and confirmations with an automated browser test",
+      "text": "Prove browser behaviour such as timers and confirmations with an automated browser test",
+      "signal": "weak_test",
+      "scope": "web/tests",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C14-C16, C30 (web/tests)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-025",
+      "key": "ac_gap::use case sensitive route matchers in the proxy and test an uppercase path",
+      "text": "Use case-sensitive route matchers in the proxy and test an uppercase path",
+      "signal": "ac_gap",
+      "scope": "proxy",
+      "status": "candidate",
+      "features": [
+        "nextjs-spike"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Caddyfile.spike; C25 (proxy)"
+      ],
+      "created": "2026-11-29T02:56:26Z",
+      "last_seen": "2026-11-29T02:56:26Z"
+    },
+    {
+      "id": "L-026",
+      "key": "ac_gap::every status change of a contact must check the current status inside the write transaction including calls from a stale screen",
+      "text": "Every status change of a contact must check the current status inside the write transaction, including calls from a stale screen",
+      "signal": "ac_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md: duas vendas; src/services/panel.ts markNotBought (services)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-027",
+      "key": "ac_gap::an error of a request sent from a window must still be shown when the window is closed before the answer",
+      "text": "An error of a request sent from a window must still be shown when the window is closed before the answer",
+      "signal": "ac_gap",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md: falha de venda some; web/app/painel/use-contacts.ts (web)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-028",
+      "key": "weak_test::prove the absence of several files by testing each one never with a negated ls over all of them",
+      "text": "Prove the absence of several files by testing each one, never with a negated ls over all of them",
+      "signal": "weak_test",
+      "scope": "proofs",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C72 (proofs)",
+        "C73 (proofs)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-029",
+      "key": "weak_test::a proof of a refusal must require the failing exit status not only a word in the output",
+      "text": "A proof of a refusal must require the failing exit status, not only a word in the output",
+      "signal": "weak_test",
+      "scope": "proofs",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C76 (proofs)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-030",
+      "key": "weak_test::test every invalid session case on each route that guards access not only on one of them",
+      "text": "Test every invalid session case on each route that guards access, not only on one of them",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C61 (web)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-031",
+      "key": "weak_test::a check that names several endpoints needs a test that requests each of them",
+      "text": "A check that names several endpoints needs a test that requests each of them",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "next-panel-contacts"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C60 (tests)"
+      ],
+      "created": "2026-12-02T19:11:14Z",
+      "last_seen": "2026-12-02T19:11:14Z"
+    },
+    {
+      "id": "L-032",
+      "key": "weak_test::a test that proves web repeats no service rule scans every file of the screen not only its route",
+      "text": "A test that proves web/ repeats no service rule scans every file of the screen, not only its route",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store C3 (web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-033",
+      "key": "weak_test::assert every conditional line a screen can show including the ones that need a special data state",
+      "text": "Assert every conditional line a screen can show, including the ones that need a special data state",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store resultsDto aguardando (web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-034",
+      "key": "weak_test::a new client side read gets its own tests for expired session and for overlapping an action in flight",
+      "text": "A new client-side read gets its own tests for expired session and for overlapping an action in flight",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store use-contacts showFirstPage (web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-035",
+      "key": "gate_fail::prove browser retry intervals with the playwright clock never with wall clock gaps",
+      "text": "Prove browser retry intervals with the Playwright clock, never with wall-clock gaps",
+      "signal": "gate_fail",
+      "scope": "test/web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store NPS-01 AC8 (test/web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-036",
+      "key": "gate_fail::give seeded rows explicit timestamps when the test asserts their order",
+      "text": "Give seeded rows explicit timestamps when the test asserts their order",
+      "signal": "gate_fail",
+      "scope": "test/web",
+      "status": "candidate",
+      "features": [
+        "next-panel-store"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next-panel-store NPS-05 AC3 (test/web)"
+      ],
+      "created": "2026-12-03T01:23:27Z",
+      "last_seen": "2026-12-03T01:23:27Z"
+    },
+    {
+      "id": "L-037",
+      "key": "ac_gap::validate dates and times by value and round trip not only by the shape of the string",
+      "text": "Validate dates and times by value and round-trip, not only by the shape of the string",
+      "signal": "ac_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/services/adminActions.ts:73 C30 (services)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-038",
+      "key": "weak_test::test the one send rule on every control that writes not on a sample of them",
+      "text": "Test the one-send rule on every control that writes, not on a sample of them",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C37 sales-view.tsx:76 (web)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-039",
+      "key": "weak_test::test each way of leaving a screen that must forget a secret including pagehide",
+      "text": "Test each way of leaving a screen that must forget a secret, including pagehide",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C34 new-store-view.tsx:23 (web)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-040",
+      "key": "weak_test::a guard against duplicated rules must scan every file of the layer and forbid value imports of data modules",
+      "text": "A guard against duplicated rules must scan every file of the layer and forbid value imports of data modules",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C19 adminView.test.ts:147 (tests)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-041",
+      "key": "weak_test::give every branch added by a diff a test including the other mode of each store setting",
+      "text": "Give every branch added by a diff a test, including the other mode of each store setting",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-daily"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "api/[...rota]/route.ts:46 (web)"
+      ],
+      "created": "2026-12-03T04:30:37Z",
+      "last_seen": "2026-12-03T04:30:37Z"
+    },
+    {
+      "id": "L-042",
+      "key": "gate_fail::let only one code path navigate to the login when a session expires",
+      "text": "Let only one code path navigate to the login when a session expires",
+      "signal": "gate_fail",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "test/web/alerts.test.ts NPC-EDGE 2 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-043",
+      "key": "gate_fail::never let an older write response replace a newer list on screen",
+      "text": "Never let an older write response replace a newer list on screen",
+      "signal": "gate_fail",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "test/web/adminOptions.test.ts NAR-06 AC1 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-044",
+      "key": "spec_deviation::limit a layout repair to the window widths the user approved",
+      "text": "Limit a layout repair to the window widths the user approved",
+      "signal": "spec_deviation",
+      "scope": "css",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "public/app.css .grid-form (css)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-045",
+      "key": "weak_test::prove a rules live in services criterion with an assertion that fails when the rule is rewritten in the screen",
+      "text": "Prove a rules-live-in-services criterion with an assertion that fails when the rule is rewritten in the screen",
+      "signal": "weak_test",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md C22 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
+    },
+    {
+      "id": "L-046",
+      "key": "ac_gap::keep what is typed while the form own save is pending",
+      "text": "Keep what is typed while the form own save is pending",
+      "signal": "ac_gap",
+      "scope": "web",
+      "status": "candidate",
+      "features": [
+        "next-admin-rest"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 7 (web)"
+      ],
+      "created": "2026-12-03T16:45:51Z",
+      "last_seen": "2026-12-03T16:45:51Z"
     }
   ]
 }

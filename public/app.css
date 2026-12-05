@@ -271,6 +271,8 @@ pre {
 
 .stack {
   display: grid;
+  /* A column of `auto` would grow with its widest field, past the window. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -736,6 +738,40 @@ tbody tr:last-child td {
   gap: 10px;
 }
 
+/* On a narrow window a field is as wide as its column, not as its own size or its longest option. Wider
+   ones keep the layout of the approved captures. */
+@media (max-width: 760px) {
+  .grid-form label {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .grid-form input,
+  .grid-form select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* "Sistema" and "Conversas" of the admin fit their fields to the columns on any window (AD-005). */
+.grid-form-fit label {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.grid-form-fit input,
+.grid-form-fit select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Wide enough for "usa o padrão do servidor" to be read whole in its field. */
+@media (min-width: 761px) {
+  .grid-form-hints {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
 .code {
   background: var(--surface-2);
   border-radius: 8px;
@@ -1133,6 +1169,45 @@ tbody tr:last-child td {
   width: 100%;
 }
 
+/* Placeholder of the contacts list while a filter or page is being read. */
+.skeleton {
+  margin: 28px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 3fr 2fr 2fr;
+  gap: 16px;
+  padding: 22px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.skeleton-row:last-child {
+  border-bottom: 0;
+}
+
+.skeleton-row span {
+  height: 14px;
+  background: var(--border);
+  border-radius: 999px;
+  animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row span {
+    animation: none;
+  }
+}
+
 /* Search and pagination of the contacts list. */
 .search {
   display: flex;
@@ -1349,7 +1424,14 @@ tbody tr:last-child td {
 
 @media (max-width: 760px) {
   .conv-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A wide window keeps the side column of the reading note at the width of its capture. */
+@media (min-width: 1100px) {
+  .conv-layout {
+    grid-template-columns: minmax(0, 1fr) 374px;
   }
 }
 
@@ -1414,6 +1496,7 @@ fieldset {
   border: 0;
   margin: 0;
   padding: 0;
+  min-width: 0;
   display: grid;
   gap: 4px;
 }
@@ -1482,4 +1565,103 @@ label.check input {
 
 tr.highlight td {
   background: color-mix(in srgb, var(--surface) 88%, #d97706);
+}
+
+/* Results chart: the canvas fills this box; colours of the bars are repeated in chart.tsx. */
+.chart {
+  position: relative;
+  height: 260px;
+}
+
+.swatch-conversas {
+  background: #4a86d8;
+}
+
+.swatch-vendas {
+  background: var(--primary);
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 8px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+
+/* Unanswered leads: the block above the contact list and the number in the menu. */
+.alert-count {
+  margin-left: 6px;
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.alert-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+
+.alert-controls p {
+  margin: 0;
+  flex-basis: 100%;
+}
+
+/* The author rules above set display, which would override the attribute. */
+.alert-controls [hidden],
+.alert-count[hidden] {
+  display: none;
+}
+
+.waiting {
+  margin-bottom: 12px;
+  border-color: var(--error-text);
+}
+
+.waiting .section-title {
+  margin-top: 0;
+}
+
+.waiting-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.waiting-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.waiting-list li>span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sound-blocked {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  z-index: 30;
+  box-shadow: var(--shadow);
+}
+
+.sound-blocked[hidden] {
+  display: none;
 }

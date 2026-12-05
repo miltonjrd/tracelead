@@ -2,6 +2,7 @@ import { and, desc, eq, gte, ne } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, sales, type Client } from '../db/schema.js';
 import { normalizePhone } from '../lib/format.js';
+import { keepMark } from './marks.js';
 import { PanelError } from './panel.js';
 
 export async function listSales(db: Db, clientId: number, since: number) {
@@ -35,6 +36,7 @@ export async function updateSale(
       .where(eq(sales.id, sale.id))
       .run();
     if (contact.id !== sale.contactId) {
+      keepMark(tx, contact.id, now);
       tx.update(contacts).set({ status: 'vendeu', statusAt: now }).where(eq(contacts.id, contact.id)).run();
       reopenIfNoSales(tx, sale.contactId, sale.id, now);
     }
@@ -60,6 +62,9 @@ function reopenIfNoSales(tx: Tx, contactId: number, movedSaleId: number, now: nu
     .limit(1)
     .all();
   if (!other.length) {
+    // Only a sold contact is reopened here; a "Não comprou" stays as it is, with nothing to keep.
+    const sold = tx.select({ id: contacts.id }).from(contacts).where(and(eq(contacts.id, contactId), eq(contacts.status, 'vendeu'))).get();
+    if (sold) keepMark(tx, contactId, now);
     tx.update(contacts)
       .set({ status: 'aberto', statusAt: now })
       .where(and(eq(contacts.id, contactId), eq(contacts.status, 'vendeu')))

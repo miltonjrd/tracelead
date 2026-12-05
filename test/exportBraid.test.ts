@@ -7,7 +7,8 @@ import { clicks, contacts, exports, sales, type Client } from '../src/db/schema.
 import { createClient } from '../src/services/accounts.js';
 import { createExportFile, exportFileCsv, exportStats } from '../src/services/exports.js';
 import { DAY_MS } from '../src/lib/time.js';
-import { form, login, setup } from './helpers.js';
+import { exportsView, generateExport } from '../src/services/adminSystemView.js';
+import { setup } from './helpers.js';
 
 function migrationSql(name: string): string[] {
   return readFileSync(new URL(`../drizzle/${name}.sql`, import.meta.url), 'utf8')
@@ -195,16 +196,13 @@ test('segundo gerar arquivo não repete itens', async () => {
   assert.equal((await exported(db)).length, 1);
 });
 
-async function exportsPage(ctx: Awaited<ReturnType<typeof setup>>) {
-  const cookie = await login(ctx.app, 'admin', 'admin-pass-123');
-  const res = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/exportacoes`, headers: { cookie } });
-  assert.equal(res.statusCode, 200);
-  return { cookie, body: res.body };
-}
+/** What the exports screen of Next draws (`web/adminExports.test.ts`). */
+const exportsPage = async (ctx: Awaited<ReturnType<typeof setup>>) => {
+  const data = await exportsView(ctx.db, ctx.config, ctx.client);
+  return { data, body: JSON.stringify(data) };
+};
 
-function tiles(body: string): number[] {
-  return [...body.matchAll(/<p class="tile-value">(\d+)<\/p>/g)].map((m) => Number(m[1]));
-}
+const tiles = (data: Awaited<ReturnType<typeof exportsView>>) => data.caixas.map((c) => c.prontos);
 
 const NO_ID_NOTICE =
   /1 contato\(s\) de anúncio chegaram sem identificador de clique \(gclid, gbraid ou wbraid\)\. Eles aparecem no relatório, mas não entram no arquivo\./;
@@ -215,18 +213,17 @@ test('prontos conta gclid, gbraid e wbraid', async () => {
   await seed(ctx.db, ctx.client, { gclid: 'G-1' }, { now, sale: true });
   await seed(ctx.db, ctx.client, { gbraid: 'GB-1' }, { now, sale: true });
   await seed(ctx.db, ctx.client, { wbraid: 'WB-1' }, { now, sale: true });
-  assert.deepEqual(tiles((await exportsPage(ctx)).body), [3, 3], 'leads e vendas prontos');
+  assert.deepEqual(tiles((await exportsPage(ctx)).data), [3, 3], 'leads e vendas prontos');
 });
 
 test('gbraid antigo fica fora do arquivo e conta como fora do prazo', async () => {
   const ctx = await setup();
   const now = Date.now();
   await seed(ctx.db, ctx.client, { gbraid: 'GB-VELHO' }, { now, ageDays: 91 });
-  const { cookie, body } = await exportsPage(ctx);
-  assert.deepEqual(tiles(body), [0, 0]);
+  const { data, body } = await exportsPage(ctx);
+  assert.deepEqual(tiles(data), [0, 0]);
   assert.match(body, /1 com clique há mais de 90 dias \(o Ads recusa\)/);
-  const gerar = await ctx.app.inject({ method: 'POST', url: `/admin/c/${ctx.client.id}/exportacoes`, ...form(cookie, { tipo: 'lead' }) });
-  assert.match(gerar.headers.location as string, /ok=vazio/);
+  assert.equal(generateExport(ctx.db, ctx.client, 'lead')?.chave, 'vazio');
   assert.equal((await exported(ctx.db)).length, 0);
 
   // The limit itself: "no máximo 90 dias" includes day 90, "mais de 90 dias" starts 1 ms later.
@@ -327,13 +324,4 @@ test('tipos diferentes no mesmo arquivo caem cada um na sua coluna', async () =>
     `,GB-2,,Lead WhatsApp,${LEAD_TIME},,`,
     `G-1,,,Lead WhatsApp,${LEAD_TIME},,`,
   ].sort());
-});
-
-test('página explica a contagem Todas para gbraid e wbraid', async () => {
-  const ctx = await setup();
-  const { body } = await exportsPage(ctx);
-  assert.match(
-    body,
-    /Conversões com gbraid ou wbraid exigem que a ação de conversão no Google Ads esteja com a contagem em “Todas”\./,
-  );
 });

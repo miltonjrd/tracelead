@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm';
 import { clients } from '../src/db/schema.js';
 import { syncAdSpend } from '../src/jobs/adSpend.js';
 import { resetTokenCache, type FetchLike } from '../src/jobs/googleAds.js';
-import { form, login, setup } from './helpers.js';
+import { formFields, saveGoogleAdsForm, systemView } from '../src/services/adminSystemView.js';
+import { setup } from './helpers.js';
 
 const reload = async (ctx: Awaited<ReturnType<typeof setup>>) =>
   (await ctx.db.query.clients.findFirst({ where: eq(clients.id, ctx.client.id) }))!;
@@ -12,24 +13,24 @@ const reload = async (ctx: Awaited<ReturnType<typeof setup>>) =>
 test('admin configura o Google Ads de um cliente sem depender do .env', async () => {
   resetTokenCache();
   const ctx = await setup(); // sem GOOGLE_ADS_* no ambiente
-  const admin = await login(ctx.app, 'admin', 'admin-pass-123');
-  const url = `/admin/c/${ctx.client.id}/sistema/google-ads`;
+  // The screen is Next's (`web/adminSystem.test.ts`); this is what its "Salvar" calls.
+  const save = async (fields: Record<string, string>) => saveGoogleAdsForm(ctx.db, await reload(ctx), formFields(fields));
 
-  const res = await ctx.app.inject({
-    method: 'POST',
-    url,
-    ...form(admin, {
-      customerId: '111-222-3333',
-      loginCustomerId: '999-888-7777',
-      developerToken: 'dev-x',
-      clientId: 'cid-x',
-      clientSecret: 'sec-x',
-      refreshToken: 'ref-x',
-      conversionNameLead: 'Lead Loja',
-      conversionNameVenda: '',
-    }),
-  });
-  assert.equal(res.statusCode, 303);
+  assert.equal(
+    (
+      await save({
+        customerId: '111-222-3333',
+        loginCustomerId: '999-888-7777',
+        developerToken: 'dev-x',
+        clientId: 'cid-x',
+        clientSecret: 'sec-x',
+        refreshToken: 'ref-x',
+        conversionNameLead: 'Lead Loja',
+        conversionNameVenda: '',
+      })
+    ).chave,
+    'googleAdsSalvo',
+  );
   let c = await reload(ctx);
   assert.equal(c.googleAdsCustomerId, '1112223333');
   assert.equal(c.googleAdsLoginCustomerId, '9998887777');
@@ -47,16 +48,16 @@ test('admin configura o Google Ads de um cliente sem depender do .env', async ()
   assert.equal(calls[0]!['login-customer-id'], '9998887777');
 
   // Segredos em branco mantêm o valor salvo; campos comuns em branco voltam ao padrão.
-  await ctx.app.inject({ method: 'POST', url, ...form(admin, { customerId: '1112223333', developerToken: '', clientSecret: '', refreshToken: '', loginCustomerId: '', clientId: 'cid-x' }) });
+  await save({ customerId: '1112223333', developerToken: '', clientSecret: '', refreshToken: '', loginCustomerId: '', clientId: 'cid-x' });
   c = await reload(ctx);
   assert.equal(c.googleAdsDeveloperToken, 'dev-x');
   assert.equal(c.googleAdsLoginCustomerId, null);
   assert.equal(c.conversionNameLead, null);
 
-  const page = await ctx.app.inject({ method: 'GET', url: `/admin/c/${ctx.client.id}/sistema`, headers: { cookie: admin } });
-  assert.ok(!page.body.includes('ref-x') && !page.body.includes('sec-x') && !page.body.includes('dev-x'), 'segredos não voltam na tela');
+  const screen = JSON.stringify(await systemView(ctx.db, ctx.config, c, { status: { state: 'desconectado' }, health: [], keyConfigured: false }));
+  assert.ok(!screen.includes('ref-x') && !screen.includes('sec-x') && !screen.includes('dev-x'), 'segredos não voltam na tela');
 
-  await ctx.app.inject({ method: 'POST', url, ...form(admin, { limpar: '1' }) });
+  await save({ limpar: '1' });
   c = await reload(ctx);
   assert.equal(c.googleAdsRefreshToken, null);
   await assert.rejects(syncAdSpend(ctx.db, ctx.config, c, { fetchImpl }), /não configurada/);

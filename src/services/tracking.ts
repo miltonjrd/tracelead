@@ -3,7 +3,7 @@ import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { clicks, clients, contacts, type Click, type Client, type Origem } from '../db/schema.js';
 import { isValidRef } from '../lib/ref.js';
-import { DAY_MS, localDate } from '../lib/time.js';
+import { DAY_MS } from '../lib/time.js';
 
 const CLICK_FIELDS = [
   'gclid',
@@ -123,6 +123,9 @@ export async function handleInboundMessage(db: Db, client: Client, msg: InboundM
   const existing = (await db.query.contacts.findFirst({
     where: and(eq(contacts.clientId, client.id), eq(contacts.phone, phone)),
   }))!;
+  // A contact marked "vendeu" or "não comprou" is done: later messages are no longer followed.
+  // A late arrival dated before the mark still belongs to the lead and is kept.
+  if (existing.status !== 'aberto' && msg.timestamp > existing.statusAt) return;
   const set: Partial<typeof contacts.$inferInsert> = {
     lastMessageAt: Math.max(existing.lastMessageAt, msg.timestamp),
   };
@@ -131,15 +134,6 @@ export async function handleInboundMessage(db: Db, client: Client, msg: InboundM
     set.clickId = click.id;
     set.campanha = click.utmCampaign;
     if (existing.origem === 'desconhecida') set.origem = origemFromClick(click);
-  }
-  // A message on a later day than the last "vendeu"/"não comprou" puts the contact back in the
-  // client's list, so repeat purchases get marked too. Same-day messages ("obrigado!") don't.
-  if (
-    existing.status !== 'aberto' &&
-    localDate(msg.timestamp, client.timezone) > localDate(existing.statusAt, client.timezone)
-  ) {
-    set.status = 'aberto';
-    set.statusAt = msg.timestamp;
   }
   await db.update(contacts).set(set).where(eq(contacts.id, existing.id));
 }

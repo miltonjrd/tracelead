@@ -12,6 +12,12 @@ export const CLICKS_WITHOUT_MESSAGES_MIN = 5;
 
 export type HealthReason = { kind: 'silencio'; hours: number; clicks: number } | { kind: 'cliques'; clicks: number };
 
+export function healthText(r: HealthReason): string {
+  return r.kind === 'silencio'
+    ? `Nenhuma mensagem chegou há ${r.hours} h, mas houve ${r.clicks} ${r.clicks === 1 ? 'clique' : 'cliques'} no WhatsApp nesse período.`
+    : `${r.clicks} cliques no WhatsApp nas últimas 24 h e nenhuma mensagem recebida.`;
+}
+
 async function countClicks(db: Db, clientId: number, since: number): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)` })

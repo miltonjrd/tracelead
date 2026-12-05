@@ -1,17 +1,45 @@
+# What both Node services need; they share the database in the `app_data` volume.
+x-env: &env
+  NODE_ENV: production
+  DATABASE_PATH: /app/data/tracker.db
+  BACKUP_DIR: /app/data/backups
+  TRUST_PROXY: "true"
+
 services:
+  # The worker: WhatsApp, jobs, database migrations, the internal API and the screens not yet in Next.
   app:
     build: .
     restart: unless-stopped
     env_file: .env
     environment:
-      NODE_ENV: production
-      DATABASE_PATH: /app/data/tracker.db
-      BACKUP_DIR: /app/data/backups
-      TRUST_PROXY: "true"
+      <<: *env
+      INTERNAL_PORT: "3001"
+    volumes:
+      - app_data:/app/data
+    # The internal API listens on 3001, only on the Compose network. Never publish it.
+    expose:
+      - "3000"
+
+  # The Next screens. `docker compose up -d --no-deps --build web` replaces it without touching `app`.
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *env
+      PORT: "3000"
+      INTERNAL_API_URL: http://app:3001
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?defina INTERNAL_API_TOKEN no .env}
     volumes:
       - app_data:/app/data
     expose:
       - "3000"
+    # It does not migrate: the worker must have started on this database first.
+    depends_on:
+      app:
+        condition: service_healthy
 
   caddy:
     image: caddy:2.10
@@ -28,6 +56,7 @@ services:
       - caddy_config:/config
     depends_on:
       - app
+      - web
 
 volumes:
   app_data:

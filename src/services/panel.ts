@@ -1,9 +1,17 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { contacts, funnelStages, ORIGENS, sales, type Client, type Contact, type Origem, type Sale } from '../db/schema.js';
+import { keepMark } from './marks.js';
 import { addDays, DAY_MS, fromLocal, isIsoDate, localDate } from '../lib/time.js';
 
 export class PanelError extends Error {}
+
+/** A sale asked for a contact that already has one: the screen is stale and has to read the list again. */
+export class AlreadySoldError extends PanelError {
+  constructor() {
+    super('Esse contato já foi marcado como vendido.');
+  }
+}
 
 export interface PanelRow {
   contact: Contact;
@@ -59,7 +67,7 @@ export function parsePanelQuery(raw: Record<string, unknown> = {}): Required<Pan
   };
 }
 
-export async function listPanel(db: Db, client: Client, now = Date.now(), query: PanelQuery = {}) {
+function listFilters(client: Client, query: PanelQuery, now: number) {
   const startOfToday = fromLocal(localDate(now, client.timezone), client.timezone);
   const q = (query.q ?? '').trim();
   const digits = q.replace(/\D/g, '');
@@ -86,6 +94,25 @@ export async function listPanel(db: Db, client: Client, now = Date.now(), query:
     search,
     origem,
   );
+  return { startOfToday, q, de, ate, search, origem, periodo, open };
+}
+
+/** The "open contacts" condition of the list for these filters; the list and the new-contact count share it. */
+export function openFilter(client: Client, query: PanelQuery, now: number) {
+  return listFilters(client, query, now).open;
+}
+
+/** Open contacts that match the list filters and first wrote after `since`: what the list would gain on a reload. */
+export async function countNewContacts(db: Db, client: Client, query: PanelQuery, since: number, now = Date.now()): Promise<number> {
+  const [{ n }] = await db
+    .select({ n: count() })
+    .from(contacts)
+    .where(and(openFilter(client, query, now), gt(contacts.firstMessageAt, since)));
+  return n;
+}
+
+export async function listPanel(db: Db, client: Client, now = Date.now(), query: PanelQuery = {}) {
+  const { startOfToday, q, de, ate, search, origem, periodo, open } = listFilters(client, query, now);
   const [{ total }] = await db.select({ total: count() }).from(contacts).where(open);
   const size = query.size ?? PAGE_SIZE;
   const pages = Math.max(1, Math.ceil(total / size));
@@ -154,6 +181,9 @@ async function requireContact(db: Db, clientId: number, contactId: number): Prom
   return contact;
 }
 
+/** Panel writes take the database write lock up front, so another process waits instead of failing on a stale snapshot. */
+const WRITE = { behavior: 'immediate' } as const;
+
 export async function markSold(
   db: Db,
   clientId: number,
@@ -164,16 +194,26 @@ export async function markSold(
 ): Promise<void> {
   await requireContact(db, clientId, contactId);
   db.transaction((tx) => {
+    // Read inside the write lock: a second mark (double click, two tabs) finds the sale already there.
+    const current = tx.select({ status: contacts.status }).from(contacts).where(eq(contacts.id, contactId)).get();
+    if (current?.status === 'vendeu') throw new AlreadySoldError();
     tx.insert(sales)
       .values({ clientId, contactId, valorCentavos, soldAt: now, marcadoPor: userId, createdAt: now, updatedAt: now })
       .run();
+    keepMark(tx, contactId, now);
     tx.update(contacts).set({ status: 'vendeu', statusAt: now }).where(eq(contacts.id, contactId)).run();
-  });
+  }, WRITE);
 }
 
 export async function markNotBought(db: Db, clientId: number, contactId: number, now = Date.now()): Promise<void> {
   await requireContact(db, clientId, contactId);
-  await db.update(contacts).set({ status: 'nao_comprou', statusAt: now }).where(eq(contacts.id, contactId));
+  db.transaction((tx) => {
+    // A stale tab must not mark over a sale: the reopen that follows would keep it, and a new mark would add a second.
+    const current = tx.select({ status: contacts.status }).from(contacts).where(eq(contacts.id, contactId)).get();
+    if (current?.status === 'vendeu') throw new AlreadySoldError();
+    keepMark(tx, contactId, now);
+    tx.update(contacts).set({ status: 'nao_comprou', statusAt: now }).where(eq(contacts.id, contactId)).run();
+  }, WRITE);
 }
 
 /** Undoes "vendeu" / "não comprou". A sale already sent to Google Ads can only be fixed by the admin. */
@@ -190,11 +230,15 @@ export async function reopen(db: Db, clientId: number, contactId: number, now = 
     if (sale?.exportadaEm) throw new PanelError('Essa venda já foi enviada ao Google Ads. Peça a correção ao gestor.');
     db.transaction((tx) => {
       if (sale) tx.delete(sales).where(eq(sales.id, sale.id)).run();
+      keepMark(tx, contactId, now);
       tx.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId)).run();
-    });
+    }, WRITE);
     return;
   }
-  await db.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId));
+  db.transaction((tx) => {
+    keepMark(tx, contactId, now);
+    tx.update(contacts).set({ status: 'aberto', statusAt: now }).where(eq(contacts.id, contactId)).run();
+  }, WRITE);
 }
 
 export function isOrigem(v: unknown): v is Origem {

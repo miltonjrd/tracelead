@@ -10,6 +10,10 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "build": "tsc -p tsconfig.json",
+    "web:install": "npm ci --prefix web",
+    "web:build": "NEXT_TELEMETRY_DISABLED=1 npm --prefix web run build",
+    "web:start": "NEXT_TELEMETRY_DISABLED=1 web/node_modules/.bin/next start web",
+    "test:web": "npm run web:build && tsx --test --test-concurrency=1 --test-timeout=600000 --test-reporter=spec test/web/*.test.ts",
     "start": "node dist/server.js",
     "cli": "tsx --env-file-if-exists=.env src/cli.ts",
     "db:generate": "drizzle-kit generate",
@@ -34,6 +38,7 @@
     "@types/node": "^26.6.6",
     "@types/qrcode": "1.5.6",
     "drizzle-kit": "^0.31.11",
+    "playwright": "^1.65.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
