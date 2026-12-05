@@ -13,10 +13,18 @@ import {
 } from '../db/schema.js';
 import { DAY_MS } from '../lib/time.js';
 import { firstResponseMs, followUps } from './attendance.js';
+import { ORIGEM_LABEL, STATUS_LABEL } from '../views/labels.js';
 import { scoreNote } from './readingScore.js';
 
 export const SITUATIONS = ['sem_resposta', 'lenta', 'parada', 'followup'] as const;
 export type Situation = (typeof SITUATIONS)[number];
+
+export const SORT_KEYS = ['contato', 'primeiro', 'origem', 'resultado', 'ficha', 'ultima', 'falou'] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+export interface Sort {
+  key: SortKey;
+  dir: 'asc' | 'desc';
+}
 
 export interface ConversationFilters {
   /** On the last message of the conversation: `[from, to)`. */
@@ -44,6 +52,7 @@ export interface ConversationRow {
   status: 'aberto' | 'vendeu' | 'nao_comprou' | null;
   campanha: string | null;
   startedBy: 'cliente' | 'loja';
+  startedAt: number;
   lastMessageAt: number;
   lastSender: 'cliente' | 'loja';
   hasNote: boolean;
@@ -85,6 +94,7 @@ async function load(db: Db, client: Client, f: ConversationFilters, ids?: number
       status: contacts.status,
       campanha: contacts.campanha,
       startedBy: conversations.startedBy,
+      startedAt: conversations.startedAt,
       firstClientAt: conversations.firstClientAt,
       lastMessageAt: conversations.lastMessageAt,
       lastSender: conversations.lastSender,
@@ -119,6 +129,37 @@ async function bySituation<T extends { id: number; firstClientAt: number | null;
   });
 }
 
+type Loaded = Awaited<ReturnType<typeof load>>[number];
+
+const QUALITY_ORDER: Record<LeadQuality, number> = { bom: 0, medio: 1, ruim: 2 };
+
+/** What each column is ordered by; null (nothing to show) goes last in both directions. */
+const SORT_VALUE: Record<SortKey, (r: Loaded) => string | number | null> = {
+  contato: (r) => r.name ?? r.phone,
+  primeiro: (r) => r.startedAt,
+  origem: (r) => (r.origem ? ORIGEM_LABEL[r.origem] : null),
+  resultado: (r) => (r.status ? STATUS_LABEL[r.status] : null),
+  // Lead bom, médio, ruim, then a note without quality.
+  ficha: (r) => (r.noteId === null ? null : r.leadQuality ? QUALITY_ORDER[r.leadQuality] : 3),
+  ultima: (r) => r.lastMessageAt,
+  falou: (r) => r.lastSender,
+};
+
+const collator = new Intl.Collator('pt-BR');
+
+/** A new array in the asked order; ties keep the order the rows came in. */
+function sortRows(rows: Loaded[], sort?: Sort): Loaded[] {
+  if (!sort) return rows;
+  const value = SORT_VALUE[sort.key];
+  const way = sort.dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = value(a);
+    const y = value(b);
+    if (x === null || y === null) return Number(x === null) - Number(y === null);
+    return way * (typeof x === 'number' ? x - (y as number) : collator.compare(x, y as string));
+  });
+}
+
 async function withScores(db: Db, rows: Awaited<ReturnType<typeof load>>): Promise<ConversationRow[]> {
   const noted = rows.filter((r) => r.noteId !== null).map((r) => r.id);
   const ratings = new Map<number, Rating[]>();
@@ -136,6 +177,7 @@ async function withScores(db: Db, rows: Awaited<ReturnType<typeof load>>): Promi
       status: r.status,
       campanha: r.campanha,
       startedBy: r.startedBy,
+      startedAt: r.startedAt,
       lastMessageAt: r.lastMessageAt,
       lastSender: r.lastSender,
       hasNote: r.noteId !== null,
@@ -146,9 +188,10 @@ async function withScores(db: Db, rows: Awaited<ReturnType<typeof load>>): Promi
 }
 
 /** The conversations of a store, newest message first, `PAGE` per page. */
-export async function listConversations(db: Db, client: Client, filters: ConversationFilters, page = 1, now = Date.now()): Promise<{ rows: ConversationRow[]; total: number; pages: number }> {
+export async function listConversations(db: Db, client: Client, filters: ConversationFilters, page = 1, now = Date.now(), sort?: Sort): Promise<{ rows: ConversationRow[]; total: number; pages: number }> {
   let rows = await load(db, client, filters);
   if (filters.situacao) rows = await bySituation(db, rows, filters.situacao, now);
+  rows = sortRows(rows, sort);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
   return { rows: await withScores(db, rows.slice((p - 1) * PAGE, p * PAGE)), total: rows.length, pages };
@@ -169,8 +212,8 @@ export async function drawConversations(db: Db, client: Client, filters: Convers
 }
 
 /** These conversations of the store, in the order of `ids`; the ones that are gone are left out. */
-export async function conversationsByIds(db: Db, client: Client, ids: number[]): Promise<ConversationRow[]> {
+export async function conversationsByIds(db: Db, client: Client, ids: number[], sort?: Sort): Promise<ConversationRow[]> {
   if (!ids.length) return [];
   const found = new Map((await load(db, client, {}, ids)).map((r) => [r.id, r]));
-  return withScores(db, ids.flatMap((id) => found.get(id) ?? []));
+  return withScores(db, sortRows(ids.flatMap((id) => found.get(id) ?? []), sort));
 }

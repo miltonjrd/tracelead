@@ -105,3 +105,18 @@ test('Conversas: paginação de 100 em 100', async () => {
   const second = await s.list('origem=site&pagina=2');
   assert.deepEqual([second.linhas.length, second.pagina, second.paginas], [1, 2, 2]);
 });
+
+test('a lista traz o primeiro contato e ordena por coluna, com os vazios no fim; a amostra guarda a ordem sorteada', async () => {
+  const s = await screen();
+  const bia = await s.conv(1, null, { name: 'Bia', origem: 'site' });
+  const ana = await s.conv(2, null, { name: 'Ana', origem: 'anuncio' });
+  const sem = await s.conv(3, null);
+  assert.match((await s.list()).linhas[0]!.primeiro, /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+  assert.deepEqual(ids(await s.list('ordem=contato')), [sem.id, ana.id, bia.id], 'sem nome ordena pelo telefone');
+  assert.deepEqual(ids(await s.list('ordem=origem&dir=asc')), [ana.id, bia.id, sem.id]);
+  assert.deepEqual(ids(await s.list('ordem=origem&dir=desc')), [bia.id, ana.id, sem.id]);
+  assert.deepEqual(ids(await s.list('ordem=xx')), [bia.id, ana.id, sem.id]);
+  const sample = `${bia.id},${ana.id}`;
+  const sorted = await s.list(`amostra=${sample}&ordem=contato`);
+  assert.deepEqual([ids(sorted), sorted.amostra], [[ana.id, bia.id], sample]);
+});

@@ -7,7 +7,7 @@ import { formatPhone } from '../lib/format.js';
 import { addDays, fromLocal, isIsoDate } from '../lib/time.js';
 import { ORIGEM_LABEL, QUALITY_LABEL, RATING_LABEL, SITUATION_LABEL, STATUS_LABEL } from '../views/labels.js';
 import { dateTime, type LojaDto } from './adminView.js';
-import { conversationsByIds, drawConversations, listConversations, SITUATIONS, type ConversationFilters, type ConversationRow, type Situation } from './conversationList.js';
+import { conversationsByIds, drawConversations, listConversations, SITUATIONS, SORT_KEYS, type ConversationFilters, type ConversationRow, type Situation, type Sort, type SortKey } from './conversationList.js';
 import { conversationHasSale, listOptions, loadNote, OBSERVATION_MAX, saveNote, type NoteInput } from './readingNotes.js';
 import { formatScore } from './readingScore.js';
 
@@ -34,6 +34,8 @@ export interface ListQuery {
   pagina?: string;
   acao?: string;
   amostra?: string;
+  ordem?: string;
+  dir?: string;
 }
 
 /** What the list form sent, as the form shows it again (dates are ISO days, the rest are the raw values). */
@@ -82,6 +84,7 @@ export interface ConversationLine {
   ficha: { titulo: string; nota: string | null } | null;
   ultima: string;
   falouPorUltimo: 'Loja' | 'Cliente';
+  primeiro: string;
 }
 
 export interface ConversationsDto {
@@ -91,6 +94,8 @@ export interface ConversationsDto {
   form: ListForm;
   /** The ids on screen when this is a drawn sample, to keep in the address as `amostra`; null in the list. */
   amostra: string | null;
+  /** The column the address asks to order by; null is the order of the list or of the draw. */
+  ordem: Sort | null;
   titulo: string;
   linhas: ConversationLine[];
   /** What the screen says when `linhas` is empty. */
@@ -108,9 +113,20 @@ const line = (client: Client) => (r: ConversationRow): ConversationLine => ({
   campanha: r.campanha || null,
   resultado: r.status ? STATUS_LABEL[r.status] : '—',
   ficha: r.hasNote ? { titulo: r.leadQuality ? QUALITY_LABEL[r.leadQuality] : 'Ficha', nota: r.score ? formatScore(r.score) : null } : null,
+  primeiro: dateTime(r.startedAt, client),
   ultima: dateTime(r.lastMessageAt, client),
   falouPorUltimo: r.lastSender === 'loja' ? 'Loja' : 'Cliente',
 });
+
+const SORT_TITLE: Record<SortKey, string> = {
+  contato: 'Contato',
+  primeiro: 'Primeiro contato',
+  origem: 'Origem',
+  resultado: 'Resultado',
+  ficha: 'Ficha',
+  ultima: 'Última mensagem',
+  falou: 'Falou por último',
+};
 
 /**
  * The list of a store. `acao=sortear` draws a new sample by the filters; `amostra` reads again the one
@@ -119,17 +135,19 @@ const line = (client: Client) => (r: ConversationRow): ConversationLine => ({
 export async function conversationsView(db: Db, client: Client, query: ListQuery, rand: () => number = Math.random, now = Date.now()): Promise<ConversationsDto> {
   const { filters, form } = listFilters(client, query);
   const draw = query.acao === 'sortear';
+  const key = SORT_KEYS.find((k) => k === query.ordem);
+  const sort: Sort | undefined = key && { key, dir: query.dir === 'desc' ? 'desc' : 'asc' };
   const sample = draw || query.amostra !== undefined;
   let rows: ConversationRow[];
   let total: number;
   let pages = 1;
   let page = 1;
   if (sample) {
-    rows = draw ? await drawConversations(db, client, filters, form.n, rand, now) : await conversationsByIds(db, client, sampleIds(query.amostra!));
+    rows = draw ? await drawConversations(db, client, filters, form.n, rand, now) : await conversationsByIds(db, client, sampleIds(query.amostra!), sort);
     total = rows.length;
   } else {
     const asked = Math.floor(Number(query.pagina)) || 1;
-    const list = await listConversations(db, client, filters, asked, now);
+    const list = await listConversations(db, client, filters, asked, now, sort);
     ({ rows, total, pages } = list);
     page = Math.min(Math.max(1, asked), pages);
   }
@@ -139,8 +157,9 @@ export async function conversationsView(db: Db, client: Client, query: ListQuery
     loja: loja(client),
     conteudo: client.conversationMode === 'content',
     form,
-    amostra: sample ? rows.map((r) => r.id).join(',') : null,
-    titulo: sample ? `${total} conversa${s} sorteada${s} sem ficha` : `${total} conversa${s}, da mais recente para a mais antiga.`,
+    amostra: !sample ? null : draw ? rows.map((r) => r.id).join(',') : sampleIds(query.amostra!).filter((id) => rows.some((r) => r.id === id)).join(','),
+    ordem: sort ?? null,
+    titulo: sample ? `${total} conversa${s} sorteada${s} sem ficha` : sort ? `${total} conversa${s}, por ${SORT_TITLE[sort.key]} (${sort.dir === 'asc' ? 'crescente' : 'decrescente'}).` : `${total} conversa${s}, da mais recente para a mais antiga.`,
     linhas: rows.map(line(client)),
     vazio: sample ? 'Nenhuma conversa sem ficha neste filtro para sortear.' : 'Nenhuma conversa com estes filtros.',
     pagina: page,

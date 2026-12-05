@@ -5,6 +5,17 @@ import type { ConversationsDto } from '../../../src/services/conversationScreens
 
 const FILTERS = ['q', 'de', 'ate', 'origem', 'resultado', 'situacao', 'ficha'] as const;
 
+// The dates start from the newest; the others from A to Z.
+const COLUMNS = [
+  ['contato', 'Contato', 'asc'],
+  ['origem', 'Origem', 'asc'],
+  ['resultado', 'Resultado', 'asc'],
+  ['ficha', 'Ficha', 'asc'],
+  ['primeiro', 'Primeiro contato', 'desc'],
+  ['ultima', 'Última mensagem', 'desc'],
+  ['falou', 'Falou por último', 'asc'],
+] as const;
+
 interface Props {
   data: ConversationsDto;
   /** What an action on another screen left to be said here. */
@@ -23,12 +34,29 @@ export function ConversationsView({ data, aviso, go }: Props) {
     const typed = new FormData(e.currentTarget);
     const query = new URLSearchParams([...FILTERS, 'n'].flatMap((k) => (typed.get(k) ? [[k, String(typed.get(k))]] : [])));
     if (draw) query.set('acao', 'sortear');
+    if (data.ordem) {
+      query.set('ordem', data.ordem.key);
+      query.set('dir', data.ordem.dir);
+    }
     go(`${base}?${query}`);
   }
 
   const pageHref = (page: number) => {
     const query = new URLSearchParams(FILTERS.flatMap((k) => (form[k] ? [[k, form[k]]] : [])));
     query.set('pagina', String(page));
+    if (data.ordem) {
+      query.set('ordem', data.ordem.key);
+      query.set('dir', data.ordem.dir);
+    }
+    return `${base}?${query}`;
+  };
+
+  // Ordering goes back to the first page; a drawn sample stays the same one.
+  const sortHref = (key: string, first: 'asc' | 'desc') => {
+    const query = new URLSearchParams(FILTERS.flatMap((k) => (form[k] ? [[k, form[k]]] : [])));
+    if (data.amostra !== null) query.set('amostra', data.amostra);
+    query.set('ordem', key);
+    query.set('dir', data.ordem?.key !== key ? first : data.ordem.dir === 'asc' ? 'desc' : 'asc');
     return `${base}?${query}`;
   };
 
@@ -105,12 +133,15 @@ export function ConversationsView({ data, aviso, go }: Props) {
           <table>
             <thead>
               <tr>
-                <th>Contato</th>
-                <th>Origem</th>
-                <th>Resultado</th>
-                <th>Ficha</th>
-                <th>Última mensagem</th>
-                <th>Falou por último</th>
+                {COLUMNS.map(([key, label, first]) => {
+                  const dir = data.ordem?.key === key ? data.ordem.dir : null;
+                  return (
+                    <th key={key} aria-sort={dir ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                      <a href={sortHref(key, first)}>{label}</a>
+                      {dir && <span aria-hidden="true">{dir === 'asc' ? ' ↑' : ' ↓'}</span>}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -150,6 +181,7 @@ export function ConversationsView({ data, aviso, go }: Props) {
                       <span className="muted">sem ficha</span>
                     )}
                   </td>
+                  <td>{r.primeiro}</td>
                   <td>{r.ultima}</td>
                   <td>{r.falouPorUltimo}</td>
                 </tr>
