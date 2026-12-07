@@ -45,12 +45,21 @@ async function store(set: Parameters<typeof alertStore>[2] = {}) {
 test('ALRT C1: o bloco mostra o lead em aberto com espera estourada, com nome ou telefone e o tempo corrido desde o começo da espera', async () => {
   const s = await screen();
   const now = Date.now();
-  await addLead(s.db, s.client, [['c', now - 45 * MIN]], { name: 'Marina Souza' });
+  const named = await addLead(s.db, s.client, [['c', now - 45 * MIN]], { name: 'Marina Souza' });
   const anon = await addLead(s.db, s.client, [['c', now - 125 * MIN]], { name: null });
   const html = (await s.feed()).blockHtml;
-  assert.match(html, /<strong>Marina Souza<\/strong> <span class="muted">espera há 45 min<\/span>/);
+  assert.ok(html.includes(`<strong>Marina Souza</strong> <span class="phone">${formatPhone(named.phone)}</span> <span class="muted">espera há 45 min</span>`));
   assert.ok(html.includes(`<strong>${formatPhone(anon.phone)}</strong> <span class="muted">espera há 2 h 05 min</span>`));
   assert.match(html, /Sem resposta <span class="count">2<\/span>/);
+});
+
+test('o bloco leva cada lead para a conversa no WhatsApp Web, sempre na mesma aba', async () => {
+  const s = await screen();
+  const lead = await addLead(s.db, s.client, [['c', Date.now() - 45 * MIN]], { name: 'Marina Souza' });
+  const feed = (await s.feed()) as Awaited<ReturnType<typeof s.feed>> & { leads: { telefone: string; whatsapp: string }[] };
+  const url = `https://web.whatsapp.com/send?phone=${lead.phone.slice(1)}`;
+  assert.ok(feed.blockHtml.includes(`<a class="btn btn-secondary btn-small" href="${url}" target="whatsapp-web">Abrir no WhatsApp</a>`));
+  assert.deepEqual(feed.leads.map((l) => [l.telefone, l.whatsapp]), [[formatPhone(lead.phone), url]]);
 });
 
 test('ALRT C2: com menos minutos úteis que o prazo o lead fica fora', async () => {

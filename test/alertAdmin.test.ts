@@ -44,7 +44,8 @@ test('ALRT C43: a página Sem resposta agrupa por loja as esperas pelas regras d
   assert.equal(view.lojas[1]!.leads[0]!.espera, 'espera há 1 h 30 min');
   const block = (await s.feed()).blockHtml;
   assert.deepEqual(groups(block), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
-  assert.match(block, /<strong>Antiga A<\/strong> <span class="muted">espera há 1 h 30 min<\/span>/);
+  assert.match(block, /<strong>Antiga A<\/strong> <span class="phone">\(11\) [\d-]+<\/span> <span class="muted">espera há 1 h 30 min<\/span>/);
+  assert.match(block, /<a class="btn btn-secondary btn-small" href="https:\/\/web\.whatsapp\.com\/send\?phone=55\d+" target="whatsapp-web">Abrir no WhatsApp<\/a>/);
   assert.doesNotMatch(block, /dispensar|Não precisa responder/);
   await addMessage(s.db, s.b, answered.conversationId, ['l', Date.now()]);
   const after = await s.feed();

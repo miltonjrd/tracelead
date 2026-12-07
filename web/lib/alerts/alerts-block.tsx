@@ -3,6 +3,7 @@
 import { NETWORK_ERROR } from '../../app/painel/use-contacts.js';
 import type { AlertState, Prefs } from './alerts.js';
 import { useAlerts } from './alerts-provider.js';
+import { LeadLine } from './lead-line.js';
 
 // The classes and texts of the Fastify alert (`src/views/alerts.ts`), so app.css styles both.
 
@@ -56,9 +57,7 @@ export function WaitingList({ state, onDismiss }: { state: AlertState; onDismiss
           <ul className="waiting-list">
             {leads.map((l) => (
               <li key={l.contactId}>
-                <span>
-                  <strong>{l.quem}</strong> <span className="muted">{`espera há ${l.espera}`}</span>
-                </span>
+                <LeadLine quem={l.quem} telefone={l.telefone} whatsapp={l.whatsapp} espera={`espera há ${l.espera}`} />
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();

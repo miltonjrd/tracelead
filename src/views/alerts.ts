@@ -1,4 +1,4 @@
-import { formatPhone } from '../lib/format.js';
+import { formatPhone, WHATSAPP_TAB, whatsappWebLink } from '../lib/format.js';
 import { html, type SafeHtml } from '../lib/html.js';
 import type { Client } from '../db/schema.js';
 import type { OverdueLead, StoreWaits } from '../services/waits.js';
@@ -14,6 +14,12 @@ export function alertBadge(count: number, oob = false): SafeHtml {
 
 const who = (l: OverdueLead) => l.name ?? formatPhone(l.phone);
 
+/** Name (or number), the number when there is a name, the wait, and the link to the chat on WhatsApp Web. */
+function leadLine(l: OverdueLead, now: number): SafeHtml {
+  return html`<span><strong>${who(l)}</strong>${l.name ? html` <span class="phone">${formatPhone(l.phone)}</span>` : ''} <span class="muted">espera há ${formatSpan(now - l.startAt)}</span></span>
+    <a class="btn btn-secondary btn-small" href="${whatsappWebLink(l.phone)}" target="${WHATSAPP_TAB}">Abrir no WhatsApp</a>`;
+}
+
 /** Inside of the "Sem resposta" container: the stale-list warning and the overdue leads, never any message. */
 export function alertBlock(leads: OverdueLead[], connected: boolean, now: number): SafeHtml {
   return html`${connected ? '' : html`<p class="flash flash-erro" role="alert">${STALE_WARNING}</p>`}
@@ -22,7 +28,7 @@ export function alertBlock(leads: OverdueLead[], connected: boolean, now: number
           <h2 class="section-title" id="waiting-title">Sem resposta <span class="count">${leads.length}</span></h2>
           <ul class="waiting-list">${leads.map(
             (l) => html`<li>
-              <span><strong>${who(l)}</strong> <span class="muted">espera há ${formatSpan(now - l.startAt)}</span></span>
+              ${leadLine(l, now)}
               <form method="post" action="${FEED_URL}/${l.contactId}/dispensar" hx-post="${FEED_URL}/${l.contactId}/dispensar" hx-target="#sem-resposta" hx-swap="innerHTML">
                 <input type="hidden" name="ate" value="${l.lastClientAt}">
                 <button class="btn btn-secondary btn-small" type="submit">Não precisa responder</button>
@@ -40,7 +46,7 @@ export function alertFeed(leads: OverdueLead[], connected: boolean, now: number)
     count: leads.length,
     blockHtml: alertBlock(leads, connected, now).value,
     /** The same leads as data, for a screen that draws the block itself; "ate" is what dismissing sends back. */
-    leads: leads.map((l) => ({ contactId: l.contactId, quem: who(l), espera: formatSpan(now - l.startAt), ate: l.lastClientAt })),
+    leads: leads.map((l) => ({ contactId: l.contactId, quem: who(l), telefone: formatPhone(l.phone), whatsapp: whatsappWebLink(l.phone), espera: formatSpan(now - l.startAt), ate: l.lastClientAt })),
     items: leads.map((l) => ({ key: `${l.contactId}:${l.startAt}`, title: 'Lead sem resposta', body: `${who(l)} espera há ${formatSpan(now - l.startAt)}` })),
     /** "{n}" is how many of them are new to this browser. */
     summaryTitle: '{n} leads sem resposta',
@@ -59,7 +65,7 @@ export function adminWaitingBlock(groups: StoreWaits[], connected: (client: Clie
     ({ client, leads }) => html`<section class="card waiting">
       <h2 class="section-title">${client.name} <span class="count">${leads.length}</span></h2>
       ${connected(client) ? '' : html`<p class="flash flash-erro">WhatsApp desconectado: a lista pode estar desatualizada.</p>`}
-      <ul class="waiting-list">${leads.map((l) => html`<li><span><strong>${who(l)}</strong> <span class="muted">espera há ${formatSpan(now - l.startAt)}</span></span></li>`)}</ul>
+      <ul class="waiting-list">${leads.map((l) => html`<li>${leadLine(l, now)}</li>`)}</ul>
     </section>`,
   )}`;
 }

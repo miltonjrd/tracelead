@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { contacts, leadWaitDismissals } from '../src/db/schema.js';
+import { formatPhone } from '../src/lib/format.js';
 import { overdueLeads } from '../src/services/waits.js';
 import { alertFeed } from '../src/views/alerts.js';
 import { addLead, alertStore, MIN } from './alertSeed.js';
@@ -20,7 +21,7 @@ async function screen() {
   return { ...ctx, client, cookie, get, dismiss };
 }
 
-test('NPC-06 AC12: the feed gains "leads" with contactId, quem, espera and ate, and keeps the old fields', async () => {
+test('NPC-06 AC12: the feed gains "leads" with contactId, quem, telefone, whatsapp, espera and ate, and keeps the old fields', async () => {
   const db = newDb();
   const client = await alertStore(db, await newClient(db));
   const now = Date.now();
@@ -32,7 +33,7 @@ test('NPC-06 AC12: the feed gains "leads" with contactId, quem, espera and ate, 
   assert.equal(feed.count, 2);
   assert.equal(feed.leads.length, 2);
   const maria = feed.leads.find((l) => l.contactId === named.contactId)!;
-  assert.deepEqual(Object.keys(maria).sort(), ['ate', 'contactId', 'espera', 'quem']);
+  assert.deepEqual(Object.keys(maria).sort(), ['ate', 'contactId', 'espera', 'quem', 'telefone', 'whatsapp']);
   assert.equal(maria.quem, 'Maria');
   assert.equal(maria.espera, '2 h 00 min');
   assert.equal(maria.ate, at);
@@ -57,7 +58,7 @@ test('NPC-06 AC12: GET /painel/sem-resposta carries "leads" and keeps the fields
   const lead = await addLead(s.db, s.client, [['c', at]], { name: 'Ana' });
   const feed = (await s.get('/painel/sem-resposta')).json();
   assert.deepEqual(Object.keys(feed).sort(), ['blockHtml', 'connected', 'count', 'items', 'leads', 'summaryTitle']);
-  assert.deepEqual(feed.leads, [{ contactId: lead.contactId, quem: 'Ana', espera: '1 h 00 min', ate: at }]);
+  assert.deepEqual(feed.leads, [{ contactId: lead.contactId, quem: 'Ana', telefone: formatPhone(lead.phone), whatsapp: `https://web.whatsapp.com/send?phone=${lead.phone.slice(1)}`, espera: '1 h 00 min', ate: at }]);
   assert.deepEqual(Object.keys(feed.items[0]).sort(), ['body', 'key', 'title']);
 });
 

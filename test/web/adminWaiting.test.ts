@@ -44,7 +44,11 @@ test('NAD-01 AC15: o menu tem "Clientes" e "Sem resposta" marcado, com o total, 
   ]);
   assert.equal(await badge(page).textContent(), '3');
   assert.deepEqual(await groups(page), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
-  assert.equal(await page.locator('#sem-resposta li', { hasText: 'Antiga A' }).textContent(), 'Antiga A espera há 1 h 30 min');
+  const antiga = page.locator('#sem-resposta li', { hasText: 'Antiga A' });
+  assert.match((await antiga.locator('> span').textContent())!, /^Antiga A \(11\) [\d-]+ espera há 1 h 30 min$/);
+  const chat = antiga.getByRole('link', { name: 'Abrir no WhatsApp' });
+  assert.match((await chat.getAttribute('href'))!, /^https:\/\/web\.whatsapp\.com\/send\?phone=55\d+$/);
+  assert.equal(await chat.getAttribute('target'), 'whatsapp-web');
   assert.equal(await page.locator('main button, [data-alert-controls], [data-alert-enable], [data-alert-gesture]').count(), 0);
 });
 

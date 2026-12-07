@@ -15,6 +15,10 @@ const SEEN_MAX = 500;
 export interface Lead {
   contactId: number;
   quem: string;
+  /** The number, formatted; `quem` too when the contact has no name. */
+  telefone: string;
+  /** The chat on WhatsApp Web. */
+  whatsapp: string;
   espera: string;
   ate: number;
 }

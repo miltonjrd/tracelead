@@ -13,7 +13,7 @@ const item = (key: string, name = 'Marina') => ({ key, title: 'Lead sem resposta
 const answer = (items: ReturnType<typeof item>[], extra: Record<string, unknown> = {}) => ({
   connected: true,
   count: items.length,
-  leads: items.map((i) => ({ contactId: Number(i.key.split(':')[0]), quem: i.body.split(' espera')[0], espera: '40 min', ate: 1 })),
+  leads: items.map((i) => ({ contactId: Number(i.key.split(':')[0]), quem: i.body.split(' espera')[0], telefone: '(11) 99999-0000', whatsapp: 'https://web.whatsapp.com/send?phone=5511999990000', espera: '40 min', ate: 1 })),
   items,
   summaryTitle: '{n} leads sem resposta',
   ...extra,

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { adSpend, clicks, clients, contacts, sales } from '../src/db/schema.js';
 import { fromLocal } from '../src/lib/time.js';
+import { formatPhone } from '../src/lib/format.js';
 import { createClient } from '../src/services/accounts.js';
 import { contactsView, findStore, reportView, salesView, storesView, waitingCount, waitingView } from '../src/services/adminView.js';
 import { addLead, alertStore, MIN } from './alertSeed.js';
@@ -135,7 +136,7 @@ test('NAD-01 AC19: sem resposta agrupa por loja pelas regras das esperas, com o 
   const view = await waitingView(s.db, () => false, now);
   assert.deepEqual(view, {
     total: 1,
-    lojas: [{ id: store.id, nome: 'Loja Teste', total: 1, aviso: 'WhatsApp desconectado: a lista pode estar desatualizada.', leads: [{ contactId: lead.contactId, quem: 'Carla', espera: 'espera há 1 h 30 min' }] }],
+    lojas: [{ id: store.id, nome: 'Loja Teste', total: 1, aviso: 'WhatsApp desconectado: a lista pode estar desatualizada.', leads: [{ contactId: lead.contactId, quem: 'Carla', telefone: formatPhone(lead.phone), whatsapp: `https://web.whatsapp.com/send?phone=${lead.phone.slice(1)}`, espera: 'espera há 1 h 30 min' }] }],
     vazio: 'Nenhum lead sem resposta acima do prazo.',
     semAlerta: [{ id: off.id, nome: 'Loja Vazia', motivo: 'análise de conversas em “Desligado”' }],
   });

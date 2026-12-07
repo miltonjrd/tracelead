@@ -2,6 +2,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import type { WaitingDto } from '../../../src/services/adminView.js';
+import { LeadLine } from '../../lib/alerts/lead-line.js';
 import { POLL_MS } from './use-waiting-count.js';
 
 /** Counts and names only, one block per store, with nothing to act on and no sound. */
@@ -35,9 +36,7 @@ export function WaitingView({ data, reread }: { data: WaitingDto; reread: () => 
             <ul className="waiting-list">
               {store.leads.map((l) => (
                 <li key={l.contactId}>
-                  <span>
-                    <strong>{l.quem}</strong> <span className="muted">{l.espera}</span>
-                  </span>
+                  <LeadLine {...l} />
                 </li>
               ))}
             </ul>

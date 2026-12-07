@@ -37,6 +37,14 @@ export function formatPhone(e164: string): string {
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : e164;
 }
 
+/** The name of the tab the WhatsApp Web links open in: every link aims at it, so the browser reuses the tab it opened before. */
+export const WHATSAPP_TAB = 'whatsapp-web';
+
+/** The chat with this number on WhatsApp Web. */
+export function whatsappWebLink(e164: string): string {
+  return `https://web.whatsapp.com/send?phone=${e164.replace(/\D/g, '')}`;
+}
+
 export function normalizePhone(input: string): string | null {
   const digits = input.replace(/\D/g, '');
   return digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;

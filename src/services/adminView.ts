@@ -3,7 +3,7 @@
 import { and, desc, eq, gte } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { clicks, clients, contacts, ORIGENS, type Client, type Contact, type Origem } from '../db/schema.js';
-import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
+import { centsToInput, formatMoney, formatPhone, whatsappWebLink } from '../lib/format.js';
 import { addDays, DAY_MS, formatDateBr, isIsoDate, localDate, localDateTime, weekStart } from '../lib/time.js';
 import { noAlertReason } from '../views/alerts.js';
 import { formatSpan } from '../views/conversations.js';
@@ -238,7 +238,7 @@ export async function waitingCount(db: Db, now = Date.now()): Promise<number> {
 
 export interface WaitingDto {
   total: number;
-  lojas: { id: number; nome: string; total: number; aviso: string | null; leads: { contactId: number; quem: string; espera: string }[] }[];
+  lojas: { id: number; nome: string; total: number; aviso: string | null; leads: { contactId: number; quem: string; telefone: string; whatsapp: string; espera: string }[] }[];
   /** What the screen says when `lojas` is empty. */
   vazio: string;
   /** "Lojas sem alerta": each links to its "Sistema". */
@@ -256,7 +256,7 @@ export async function waitingView(db: Db, connected: (client: Client) => boolean
         nome: client.name,
         total: leads.length,
         aviso: (await connected(client)) ? null : 'WhatsApp desconectado: a lista pode estar desatualizada.',
-        leads: leads.map((l) => ({ contactId: l.contactId, quem: l.name ?? formatPhone(l.phone), espera: `espera há ${formatSpan(now - l.startAt)}` })),
+        leads: leads.map((l) => ({ contactId: l.contactId, quem: l.name ?? formatPhone(l.phone), telefone: formatPhone(l.phone), whatsapp: whatsappWebLink(l.phone), espera: `espera há ${formatSpan(now - l.startAt)}` })),
       })),
     ),
     vazio: 'Nenhum lead sem resposta acima do prazo.',
