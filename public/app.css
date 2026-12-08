@@ -1169,31 +1169,93 @@ tbody tr:last-child td {
   width: 100%;
 }
 
-/* Placeholder of the contacts list while a filter or page is being read. */
+/* Placeholders: each screen waits with the shape of what it will show. */
 .skeleton {
-  margin: 28px 0;
+  margin: 16px 0;
+}
+
+.sk-bar {
+  display: block;
+  height: 14px;
+  background: var(--border);
+  border-radius: 999px;
+  animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.sk-table,
+.sk-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-.skeleton-row {
+.sk-table-head,
+.sk-table-row {
   display: grid;
-  grid-template-columns: 3fr 2fr 2fr;
   gap: 16px;
-  padding: 22px 16px;
+  align-items: center;
+  padding: 16px;
   border-bottom: 1px solid var(--border);
 }
 
-.skeleton-row:last-child {
+.sk-table-head .sk-bar {
+  height: 10px;
+}
+
+.sk-table-row:last-child {
   border-bottom: 0;
 }
 
-.skeleton-row span {
-  height: 14px;
-  background: var(--border);
-  border-radius: 999px;
-  animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.sk-filters {
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.sk-filters .sk-bar {
+  height: 32px;
+  border-radius: var(--radius);
+}
+
+.sk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sk-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.sk-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 70%;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.sk-bubble-mine {
+  align-self: flex-end;
 }
 
 @keyframes skeleton-pulse {
@@ -1203,7 +1265,7 @@ tbody tr:last-child td {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-row span {
+  .sk-bar {
     animation: none;
   }
 }

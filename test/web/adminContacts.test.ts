@@ -85,7 +85,8 @@ test('NAD-02 AC5: trocar de filtro mostra o skeleton no lugar do conteúdo, com 
   const held = await hold(page, '**/admin/api/lojas/*/contatos?**');
   await page.getByRole('link', { name: 'Todos (60 dias)' }).click();
   await page.locator('.skeleton').waitFor();
-  assert.equal(await page.locator('main h1, main table').count(), 0);
+  assert.equal(await page.locator('main table').count(), 0);
+  assert.equal(await page.locator('main h1').textContent(), 'Contatos');
   assert.equal(await page.locator('nav a').count(), 10);
   await held.release();
   await row(page, 'Alguém').waitFor();

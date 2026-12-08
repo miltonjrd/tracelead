@@ -82,7 +82,8 @@ test('NAD-02 AC6 AC7: sem rede fica o skeleton sem mensagem; com a rede de volta
   await link(page, 'Vendas').click();
   assert.deepEqual(await marked(page), ['Vendas']);
   await page.waitForTimeout(1_000);
-  assert.equal(await page.locator('.flash, main h1').count(), 0);
+  assert.equal(await page.locator('.flash').count(), 0);
+  assert.equal(await page.locator('main h1').textContent(), 'Vendas');
   assert.equal(await page.locator('.skeleton').count(), 1);
   await bctx.setOffline(false);
   await h1(page, 'Vendas (60 dias)');

@@ -42,6 +42,10 @@ export interface Screen {
 const sameConversation = (screen: Screen, to: Route) =>
   to.tela === 'conversa' && screen.route.tela === 'conversa' && !screen.missing && screen.route.id === to.id && screen.route.conversa === to.conversa;
 
+/** Another filter, order or page of the list of conversations: its form stays and only the results wait. */
+const sameList = (screen: Screen, to: Route) =>
+  to.tela === 'conversas' && screen.route.tela === 'conversas' && !screen.missing && screen.data !== undefined && screen.route.id === to.id;
+
 export interface AdminProps {
   inicial: Screen;
   usuario: string;
@@ -121,7 +125,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       window.scrollTo(0, 0);
     }
     // Another page of messages is the same visit: the note and what was typed in it stay.
-    if (sameConversation(shown.current, route)) {
+    if (sameConversation(shown.current, route) || sameList(shown.current, route)) {
       setScreen((now) => ({ ...now, route, pending: now.data !== undefined }));
       return read(route, seq.current);
     }
@@ -166,7 +170,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   // The address of the list as it is now is what "← Conversas" goes back to.
   useEffect(() => {
     const { route, data } = screen;
-    if (route.tela !== 'conversas' || !data || screen.missing) return;
+    if (route.tela !== 'conversas' || !data || screen.missing || screen.pending) return;
     const asked = new URLSearchParams(route.query);
     const drawn = asked.get('acao') === 'sortear';
     // A draw drops the action and the page, and keeps the ids it brought.
@@ -249,7 +253,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   const push = (href: string) => go(href, 'push');
 
   function view() {
-    if (screen.data === undefined) return <ScreenSkeleton />;
+    if (screen.data === undefined) return <ScreenSkeleton tela={screen.route.tela} title={TITLES[screen.route.tela]} />;
     if (screen.route.tela === 'novo') return <NewStoreView data={screen.data as CreatedStore | null} update={update} />;
     if (screen.route.tela === 'espera') return <WaitingView data={screen.data as WaitingDto} reread={reread} />;
     if (!screen.missing) {
@@ -261,7 +265,7 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
       if (screen.route.tela === 'atendimento') return <AttendanceView data={screen.data as AttendanceDto} go={push} />;
       if (screen.route.tela === 'leituras') return <ReadingsView data={screen.data as ReadingsDto} go={push} />;
       if (screen.route.tela === 'opcoes') return <OptionsView data={screen.data as OptionsDto} update={update} reread={reread} />;
-      if (screen.route.tela === 'conversas') return <ConversationsView data={screen.data as ConversationsDto} aviso={screen.aviso} go={push} />;
+      if (screen.route.tela === 'conversas') return <ConversationsView data={screen.data as ConversationsDto} aviso={screen.aviso} loading={!!screen.pending} go={push} />;
       if (screen.route.tela === 'conversa') return <ConversationView data={screen.data as ConversationDto} loading={!!screen.pending} patch={patch} reread={reread} ignored={ignored} />;
     }
     if (screen.route.tela === 'conversa' && !(screen.data as { lojas?: unknown }).lojas) return <ConversationMissing />;

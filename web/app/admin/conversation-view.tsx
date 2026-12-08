@@ -5,7 +5,7 @@ import type { ConversationDto, MessageBodyDto } from '../../../src/services/conv
 import type { NoteFormDto } from '../../../src/services/conversationScreens.js';
 import { Flash } from './flash.js';
 import { useListHref } from './last-list.js';
-import { ScreenSkeleton } from './skeleton.js';
+import { ThreadSkeleton } from './skeleton.js';
 import { setUnsaved } from './unsaved.js';
 import { useActions } from './use-actions.js';
 
@@ -133,7 +133,7 @@ export function ConversationView({ data, loading, patch, reread, ignored }: Prop
       <div className="conv-layout">
         <section>
           {loading ? (
-            <ScreenSkeleton />
+            <ThreadSkeleton />
           ) : (
             <>
               {data.pagina < data.paginas && (
