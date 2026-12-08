@@ -1,17 +1,7 @@
 // @jsxRuntime automatic
+import { TableSkeleton } from '../admin/skeleton.js';
 
-/** Stands where the lists, their counts and the pager will be. */
+/** Stands where the list of contacts will be: its table, under the filters that stay. */
 export function ListSkeleton() {
-  return (
-    <div className="skeleton" role="status">
-      <span className="sr-only">Carregando contatos…</span>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <div className="skeleton-row" key={n} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-      ))}
-    </div>
-  );
+  return <TableSkeleton columns={4} rows={5} label="Carregando contatos…" />;
 }
