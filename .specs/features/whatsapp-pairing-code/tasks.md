@@ -162,10 +162,10 @@ T13 → T14
 
 **Done when**:
 
-- [ ] Sem `telefone`, `/conectar` abre o QR como hoje
-- [ ] `telefone` inválido dá 400 e não abre sessão
-- [ ] O número só entra pelo corpo; a resposta de uma loja nunca traz o código de outra
-- [ ] `npx tsx --test test/internalApi.test.ts` passa; `npm run typecheck` limpo
+- [x] Sem `telefone`, `/conectar` abre o QR como hoje
+- [x] `telefone` inválido dá 400 e não abre sessão
+- [x] O número só entra pelo corpo; a resposta de uma loja nunca traz o código de outra
+- [x] `npx tsx --test test/internalApi.test.ts` passa; `npm run typecheck` limpo
 
 **Tests**: integration
 **Gate**: quick
