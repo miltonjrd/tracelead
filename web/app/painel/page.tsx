@@ -26,7 +26,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   const state = reply?.kind === 'ok' ? reply.status.state : null;
   const off = state !== null && state !== 'conectado';
   // While (re)connecting the chip already says so; the "disconnected" alert would be wrong.
-  const connecting = state === 'conectando' || state === 'reconectando' || state === 'aguardando_qr';
+  const connecting = state === 'conectando' || state === 'reconectando' || state === 'aguardando_qr' || state === 'aguardando_codigo';
   const dados = toPanelDto(data, client, now, { hasContacts });
   return (
     <main className="panel-col" data-store={client.id}>
@@ -63,6 +63,7 @@ async function ConnectionChip({ client, reply }: { client: Client; reply: Worker
     case 'conectando':
     case 'reconectando':
     case 'aguardando_qr':
+    case 'aguardando_codigo':
       return <span className="chip chip-warn">WhatsApp conectando…</span>;
     default:
       return <span className="chip chip-error">WhatsApp desconectado</span>;

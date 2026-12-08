@@ -301,9 +301,9 @@ T13 → T14
 
 **Done when**:
 
-- [ ] Em `aguardando_codigo`, `/painel` mostra o aviso de conexão em andamento
-- [ ] O teste C24 em `test/web/pairing.test.ts` passa com o gate web
-- [ ] `npm run typecheck` limpo
+- [x] Em `aguardando_codigo`, `/painel` mostra o aviso de conexão em andamento
+- [x] O teste C24 em `test/web/pairing.test.ts` passa com o gate web
+- [x] `npm run typecheck` limpo
 
 **Tests**: e2e
 **Gate**: web

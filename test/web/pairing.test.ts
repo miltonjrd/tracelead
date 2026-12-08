@@ -126,3 +126,16 @@ test('copiar o código copia 8 caracteres sem hífen e mostra Copiado por 3 segu
   assert.equal(await tab.getByRole('button', { name: 'Copiado' }).count(), 1, 'ainda Copiado aos 2 s');
   await tab.getByRole('button', { name: 'Copiar código' }).waitFor({ timeout: 2500 });
 });
+
+test('o painel avisa conexão em andamento enquanto aguarda o código', async () => {
+  const home = async () => visible(await (await fetch(`${next.url}/painel`, { headers: { cookie } })).text());
+  const off = await home();
+  assert.match(off, /WhatsApp desconectado\. Conecte para receber novos contatos/);
+  await ctx.sessions.connect(ctx.client.id, { pairPhone: '5511912345678' });
+  ctx.fake.last().qr('QR-1');
+  await settle();
+  assert.equal(ctx.sessions.status(ctx.client.id).state, 'aguardando_codigo');
+  const waiting = await home();
+  assert.match(waiting, /WhatsApp conectando…/);
+  assert.doesNotMatch(waiting, /WhatsApp desconectado/);
+});
