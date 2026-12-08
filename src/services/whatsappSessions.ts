@@ -180,6 +180,11 @@ export class WhatsAppSessions {
       const existing = this.sessions.get(clientId);
       if (existing && ACTIVE.has(existing.status.state)) return;
       const { state } = await loadAuthState(this.db, clientId);
+      // A code that was never typed leaves `pairingCode` and `me` but no `account`, which only a finished pairing sets.
+      if (state.creds.pairingCode && !state.creds.account) {
+        await clearAuthState(this.db, clientId);
+        return;
+      }
       // A QR pairing leaves `registered` false and only fills `me`, so either one means a saved login.
       if (!state.creds.registered && !state.creds.me) return;
       if (this.activeCount() >= this.opts.maxSessions) {

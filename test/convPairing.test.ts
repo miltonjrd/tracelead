@@ -5,6 +5,7 @@ import { openDb } from '../src/db/client.js';
 import { whatsappAuth } from '../src/db/schema.js';
 import { createClient } from '../src/services/accounts.js';
 import { QR_TIMEOUT_MS, WhatsAppSessions } from '../src/services/whatsappSessions.js';
+import { loadAuthState } from '../src/services/whatsappAuthState.js';
 import { FakeTimers, fakeFactory, settle, silentLog } from './fakeWhatsApp.js';
 
 const PHONE = '5511912345678';
@@ -162,4 +163,55 @@ test('o código aceito reabre o socket sem tratar o reinício como falha', async
   assert.equal(s.fake.socks.length, 2);
   s.fake.last().open();
   assert.deepEqual(s.sessions.status(s.client.id), { state: 'conectado', phone: '+5511999990000' });
+});
+
+/** Saved credentials as `requestPairingCode` leaves them; `finished` adds the `account` that only a completed pairing sets. */
+async function seedCodeLogin(s: Awaited<ReturnType<typeof setup>>, finished: boolean) {
+  const { state, saveCreds } = await loadAuthState(s.db, s.client.id);
+  state.creds.pairingCode = 'ABCD1234';
+  state.creds.me = { id: `${PHONE}@s.whatsapp.net`, name: finished ? 'Loja' : '~' };
+  if (finished) {
+    state.creds.registered = true;
+    state.creds.account = {} as typeof state.creds.account;
+  }
+  await saveCreds();
+}
+
+test('reinício com login incompleto abre desconectado e apaga as credenciais', async () => {
+  const s = await setup();
+  await seedCodeLogin(s, false);
+  await s.sessions.startAll();
+  assert.deepEqual(s.sessions.status(s.client.id), { state: 'desconectado' });
+  assert.equal(s.fake.socks.length, 0);
+  assert.deepEqual(await authRows(s), []);
+});
+
+test('reinício com login concluído pelo código reabre a sessão como antes', async () => {
+  const s = await setup();
+  await seedCodeLogin(s, true);
+  await s.sessions.startAll();
+  assert.equal(s.fake.socks.length, 1);
+  assert.equal(s.sessions.status(s.client.id).state, 'conectando');
+});
+
+test('com o código aceito a sessão fica conectada com o número do WhatsApp', async () => {
+  const s = await setup();
+  await s.sessions.connect(s.client.id, { pairPhone: PHONE });
+  s.fake.last().qr('QR-1');
+  await settle();
+  s.fake.last().open(`${PHONE}:3@s.whatsapp.net`);
+  assert.deepEqual(s.sessions.status(s.client.id), { state: 'conectado', phone: `+${PHONE}` });
+  assert.equal(s.timers.pending(), 1, 'só o aviso de mensagens pendentes fica agendado; o prazo do código foi cancelado');
+});
+
+test('o log da sessão não guarda o número digitado nem o código', async () => {
+  const s = await setup();
+  await s.sessions.connect(s.client.id, { pairPhone: PHONE });
+  s.fake.last().qr('QR-1');
+  await settle();
+  s.fake.last().open('5511900001111:3@s.whatsapp.net');
+  s.fake.last().close(428);
+  await settle();
+  const logged = JSON.stringify([s.log.errors, s.log.warns, s.log.infos]);
+  assert.doesNotMatch(logged, new RegExp(`${PHONE}|ABCD1234`));
 });

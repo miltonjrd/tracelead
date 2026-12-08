@@ -141,11 +141,11 @@ T13 → T14
 
 **Done when**:
 
-- [ ] Reinício com credenciais de código sem `account` deixa a loja em `desconectado` e apaga as credenciais
-- [ ] Reinício com credenciais de uma conexão concluída reabre a sessão como antes
-- [ ] Com o código aceito, o estado é `conectado` e o número é o devolvido pelo WhatsApp
-- [ ] Nenhum log da sessão contém o número digitado nem o código
-- [ ] `npx tsx --test test/convPairing.test.ts test/convSessions.test.ts` passa
+- [x] Reinício com credenciais de código sem `account` deixa a loja em `desconectado` e apaga as credenciais
+- [x] Reinício com credenciais de uma conexão concluída reabre a sessão como antes
+- [x] Com o código aceito, o estado é `conectado` e o número é o devolvido pelo WhatsApp
+- [x] Nenhum log da sessão contém o número digitado nem o código
+- [x] `npx tsx --test test/convPairing.test.ts test/convSessions.test.ts` passa
 
 **Tests**: unit
 **Gate**: quick
