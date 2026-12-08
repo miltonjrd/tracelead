@@ -320,8 +320,8 @@ T13 → T14
 
 **Done when**:
 
-- [ ] O teste C26 passa: `npm run web:build && npx tsx --test --test-concurrency=1 --test-timeout=600000 test/web/pairing.test.ts`
-- [ ] `npm run typecheck` limpo
+- [x] O teste C26 passa: `npm run web:build && npx tsx --test --test-concurrency=1 --test-timeout=600000 test/web/pairing.test.ts`
+- [x] `npm run typecheck` limpo
 
 **Tests**: e2e
 **Gate**: web

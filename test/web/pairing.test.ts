@@ -139,3 +139,24 @@ test('o painel avisa conexão em andamento enquanto aguarda o código', async ()
   assert.match(waiting, /WhatsApp conectando…/);
   assert.doesNotMatch(waiting, /WhatsApp desconectado/);
 });
+
+/** What sticks out of the 390 px window: the page scrolling sideways, or any visible box past the right edge. */
+const overflow = () =>
+  tab.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const past = [...document.querySelectorAll('main *')]
+      .filter((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
+    return { scroll: document.documentElement.scrollWidth - width, past };
+  });
+
+test('a 390 px a tela do código não rola na horizontal', async () => {
+  await tab.goto(`${proxy.url}/painel/whatsapp`);
+  await tab.getByRole('button', { name: 'Receber código' }).waitFor({ timeout: 10_000 });
+  assert.deepEqual(await overflow(), { scroll: 0, past: [] }, 'sem sessão');
+  await openWithCode();
+  assert.deepEqual(await overflow(), { scroll: 0, past: [] }, 'aguardando o código');
+  await ctx.timers.advance(2 * 60 * 1000);
+  await tab.getByText('Código expirado.').waitFor({ timeout: 10_000 });
+  assert.deepEqual(await overflow(), { scroll: 0, past: [] }, 'código expirado');
+});
