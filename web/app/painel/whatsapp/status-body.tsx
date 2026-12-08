@@ -7,7 +7,7 @@ export interface StatusBodyProps {
   qrSvg: string | null;
   health: string[];
   error?: string;
-  connect: { action: () => void; busy: boolean };
+  connect: { action: (form: FormData) => void; busy: boolean };
   disconnect: { action: () => void; busy: boolean; onSubmit?: (e: FormEvent) => void };
 }
 

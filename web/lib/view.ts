@@ -4,6 +4,7 @@ import type { SessionStatus } from '../../src/services/whatsappSessions.js';
 import type { WorkerReply } from './worker.js';
 
 export const UNAVAILABLE_MESSAGE = 'Não foi possível consultar o WhatsApp. Tente de novo em instantes.';
+export const PHONE_HELP = 'Digite o número com DDD, por exemplo (11) 91234-5678.';
 
 type State = SessionStatus['state'];
 

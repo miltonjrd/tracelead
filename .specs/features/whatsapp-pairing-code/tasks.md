@@ -241,11 +241,11 @@ T13 → T14
 
 **Done when**:
 
-- [ ] Número inválido devolve "Digite o número com DDD, por exemplo (11) 91234-5678." sem chamada ao worker
-- [ ] Número válido, com ou sem formatação, chega ao worker como `55` + DDD + número
-- [ ] "Conectar com QR code" chama o worker sem número
-- [ ] Os testes C11, C12 e C14 em `test/web/pairing.test.ts` (novo, criado aqui) passam com o gate web
-- [ ] `npm run typecheck` limpo
+- [x] Número inválido devolve "Digite o número com DDD, por exemplo (11) 91234-5678." sem chamada ao worker
+- [x] Número válido, com ou sem formatação, chega ao worker como `55` + DDD + número
+- [x] "Conectar com QR code" chama o worker sem número
+- [x] Os testes C11, C12 e C14 em `test/web/pairing.test.ts` (novo, criado aqui) passam com o gate web
+- [x] `npm run typecheck` limpo
 
 **Tests**: e2e
 **Gate**: web
