@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/whatsapp-pairing-code/design.md`
-**Status**: Approved
+**Status**: In Progress
 **Approved**: 2026-12-08 - user: "Executa"
 **Build**: `npm run typecheck`
 **Run unit**: `npx tsx --test --test-reporter=spec test/pairPhone.test.ts test/convPairing.test.ts test/internalApi.test.ts test/adminSystemView.test.ts test/pairingScreen.test.ts`
