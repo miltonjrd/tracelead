@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict';
 import { createServer, type RequestListener } from 'node:http';
 import { test } from 'node:test';
+import { screenModel } from '../web/lib/view.js';
 import { askWorker } from '../web/lib/worker.js';
+import type { SessionStatus } from '../src/services/whatsappSessions.js';
+
+const modelOf = (status: SessionStatus) => screenModel('baileys', { kind: 'ok', status, lastEventAt: undefined });
 
 async function serve(handler: RequestListener) {
   const server = createServer(handler);
@@ -31,4 +35,27 @@ test('o número vai só no corpo do POST ao worker', async () => {
   } finally {
     s.close();
   }
+});
+
+test('aguardando_codigo faz a tela consultar de novo e leva o código', () => {
+  const m = modelOf({ state: 'aguardando_codigo', code: 'ABCD1234' });
+  assert.equal(m.kind, 'status');
+  if (m.kind !== 'status') return;
+  assert.deepEqual([m.poll, m.code, m.connectLabel, m.codeFailed], [true, 'ABCD1234', null, false]);
+  // The code is drawn only while it is waited for.
+  for (const status of [{ state: 'desconectado' }, { state: 'codigo_expirado' }, { state: 'conectado', phone: '+5511912345678' }] as SessionStatus[]) {
+    const other = modelOf(status);
+    assert.equal(other.kind === 'status' ? other.code : 'x', '');
+  }
+});
+
+test('codigo_expirado não consulta de novo e oferece um novo código', () => {
+  const m = modelOf({ state: 'codigo_expirado' });
+  assert.deepEqual(m.kind === 'status' ? [m.poll, m.connectLabel, m.code] : [], [false, 'Receber novo código', '']);
+});
+
+test('a recusa do código vem no modelo só com o motivo código', () => {
+  const failed = modelOf({ state: 'desconectado', motivo: 'codigo' });
+  const plain = modelOf({ state: 'desconectado' });
+  assert.deepEqual([failed.kind === 'status' && failed.codeFailed, plain.kind === 'status' && plain.codeFailed], [true, false]);
 });

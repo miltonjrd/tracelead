@@ -221,10 +221,10 @@ T13 → T14
 
 **Done when**:
 
-- [ ] `aguardando_codigo` entra em `IN_PROGRESS` e o modelo traz `code`
-- [ ] `codigo_expirado` tem `connectLabel` "Receber novo código"
-- [ ] O QR continua fora do modelo
-- [ ] `npx tsx --test test/pairingScreen.test.ts` passa; `npm run typecheck` limpo
+- [x] `aguardando_codigo` entra em `IN_PROGRESS` e o modelo traz `code`
+- [x] `codigo_expirado` tem `connectLabel` "Receber novo código"
+- [x] O QR continua fora do modelo
+- [x] `npx tsx --test test/pairingScreen.test.ts` passa; `npm run typecheck` limpo
 
 **Tests**: unit
 **Gate**: quick
