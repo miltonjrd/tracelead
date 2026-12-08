@@ -199,7 +199,7 @@ test('NPS-06 AC5: as três telas levam a CSP atual com nonce novo por resposta, 
     await page.getByText('Etapa “Etapa da CSP” criada.').waitFor();
     assert.deepEqual(problems, [], 'Funil');
     await visit('/painel/whatsapp');
-    await page.getByRole('button', { name: 'Conectar WhatsApp' }).click();
+    await page.getByRole('button', { name: 'Conectar com QR code' }).click();
     await page.getByText('Conectando…').first().waitFor();
     ctx.fake.last().qr('codigo-da-csp');
     // The QR is an SVG put into the page as markup: a style inside it would be refused by the policy.

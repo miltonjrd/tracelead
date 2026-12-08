@@ -262,10 +262,10 @@ T13 → T14
 
 **Done when**:
 
-- [ ] Nos estados sem sessão: campo "Número do WhatsApp (com DDD)", "Receber código" e "Conectar com QR code"
-- [ ] Em `aguardando_codigo`: código em grupos de 4, as instruções do critério e nenhum QR
-- [ ] `codigo_expirado` mostra "Código expirado." e "Receber novo código"; `desconectado` com `motivo: 'codigo'` mostra "Não foi possível gerar o código. Confira o número e tente de novo."
-- [ ] `npx tsx --test test/pairingScreen.test.ts test/convScreen.test.ts` passa; `npm run typecheck` limpo
+- [x] Nos estados sem sessão: campo "Número do WhatsApp (com DDD)", "Receber código" e "Conectar com QR code"
+- [x] Em `aguardando_codigo`: código em grupos de 4, as instruções do critério e nenhum QR
+- [x] `codigo_expirado` mostra "Código expirado." e "Receber novo código"; `desconectado` com `motivo: 'codigo'` mostra "Não foi possível gerar o código. Confira o número e tente de novo."
+- [x] `npx tsx --test test/pairingScreen.test.ts test/convScreen.test.ts` passa; `npm run typecheck` limpo
 
 **Tests**: unit
 **Gate**: quick
@@ -439,7 +439,7 @@ Proof: run unit | ✔ o número vai só no corpo do POST ao worker
 
 ## Handoff
 
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-08, T10 - perguntei se podia editar os testes que fixam os rótulos antigos ("Conectar WhatsApp", "Gerar novo QR", "Reconectar WhatsApp") e o HTML exato da tela; user: "Sim, atualizar os testes (Recomendado)".
 **Dispatched:** none
 **Walked:** none
 

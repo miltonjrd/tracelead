@@ -100,7 +100,7 @@ const assertQuiet = async (state: string) => assert.equal((await gaps(4500)).cou
 test('C14: a tela consulta a cada 2 s só com a conexão em andamento, sem recarregar', { timeout: 90_000 }, async () => {
   await openScreen();
   await assertQuiet('desconectado');
-  await press('Conectar WhatsApp');
+  await press('Conectar com QR code');
   await see('Conectando…');
   await assertPolls('conectando');
   ctx.fake.last().qr('QR-A');
@@ -132,7 +132,7 @@ test('C14: a tela consulta a cada 2 s só com a conexão em andamento, sem recar
   await ctx.sessions.connect(ctx.client.id);
   ctx.fake.last().close(401);
   await openScreen();
-  await see('Escaneie o QR code para conectar de novo.');
+  await see('Conecte de novo, com o código ou com o QR code.');
   await assertQuiet('desconectado_logout');
 });
 
@@ -145,14 +145,14 @@ test('C15: os três botões de conexão pedem a conexão e mostram o estado sem 
     await notReloaded();
   };
   await openScreen();
-  await connects('Conectar WhatsApp');
+  await connects('Conectar com QR code');
   ctx.fake.last().qr('QR-A');
   await ctx.timers.advance(2 * 60 * 1000);
   await see('QR expirado.');
-  await connects('Gerar novo QR');
+  await connects('Conectar com QR code');
   ctx.fake.last().close(440);
   await see('Aberto em outro lugar');
-  await connects('Reconectar WhatsApp');
+  await connects('Conectar com QR code');
 });
 
 test('C16: "Desconectar" pede confirmação, e só ao aceitar chama o worker', { timeout: 60_000 }, async () => {
@@ -180,7 +180,7 @@ test('C16: "Desconectar" pede confirmação, e só ao aceitar chama o worker', {
 
 test('C30: abrir, conectar, ver o QR e desconectar não gera violação de CSP nem erro no console', { timeout: 60_000 }, async () => {
   await openScreen();
-  await press('Conectar WhatsApp');
+  await press('Conectar com QR code');
   await see('Conectando…');
   ctx.fake.last().qr('QR-A');
   await qr().waitFor({ timeout: 10_000 });
@@ -198,7 +198,7 @@ test('C30: abrir, conectar, ver o QR e desconectar não gera violação de CSP n
 
 test('C34: depois de uma falha a tela continua consultando e volta sozinha quando o worker responde', { timeout: 90_000 }, async () => {
   await openScreen();
-  await press('Conectar WhatsApp');
+  await press('Conectar com QR code');
   await see('Conectando…');
   await api.close();
   try {
@@ -218,7 +218,7 @@ test('C34: depois de uma falha a tela continua consultando e volta sozinha quand
   await openScreen();
   await api.close();
   try {
-    await press('Conectar WhatsApp');
+    await press('Conectar com QR code');
     await see(UNAVAILABLE);
   } finally {
     api = await startApi(apiPort);
@@ -230,7 +230,7 @@ test('C34: depois de uma falha a tela continua consultando e volta sozinha quand
 
 test('NPS-04 AC9: com a conexão em andamento o estado é consultado a cada 2 s sem recarregar', { timeout: 60_000 }, async () => {
   await openScreen();
-  await press('Conectar WhatsApp');
+  await press('Conectar com QR code');
   await see('Conectando…');
   await assertPolls('conectando');
   ctx.fake.last().open();
@@ -277,8 +277,8 @@ test('NPS-04 AC11: com o pedido de conectar ou desconectar em andamento o botão
   };
   await openScreen();
   let release = await holdCommand();
-  await press('Conectar WhatsApp');
-  await disabled('Conectar WhatsApp');
+  await press('Conectar com QR code');
+  await disabled('Conectar com QR code');
   await release();
   await see('Conectando…');
   ctx.fake.last().open();
@@ -294,7 +294,7 @@ test('NPS-04 AC11: com o pedido de conectar ou desconectar em andamento o botão
 
 test('NPS EDGE1: o worker que cai com a tela aberta mostra o aviso de consulta indisponível na próxima leitura', { timeout: 60_000 }, async () => {
   await openScreen();
-  await press('Conectar WhatsApp');
+  await press('Conectar com QR code');
   await see('Conectando…');
   await api.close();
   try {

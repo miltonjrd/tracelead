@@ -15,7 +15,7 @@ test('a tela só consulta de novo com a conexão em andamento, e o QR não vai n
   );
   assert.deepEqual(
     models.map((m) => (m.kind === 'status' ? m.connectLabel : '')),
-    ['Conectar WhatsApp', null, null, 'Gerar novo QR', null, null, 'Conectar WhatsApp', 'Reconectar WhatsApp'],
+    ['Receber código', null, null, 'Receber código', null, null, 'Receber código', 'Receber código'],
   );
   assert.doesNotMatch(JSON.stringify(models), /QR-X/);
 });

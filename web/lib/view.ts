@@ -11,11 +11,11 @@ type State = SessionStatus['state'];
 const IN_PROGRESS = new Set<State>(['conectando', 'aguardando_qr', 'aguardando_codigo', 'reconectando']);
 
 const CONNECT_LABEL: Partial<Record<State, string>> = {
-  desconectado: 'Conectar WhatsApp',
-  desconectado_logout: 'Conectar WhatsApp',
-  qr_expirado: 'Gerar novo QR',
+  desconectado: 'Receber código',
+  desconectado_logout: 'Receber código',
+  qr_expirado: 'Receber código',
   codigo_expirado: 'Receber novo código',
-  substituida: 'Reconectar WhatsApp',
+  substituida: 'Receber código',
 };
 
 export type ScreenModel =

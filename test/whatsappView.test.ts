@@ -9,11 +9,12 @@ const polls = (status: SessionStatus) => {
   const model = modelOf('baileys', status);
   return model.kind !== 'cloud' && model.poll;
 };
-const button = (label: string) => new RegExp(`<button class="btn btn-[a-z]+" type="submit">${label}</button>`);
+const button = (label: string) => new RegExp(`<button class="btn btn-[a-z]+" type="submit"[^>]*>${label}</button>`);
 
 test('tela de conexão mostra cada estado', () => {
   const off = render({ state: 'desconectado' });
-  assert.match(off, button('Conectar WhatsApp'));
+  assert.match(off, button('Receber código'));
+  assert.match(off, button('Conectar com QR code'));
   assert.match(off, /<form/);
   assert.equal(polls({ state: 'desconectado' }), false, 'parado não consulta o servidor');
 
@@ -33,7 +34,8 @@ test('tela de conexão mostra cada estado', () => {
 
   const expired = render({ state: 'qr_expirado' });
   assert.match(expired, /QR expirado/);
-  assert.match(expired, button('Gerar novo QR'));
+  assert.match(expired, button('Receber código'));
+  assert.match(expired, button('Conectar com QR code'));
 
   const retrying = render({ state: 'reconectando', attempt: 3 });
   assert.match(retrying, /Reconectando/);
@@ -41,8 +43,9 @@ test('tela de conexão mostra cada estado', () => {
 
   const loggedOut = render({ state: 'desconectado_logout' });
   assert.match(loggedOut, /Desconectado/);
-  assert.match(loggedOut, /Escaneie o QR code/);
-  assert.match(loggedOut, button('Conectar WhatsApp'));
+  assert.match(loggedOut, /Conecte de novo, com o código ou com o QR code/);
+  assert.match(loggedOut, button('Receber código'));
+  assert.match(loggedOut, button('Conectar com QR code'));
 
   const limit = render({ state: 'desconectado' }, { error: 'Limite de conexões atingido' });
   assert.match(limit, /role="alert">Limite de conexões atingido/);

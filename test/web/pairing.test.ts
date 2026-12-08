@@ -64,7 +64,7 @@ async function press(html: string, label: string, extra: Record<string, string> 
   return { status: res.status, html: visible(await res.text()) };
 }
 
-const BUTTON = 'Conectar WhatsApp';
+const BUTTON = 'Receber código';
 
 test('número inválido mostra a orientação e não chama o worker', async () => {
   const res = await press(await page(), BUTTON, { modo: 'codigo', telefone: '123' });

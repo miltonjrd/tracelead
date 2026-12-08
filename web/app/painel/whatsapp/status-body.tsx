@@ -40,11 +40,16 @@ export function StatusBody({ model, qrSvg, health, error, connect, disconnect }:
           )}
           <StateText model={model} />
           {/* The drawing comes from the server, made by `qrcode` from the worker's code. */}
-          {qrSvg && <div className="qr" role="img" aria-label="QR code para conectar o WhatsApp" dangerouslySetInnerHTML={{ __html: qrSvg }} />}
+          {qrSvg && model.state === 'aguardando_qr' && <div className="qr" role="img" aria-label="QR code para conectar o WhatsApp" dangerouslySetInnerHTML={{ __html: qrSvg }} />}
           {model.connectLabel && (
-            <form action={connect.action}>
-              <button className="btn btn-primary" type="submit" disabled={connect.busy}>
+            <form action={connect.action} className="pair-form">
+              <label htmlFor="telefone">Número do WhatsApp (com DDD)</label>
+              <input id="telefone" name="telefone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(11) 91234-5678" />
+              <button className="btn btn-primary" type="submit" name="modo" value="codigo" disabled={connect.busy}>
                 {model.connectLabel}
+              </button>
+              <button className="btn btn-secondary" type="submit" name="modo" value="qr" disabled={connect.busy}>
+                Conectar com QR code
               </button>
             </form>
           )}
@@ -88,6 +93,19 @@ function StateText({ model }: { model: Extract<ScreenModel, { kind: 'status' }> 
           <p className="qr-hint">Está lendo isto no celular? Abra este painel no computador ou em outro celular para escanear o código com a câmera do WhatsApp.</p>
         </>
       );
+    case 'aguardando_codigo':
+      return (
+        <>
+          <p>
+            No celular, abra o WhatsApp, vá em <strong>Aparelhos conectados</strong>, toque em <strong>Conectar um aparelho</strong>, depois em <strong>Conectar com número de telefone</strong> e digite o código.
+          </p>
+          <p className="pair-code" aria-label="Código para digitar no WhatsApp">
+            {`${model.code.slice(0, 4)}-${model.code.slice(4)}`}
+          </p>
+        </>
+      );
+    case 'codigo_expirado':
+      return <p>Código expirado.</p>;
     case 'conectando':
       return <p>Conectando…</p>;
     case 'reconectando':
@@ -101,7 +119,7 @@ function StateText({ model }: { model: Extract<ScreenModel, { kind: 'status' }> 
     case 'desconectado_logout':
       return (
         <p>
-          <Badge kind="error" text="Desconectado" /> Escaneie o QR code para conectar de novo.
+          <Badge kind="error" text="Desconectado" /> Conecte de novo, com o código ou com o QR code.
         </p>
       );
     case 'substituida':
@@ -113,7 +131,7 @@ function StateText({ model }: { model: Extract<ScreenModel, { kind: 'status' }> 
     case 'desconectado':
       return (
         <p>
-          <Badge kind="error" text="Desconectado" /> O WhatsApp ainda não está conectado.
+          <Badge kind="error" text="Desconectado" /> {model.codeFailed ? 'Não foi possível gerar o código. Confira o número e tente de novo.' : 'O WhatsApp ainda não está conectado.'}
         </p>
       );
   }
