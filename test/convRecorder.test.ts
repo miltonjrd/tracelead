@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { openDb } from '../src/db/client.js';
 import { clients, contacts, conversationBlocks, conversationMessages, conversations, type ConversationMode } from '../src/db/schema.js';
 import { createClient } from '../src/services/accounts.js';
-import { recordMessage, type RecordContext } from '../src/services/conversations/recorder.js';
+import { applyMessageUpdate, recordMessage, type RecordContext } from '../src/services/conversations/recorder.js';
 
 const PHONE = '5511988887777';
 const T0 = Date.UTC(2026, 10, 23, 12, 0, 0);
@@ -134,4 +134,22 @@ test('registro: nunca escreve em contatos', async () => {
   await recordMessage(deps, client, wa('F1', T0), PHONE, notOld);
   await recordMessage(deps, client, wa('F2', T0 + 1000), PHONE, { ...notOld, fromMe: true });
   assert.deepEqual(await db.select().from(contacts), []);
+});
+
+test('recibos: entregue e lida de uma mensagem da loja ficam gravados, só avançam e ignoram mensagem do cliente', async () => {
+  const { db, client, deps } = await setup('metrics');
+  await recordMessage(deps, client, wa('L1', T0), PHONE, { ...notOld, fromMe: true });
+  await recordMessage(deps, client, wa('C1', T0 + 1000), PHONE, notOld);
+  const row = async (id: string) => (await db.query.conversationMessages.findFirst({ where: eq(conversationMessages.waId, id) }))!;
+  const upd = (id: string, status: number, fromMe = true) => applyMessageUpdate({ ...deps, now: T0 + status * 1000 }, client, { key: { id, fromMe }, update: { status } });
+
+  assert.equal(await upd('L1', 2), false); // enviada ao servidor: nada a gravar
+  assert.equal(await upd('L1', 3), true);
+  assert.deepEqual([(await row('L1')).deliveredAt, (await row('L1')).readAt], [T0 + 3000, null]);
+  assert.equal(await upd('L1', 4), true);
+  assert.deepEqual([(await row('L1')).deliveredAt, (await row('L1')).readAt], [T0 + 3000, T0 + 4000]);
+  assert.equal(await upd('L1', 3), false); // entrega atrasada não apaga a leitura
+  assert.equal(await upd('C1', 4, false), false);
+  assert.equal(await upd('C1', 4), false); // mensagem do cliente nunca recebe recibo
+  assert.deepEqual([(await row('C1')).deliveredAt, (await row('C1')).readAt], [null, null]);
 });

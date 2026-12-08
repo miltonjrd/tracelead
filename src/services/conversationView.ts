@@ -22,6 +22,9 @@ export interface DetailMessage {
   id: number;
   sender: 'cliente' | 'loja';
   sentAt: number;
+  /** Only for messages the store sent: when the lead's phone got it and when the lead read it. */
+  deliveredAt: number | null;
+  readAt: number | null;
   body: MessageBody;
 }
 
@@ -69,7 +72,7 @@ export async function conversationDetail(db: Db, store: ContentStore | null, cli
     .where(eq(conversationMessages.conversationId, conv.id));
 
   const messages: DetailMessage[] = rows.map((m) => {
-    const base = { id: m.id, sender: m.sender, sentAt: m.sentAt };
+    const base = { id: m.id, sender: m.sender, sentAt: m.sentAt, deliveredAt: m.deliveredAt, readAt: m.readAt };
     const media = m.kind !== 'texto' && m.kind !== 'audio';
     switch (m.content) {
       case 'apagado':

@@ -291,6 +291,9 @@ export const conversationMessages = sqliteTable(
     kind: text('kind', { enum: MESSAGE_KINDS }).notNull(),
     content: text('content', { enum: CONTENT_STATES }).notNull().default('nenhum'),
     audioSeconds: integer('audio_seconds'),
+    /** When WhatsApp said a message the store sent reached the lead's phone / was read by the lead (null: not known). */
+    deliveredAt: integer('delivered_at'),
+    readAt: integer('read_at'),
   },
   (t) => [
     uniqueIndex('conversation_messages_client_wa_idx').on(t.clientId, t.waId),
