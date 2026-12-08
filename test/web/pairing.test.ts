@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { eq } from 'drizzle-orm';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { clients } from '../../src/db/schema.js';
 import { startInternalApi } from '../../src/internalApi.js';
 import { login } from '../helpers.js';
 import { settle } from '../fakeWhatsApp.js';
-import { seed, startNext } from './harness.js';
+import { listen, seed, startNext, startProxy } from './harness.js';
 
 const TOKEN = 'token-interno-pareamento';
 const UNAVAILABLE = 'Não foi possível consultar o WhatsApp. Tente de novo em instantes.';
@@ -17,6 +18,10 @@ let next: Awaited<ReturnType<typeof startNext>>;
 let api: NonNullable<Awaited<ReturnType<typeof startInternalApi>>> | null;
 let apiPort: number;
 let cookie: string;
+let proxy: Awaited<ReturnType<typeof startProxy>>;
+let browser: Browser;
+let bctx: BrowserContext;
+let tab: Page;
 
 const startApi = async (port: number) =>
   (api = (await startInternalApi({ token: TOKEN, port, host: '127.0.0.1', db: ctx.db, sessions: ctx.sessions, logger: false }))!);
@@ -27,13 +32,22 @@ before(async () => {
   apiPort = (api!.server.address() as { port: number }).port;
   next = await startNext({ DATABASE_PATH: ctx.path, INTERNAL_API_TOKEN: TOKEN, INTERNAL_API_URL: `http://127.0.0.1:${apiPort}` });
   cookie = await login(ctx.app, 'loja', 'loja-pass-123');
+  proxy = await startProxy({ next: next.url, fastify: await listen(ctx.app) });
+  browser = await chromium.launch();
+  // A phone: 390 px wide, with the clipboard open to the page under test.
+  bctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await bctx.addCookies([{ name: 'sid', value: cookie.slice('sid='.length), url: proxy.url }]);
 });
 beforeEach(async () => {
   if (!api) await startApi(apiPort);
+  await tab?.close();
   await ctx.sessions.disconnect(ctx.client.id);
+  tab = await bctx.newPage();
   await ctx.db.update(clients).set({ whatsappMode: 'baileys' }).where(eq(clients.id, ctx.client.id));
 });
 after(async () => {
+  await browser?.close();
+  await proxy?.stop();
   await next.stop();
   await api?.close();
   await ctx.app.close();
@@ -90,4 +104,25 @@ test('worker fora do ar mostra a mensagem de indisponibilidade', async () => {
   const res = await press(html, BUTTON, { modo: 'codigo', telefone: '11912345678' });
   assert.match(res.html, new RegExp(UNAVAILABLE));
   assert.equal(ctx.fake.socks.length, socks);
+});
+
+/** The store has asked for a code and the phone shows it: the screen is open on it. */
+async function openWithCode() {
+  await ctx.sessions.connect(ctx.client.id, { pairPhone: '5511912345678' });
+  ctx.fake.last().qr('QR-1');
+  await settle();
+  await tab.goto(`${proxy.url}/painel/whatsapp`);
+  await tab.getByText('ABCD-1234').waitFor({ timeout: 10_000 });
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test('copiar o código copia 8 caracteres sem hífen e mostra Copiado por 3 segundos', { timeout: 60_000 }, async () => {
+  await openWithCode();
+  await tab.getByRole('button', { name: 'Copiar código' }).click();
+  await tab.getByRole('button', { name: 'Copiado' }).waitFor({ timeout: 2000 });
+  assert.equal(await tab.evaluate(() => navigator.clipboard.readText()), 'ABCD1234');
+  // The screen asks the worker again every 2 s; the label must survive that.
+  await sleep(2000);
+  assert.equal(await tab.getByRole('button', { name: 'Copiado' }).count(), 1, 'ainda Copiado aos 2 s');
+  await tab.getByRole('button', { name: 'Copiar código' }).waitFor({ timeout: 2500 });
 });

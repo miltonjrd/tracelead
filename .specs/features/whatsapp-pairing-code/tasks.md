@@ -282,9 +282,9 @@ T13 → T14
 
 **Done when**:
 
-- [ ] "Copiar código" copia os 8 caracteres sem hífen e volta ao texto original após 3 segundos
-- [ ] O teste C7 em `test/web/pairing.test.ts` passa com o gate web
-- [ ] `npm run typecheck` limpo
+- [x] "Copiar código" copia os 8 caracteres sem hífen e volta ao texto original após 3 segundos
+- [x] O teste C7 em `test/web/pairing.test.ts` passa com o gate web
+- [x] `npm run typecheck` limpo
 
 **Tests**: e2e
 **Gate**: web

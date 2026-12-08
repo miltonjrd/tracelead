@@ -1,6 +1,7 @@
 // @jsxRuntime automatic
 import type { FormEvent } from 'react';
 import { UNAVAILABLE_MESSAGE, type ScreenModel } from '../../../lib/view.js';
+import { CopyCode } from './copy-code.js';
 
 export interface StatusBodyProps {
   model: ScreenModel;
@@ -102,6 +103,7 @@ function StateText({ model }: { model: Extract<ScreenModel, { kind: 'status' }> 
           <p className="pair-code" aria-label="Código para digitar no WhatsApp">
             {`${model.code.slice(0, 4)}-${model.code.slice(4)}`}
           </p>
+          <CopyCode code={model.code} />
         </>
       );
     case 'codigo_expirado':
