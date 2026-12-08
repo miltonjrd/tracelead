@@ -9,8 +9,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/whatsapp-pairing-code/design.md`
-**Status**: Draft
-**Approved**: [pendente]
+**Status**: Approved
+**Approved**: 2026-12-08 - user: "Executa"
 **Build**: `npm run typecheck`
 **Run unit**: `npx tsx --test --test-reporter=spec test/pairPhone.test.ts test/convPairing.test.ts test/internalApi.test.ts test/adminSystemView.test.ts test/pairingScreen.test.ts`
 **Run web**: `npm run web:build && npx tsx --test --test-reporter=spec --test-concurrency=1 --test-timeout=600000 test/web/pairing.test.ts`
@@ -81,9 +81,9 @@ T13 → T14
 
 **Done when**:
 
-- [ ] Aceita 10 ou 11 dígitos com espaços, parênteses, hífens, `+` e `55` à frente
-- [ ] Devolve `null` para menos de 10, mais de 11 dígitos, letras e vazio
-- [ ] `npx tsx --test test/pairPhone.test.ts` passa; `npm run typecheck` limpo
+- [x] Aceita 10 ou 11 dígitos com espaços, parênteses, hífens, `+` e `55` à frente
+- [x] Devolve `null` para menos de 10, mais de 11 dígitos, letras e vazio
+- [x] `npx tsx --test test/pairPhone.test.ts` passa; `npm run typecheck` limpo
 
 **Tests**: unit
 **Gate**: quick
