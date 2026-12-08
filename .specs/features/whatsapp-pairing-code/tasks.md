@@ -202,9 +202,9 @@ T13 → T14
 
 **Done when**:
 
-- [ ] O corpo JSON leva `telefone`; endereço, `query string` e cabeçalhos não
-- [ ] Sem `telefone`, o POST sai como hoje
-- [ ] `npx tsx --test test/pairingScreen.test.ts` passa; `npm run typecheck` limpo
+- [x] O corpo JSON leva `telefone`; endereço, `query string` e cabeçalhos não
+- [x] Sem `telefone`, o POST sai como hoje
+- [x] `npx tsx --test test/pairingScreen.test.ts` passa; `npm run typecheck` limpo
 
 **Tests**: unit
 **Gate**: quick

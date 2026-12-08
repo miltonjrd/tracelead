@@ -20,12 +20,14 @@ export interface WorkerTarget {
 
 export type WorkerCommand = 'conectar' | 'desconectar';
 
-/** Asks for the store's connection state, or sends a command and gets the resulting state. */
-export async function askWorker(target: WorkerTarget, clientId: number, command?: WorkerCommand): Promise<WorkerReply> {
+/** Asks for the store's connection state, or sends a command and gets the resulting state. `telefone` asks `conectar` for a pairing code. */
+export async function askWorker(target: WorkerTarget, clientId: number, command?: WorkerCommand, telefone?: string): Promise<WorkerReply> {
   try {
+    // The number goes only in the body: an address or a header can end up in a log.
     const res = await fetch(`${target.url}/internal/whatsapp/${clientId}${command ? `/${command}` : ''}`, {
       method: command ? 'POST' : 'GET',
-      headers: { authorization: `Bearer ${target.token}` },
+      headers: { authorization: `Bearer ${target.token}`, ...(telefone ? { 'content-type': 'application/json' } : {}) },
+      body: telefone ? JSON.stringify({ telefone }) : undefined,
       cache: 'no-store',
       signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
     });
