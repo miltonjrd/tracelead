@@ -100,10 +100,10 @@ T13 → T14
 
 **Done when**:
 
-- [ ] `SessionStatus` ganha `aguardando_codigo { code }` e `codigo_expirado`; `desconectado` ganha `motivo?: 'codigo'`
-- [ ] `WaSocket.requestPairingCode` é opcional; o socket real já o traz
-- [ ] Segundo `connect` com a sessão ativa não pede outro código
-- [ ] `npx tsx --test test/convPairing.test.ts test/convSessions.test.ts` passa; `npm run typecheck` limpo
+- [x] `SessionStatus` ganha `aguardando_codigo { code }` e `codigo_expirado`; `desconectado` ganha `motivo?: 'codigo'`
+- [x] `WaSocket.requestPairingCode` é opcional; o socket real já o traz
+- [x] Segundo `connect` com a sessão ativa não pede outro código
+- [x] `npx tsx --test test/convPairing.test.ts test/convSessions.test.ts` passa; `npm run typecheck` limpo
 
 **Tests**: unit
 **Gate**: quick

@@ -18,6 +18,15 @@ export class FakeSock implements WaSocket {
     if (this.audioFails) throw new Error('mídia expirou');
     return this.audio;
   };
+  /** What the fake does when the manager asks for a pairing code; set `pairingFails` to simulate WhatsApp refusing. */
+  pairingCode = 'ABCD1234';
+  pairingFails = false;
+  pairingPhones: string[] = [];
+  requestPairingCode = async (phone: string) => {
+    this.pairingPhones.push(phone);
+    if (this.pairingFails) throw new Error('recusado');
+    return this.pairingCode;
+  };
   ev = {
     on: (event: string, fn: Handler) => {
       this.handlers.set(event, [...(this.handlers.get(event) ?? []), fn]);
