@@ -301,6 +301,7 @@ export class WhatsAppSessions {
       if (u.connection === 'open') {
         s.cancelQr?.();
         s.cancelQr = undefined;
+        s.pairing = false;
         s.attempt = 0;
         s.openedAt = Date.now();
         this.opts.log.info({ clientId }, 'whatsapp: conexão aberta');
@@ -366,10 +367,28 @@ export class WhatsAppSessions {
       const code = await sock.requestPairingCode(phone);
       if (s.gen !== gen) return;
       s.status = { state: 'aguardando_codigo', code };
+      s.cancelQr ??= this.schedule(() => void this.endCode(clientId, s, { state: 'codigo_expirado' }), QR_TIMEOUT_MS);
     } catch {
       // The error can carry the number, so it is not logged.
+      if (s.gen !== gen) return;
       this.opts.log.warn({ clientId }, 'whatsapp: pedido de código recusado');
+      await this.endCode(clientId, s, { state: 'desconectado', motivo: 'codigo' });
     }
+  }
+
+  /** The code was refused, never came or expired: closes the socket and drops the half-made login, so a restart can't reopen it. */
+  private async endCode(clientId: number, s: Session, status: SessionStatus) {
+    s.cancelQr = undefined;
+    if (s.status.state === 'conectado') return;
+    this.stop(s);
+    const sock = s.sock;
+    s.sock = undefined;
+    s.pairing = false;
+    s.pairPhone = undefined;
+    s.status = status;
+    sock?.end();
+    await s.saveChain;
+    await clearAuthState(this.db, clientId);
   }
 
   private expireQr(s: Session) {
@@ -403,6 +422,11 @@ export class WhatsAppSessions {
     }
     if (code === RESTART_REQUIRED) {
       await this.open(clientId, s);
+      return;
+    }
+    // The socket closed before the code was typed: the number was wrong or WhatsApp dropped the request.
+    if (s.pairing && (s.status.state === 'conectando' || s.status.state === 'aguardando_codigo')) {
+      await this.endCode(clientId, s, { state: 'desconectado', motivo: 'codigo' });
       return;
     }
     this.retryLater(clientId, s);

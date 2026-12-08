@@ -120,11 +120,11 @@ T13 → T14
 
 **Done when**:
 
-- [ ] Recusa do WhatsApp e socket fechado antes do código dão `desconectado` com `motivo: 'codigo'` e credenciais apagadas
-- [ ] Aos 2 minutos em `aguardando_codigo`, o socket fecha, o estado é `codigo_expirado` e as credenciais somem
-- [ ] `disconnect` em `aguardando_codigo` encerra a sessão e apaga as credenciais
-- [ ] Pedir o QR depois de `codigo_expirado` abre o QR sem login incompleto
-- [ ] `npx tsx --test test/convPairing.test.ts test/convSessions.test.ts` passa
+- [x] Recusa do WhatsApp e socket fechado antes do código dão `desconectado` com `motivo: 'codigo'` e credenciais apagadas
+- [x] Aos 2 minutos em `aguardando_codigo`, o socket fecha, o estado é `codigo_expirado` e as credenciais somem
+- [x] `disconnect` em `aguardando_codigo` encerra a sessão e apaga as credenciais
+- [x] Pedir o QR depois de `codigo_expirado` abre o QR sem login incompleto
+- [x] `npx tsx --test test/convPairing.test.ts test/convSessions.test.ts` passa
 
 **Tests**: unit
 **Gate**: quick
