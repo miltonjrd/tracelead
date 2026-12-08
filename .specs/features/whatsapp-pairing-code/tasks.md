@@ -338,8 +338,8 @@ T13 → T14
 
 **Done when**:
 
-- [ ] A seção "Baileys" descreve o código e diz que o número não é guardado
-- [ ] `npm run typecheck` limpo
+- [x] A seção "Baileys" descreve o código e diz que o número não é guardado
+- [x] `npm run typecheck` limpo
 
 **Tests**: none
 **Gate**: quick
