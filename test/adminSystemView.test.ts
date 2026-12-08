@@ -9,7 +9,9 @@ import { clicks, clients, contacts, conversationMessages, exports as exportRows,
 import { fromLocal } from '../src/lib/time.js';
 import { exportsView, generateExport, markImported, saveAnalysisForm, saveGoogleAdsForm, systemConnection, systemView, type SystemConnection } from '../src/services/adminSystemView.js';
 import { openContentStore } from '../src/services/conversations/contentStore.js';
+import { WhatsAppSessions } from '../src/services/whatsappSessions.js';
 import { addLead, MIN } from './alertSeed.js';
+import { FakeTimers, fakeFactory, settle, silentLog } from './fakeWhatsApp.js';
 import { setup } from './helpers.js';
 
 const TZ = 'America/Sao_Paulo';
@@ -185,4 +187,54 @@ test('NAR-01 AC22: o código do Next toma as regras dos serviços, sem consultar
       if (!type && !ADMIN_SERVER.includes(file)) assert.match(from!, /^(services\/|views\/labels\.js$)/, file);
     }
   }
+});
+
+async function viewOf(s: Awaited<ReturnType<typeof seeded>>, status: SystemConnection['status']) {
+  const view = await systemView(s.db, s.config, await s.reload(), { status, health: [], keyConfigured: true }, NOW);
+  assert.equal(view.whatsapp.modo, 'baileys');
+  return view.whatsapp as Extract<typeof view.whatsapp, { modo: 'baileys' }>;
+}
+
+test('sistema rotula aguardando_codigo com tom de aviso', async () => {
+  const s = await seeded();
+  await s.db.update(clients).set({ whatsappMode: 'baileys' }).where(eq(clients.id, s.client.id));
+  const w = await viewOf(s, { state: 'aguardando_codigo', code: 'ABCD1234' });
+  assert.deepEqual([w.estado, w.rotulo, w.tom, w.podeDesconectar], ['aguardando_codigo', 'Aguardando o código ser digitado', 'warn', true]);
+});
+
+test('sistema rotula codigo_expirado com tom de erro', async () => {
+  const s = await seeded();
+  await s.db.update(clients).set({ whatsappMode: 'baileys' }).where(eq(clients.id, s.client.id));
+  const w = await viewOf(s, { state: 'codigo_expirado' });
+  assert.deepEqual([w.estado, w.rotulo, w.tom], ['codigo_expirado', 'Código expirado', 'error']);
+});
+
+async function pairingSessions(s: Awaited<ReturnType<typeof seeded>>) {
+  await s.db.update(clients).set({ whatsappMode: 'baileys' }).where(eq(clients.id, s.client.id));
+  const fake = fakeFactory();
+  const log = silentLog();
+  const sessions = new WhatsAppSessions(s.db, { maxSessions: 5, socketFactory: fake.factory, log, schedule: new FakeTimers().schedule });
+  await sessions.connect(s.client.id, { pairPhone: '5511912345678' });
+  fake.last().qr('QR-1');
+  await settle();
+  return { fake, log, sessions };
+}
+
+test('desconectar em aguardando_codigo encerra a sessão', async () => {
+  const s = await seeded();
+  const p = await pairingSessions(s);
+  assert.equal(p.sessions.status(s.client.id).state, 'aguardando_codigo');
+  await p.sessions.disconnect(s.client.id);
+  assert.deepEqual(p.sessions.status(s.client.id), { state: 'desconectado' });
+  assert.equal(p.fake.last().ended, true);
+});
+
+test('log e visão do admin não guardam número nem código', async () => {
+  const s = await seeded();
+  const p = await pairingSessions(s);
+  const connection = await systemConnection(s.db, await s.reload(), p.sessions, null);
+  assert.equal(connection.status.state, 'aguardando_codigo');
+  const view = await systemView(s.db, s.config, await s.reload(), connection, NOW);
+  await p.sessions.disconnect(s.client.id);
+  assert.doesNotMatch(JSON.stringify([view, p.log.errors, p.log.warns, p.log.infos]), /ABCD1234|5511912345678|11912345678/);
 });

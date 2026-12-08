@@ -182,10 +182,10 @@ T13 → T14
 
 **Done when**:
 
-- [ ] "Aguardando o código ser digitado" com tom `warn` e "Código expirado" com tom `error`
-- [ ] "Desconectar" aparece em `aguardando_codigo`
-- [ ] O código nunca entra na visão do `/admin`
-- [ ] `npx tsx --test test/adminSystemView.test.ts` passa; `npm run typecheck` limpo
+- [x] "Aguardando o código ser digitado" com tom `warn` e "Código expirado" com tom `error`
+- [x] "Desconectar" aparece em `aguardando_codigo`
+- [x] O código nunca entra na visão do `/admin`
+- [x] `npx tsx --test test/adminSystemView.test.ts` passa; `npm run typecheck` limpo
 
 **Tests**: unit
 **Gate**: quick
