@@ -21,8 +21,8 @@ async function internal(env: Record<string, string> = {}) {
   const ctx = await setup({ env });
   await ctx.db.update(clients).set({ whatsappMode: 'baileys' }).where(eq(clients.id, ctx.client.id));
   const api = buildInternalApi({ token: TOKEN, db: ctx.db, sessions: ctx.sessions });
-  const call = (method: 'GET' | 'POST', path = '', headers: Record<string, string> = auth, id = ctx.client.id) =>
-    api.inject({ method, url: `/internal/whatsapp/${id}${path}`, headers });
+  const call = (method: 'GET' | 'POST', path = '', headers: Record<string, string> = auth, id = ctx.client.id, payload?: object) =>
+    api.inject({ method, url: `/internal/whatsapp/${id}${path}`, headers, ...(payload ? { payload } : {}) });
   return { ...ctx, api, call };
 }
 
@@ -79,6 +79,38 @@ test('API interna responde 409 no limite, 404 sem cliente e não conecta loja cl
   const before = s.fake.socks.length;
   assert.equal((await s.call('POST', '/conectar')).statusCode, 200);
   assert.equal(s.fake.socks.length, before);
+});
+
+test('telefone válido na API interna abre a sessão e pede o código do número com 55', async () => {
+  const s = await internal();
+  const res = await s.call('POST', '/conectar', auth, s.client.id, { telefone: '(11) 91234-5678' });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.json().status, { state: 'conectando' });
+  s.fake.last().qr('QR-1');
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(s.fake.last().pairingPhones, ['5511912345678']);
+});
+
+test('telefone inválido na API interna dá 400 e não abre sessão', async () => {
+  const s = await internal();
+  for (const telefone of ['123', '', 'abc', 11912345678]) {
+    const res = await s.call('POST', '/conectar', auth, s.client.id, { telefone });
+    assert.equal(res.statusCode, 400, String(telefone));
+  }
+  assert.equal(s.fake.socks.length, 0);
+  assert.equal(s.sessions.status(s.client.id).state, 'desconectado');
+});
+
+test('a API interna entrega o código só à loja dona', async () => {
+  const s = await internal();
+  const [other] = await s.db.insert(clients).values({ ...s.client, id: undefined, publicKey: 'outra', whatsappPhoneNumberId: null, whatsappMode: 'baileys' }).returning();
+  await s.call('POST', '/conectar', auth, s.client.id, { telefone: '11912345678' });
+  s.fake.last().qr('QR-1');
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual((await s.call('GET')).json().status, { state: 'aguardando_codigo', code: 'ABCD1234' });
+  assert.deepEqual((await s.call('GET', '', auth, other!.id)).json().status, { state: 'desconectado' });
+  assert.equal((await s.call('GET', '', {})).statusCode, 401);
+  assert.doesNotMatch((await s.call('GET', '', { authorization: 'Bearer errado' })).body, /ABCD1234/);
 });
 
 /** A store with a saved login and a running API, reached the way the Next app reaches it. */

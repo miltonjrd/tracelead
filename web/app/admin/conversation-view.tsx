@@ -148,6 +148,7 @@ export function ConversationView({ data, loading, patch, reread, ignored }: Prop
                   <li key={m.id} className={`msg msg-${m.remetente}`}>
                     <div className="msg-meta">
                       {m.quem} · {m.quando}
+                      {m.leitura && <span className="muted small"> · {m.leitura}</span>}
                     </div>
                     <Body body={m.corpo} />
                   </li>

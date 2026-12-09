@@ -801,6 +801,24 @@ tbody tr:last-child td {
   height: auto;
 }
 
+/* Connecting by code: the number field and the code to type in the phone. */
+.pair-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+  margin-top: 12px;
+}
+
+.pair-code {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
 /* Header connection chip: the product stops silently if WhatsApp drops, so it is always visible. */
 .chip {
   display: inline-flex;

@@ -29,7 +29,7 @@ export interface ConversationDto {
   /** True: "Conteúdo apagado. Os horários e os remetentes continuam." */
   apagado: boolean;
   /** In time order inside the page; page 1 holds the newest messages. */
-  mensagens: { id: number; remetente: 'loja' | 'cliente'; quem: 'Loja' | 'Cliente'; quando: string; corpo: MessageBodyDto }[];
+  mensagens: { id: number; remetente: 'loja' | 'cliente'; quem: 'Loja' | 'Cliente'; quando: string; corpo: MessageBodyDto; leitura: string | null }[];
   pagina: number;
   paginas: number;
   total: string;
@@ -83,6 +83,7 @@ export async function conversationScreen(db: Db, store: ContentStore | null, cli
       remetente: m.sender,
       quem: m.sender === 'loja' ? 'Loja' : 'Cliente',
       quando: dateTime(m.sentAt, client),
+      leitura: m.sender !== 'loja' ? null : m.readAt !== null ? `✓✓ Lida em ${dateTime(m.readAt, client)}` : m.deliveredAt !== null ? `✓✓ Entregue em ${dateTime(m.deliveredAt, client)}` : null,
       corpo: bodyDto(m.body, `/admin/c/${client.id}/conversas/${d.id}/audio/${m.id}`),
     })),
     pagina: d.page,

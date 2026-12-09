@@ -74,7 +74,7 @@ test('C24: /painel/whatsapp e /_next chegam ao Next pelo Caddy', async () => {
 
 test('uma ação da tela passa pela conferência de origem atrás do Caddy', async () => {
   const html = (await call('/painel/whatsapp', { headers: { cookie } })).body;
-  const form = (html.match(/<form\b[\s\S]*?<\/form>/g) ?? []).find((f) => f.includes('>Conectar WhatsApp</button>'))!;
+  const form = (html.match(/<form\b[\s\S]*?<\/form>/g) ?? []).find((f) => f.includes('>Conectar com QR code</button>'))!;
   // In cloud mode the action never reaches the worker, so nothing here talks to WhatsApp.
   compose('exec', '-T', 'app', 'node', 'dist/cli.js', 'update-client', '--id', '1', '--whatsapp-mode', 'cloud');
   try {

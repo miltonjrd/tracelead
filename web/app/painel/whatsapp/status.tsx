@@ -18,7 +18,7 @@ interface Props {
 export function WhatsAppStatus({ model, qrSvg, health }: Props) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
-  const [connected, connectAction, connecting] = useActionState<ActionState>(connect, {});
+  const [connected, connectAction, connecting] = useActionState<ActionState, FormData>(connect, {});
   const [disconnected, disconnectAction, disconnecting] = useActionState<ActionState>(disconnect, {});
   useRestored(model, () => router.refresh());
   const poll = model.kind !== 'cloud' && model.poll;

@@ -70,12 +70,15 @@ docker compose up -d --no-deps --build web
 
 Cada cliente tem um modo de conexão (`clients.whatsapp_mode`). O padrão para clientes novos é `baileys`.
 
-### Baileys (padrão): a loja escaneia um QR code
+### Baileys (padrão): a loja conecta por código ou por QR code
 
 1. A loja entra no painel e abre **WhatsApp** (`/painel/whatsapp`), ao lado do título da lista de contatos.
-2. Toca em **Conectar WhatsApp**, e no celular vai em *WhatsApp → Aparelhos conectados → Conectar um aparelho* e aponta a câmera para o QR. O QR vale por 2 minutos; depois aparece **Gerar novo QR**.
-3. Pronto: o painel mostra **Conectado** e o número. A conexão volta sozinha depois de um deploy ou queda de rede. Se a loja remover o aparelho pelo celular, aparece **Desconectado** e é preciso escanear de novo.
-4. O gestor vê o estado em Admin → Sistema e pode **Desconectar**.
+2. **Pelo celular, sem computador:** digita o número do WhatsApp com DDD, toca em **Receber código** e, no WhatsApp, vai em *Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone* e digita o código de 8 caracteres que o painel mostra (**Copiar código** ajuda). O código vale por 2 minutos; depois aparece **Receber novo código**.
+3. **Pelo computador:** toca em **Conectar com QR code**, e no celular vai em *WhatsApp → Aparelhos conectados → Conectar um aparelho* e aponta a câmera para o QR. O QR vale por 2 minutos; depois a loja pede outro.
+4. Pronto: o painel mostra **Conectado** e o número. A conexão volta sozinha depois de um deploy ou queda de rede. Se a loja remover o aparelho pelo celular, aparece **Desconectado** e é preciso conectar de novo, por código ou por QR.
+5. O gestor vê o estado em Admin → Sistema e pode **Desconectar**.
+
+O número digitado serve só para pedir o código: não é guardado, e nem ele nem o código vão para log, CSV ou relatório. Um código que expira ou é recusado apaga o login incompleto, e um reinício do servidor nesse meio tempo não o reabre.
 
 O TraceLead só recebe mensagens: não envia nada, não aparece como online e ignora grupos, status e conversas antigas.
 

@@ -177,7 +177,7 @@ export async function recordMessage(deps: RecorderDeps, client: Client, m: WAMes
  */
 export interface MessageUpdate {
   key: { id?: string | null; remoteJid?: string | null; fromMe?: boolean | null };
-  update: { messageStubType?: number | null; message?: { editedMessage?: { message?: unknown } | null } | null };
+  update: { status?: number | null; messageStubType?: number | null; message?: { editedMessage?: { message?: unknown } | null } | null };
 }
 
 export const REVOKE_STUB_TYPE = WAMessageStubType.REVOKE;
@@ -226,13 +226,37 @@ export async function applyRevoke(deps: RecorderDeps, client: Client, waId: stri
   return true;
 }
 
-/** Routes one `messages.update` entry to `applyEdit` or `applyRevoke`; anything else is ignored. */
+// Baileys `proto.WebMessageInfo.Status`: DELIVERY_ACK 3, READ 4, PLAYED 5 (a voice note the lead listened to).
+const STATUS_DELIVERED = 3;
+const STATUS_READ = 4;
+
+/**
+ * Delivery and read receipts of a message the store sent. Only moves forward: a late "delivered" never
+ * erases a "read", and a "read" also marks the message as delivered.
+ */
+export async function applyReceipt(deps: RecorderDeps, client: Client, waId: string, status: number): Promise<boolean> {
+  if (status < STATUS_DELIVERED) return false;
+  const row = await findMessage(deps, client, waId);
+  if (!row || row.sender !== 'loja') return false;
+  const at = deps.now ?? Date.now();
+  const read = status >= STATUS_READ;
+  const set: { deliveredAt?: number; readAt?: number } = {};
+  if (row.deliveredAt === null) set.deliveredAt = at;
+  if (read && row.readAt === null) set.readAt = at;
+  if (Object.keys(set).length === 0) return false;
+  await deps.db.update(conversationMessages).set(set).where(eq(conversationMessages.id, row.id));
+  return true;
+}
+
+/** Routes one `messages.update` entry to `applyEdit`, `applyRevoke` or `applyReceipt`; anything else is ignored. */
 export async function applyMessageUpdate(deps: RecorderDeps, client: Client, u: MessageUpdate): Promise<boolean> {
   const waId = u.key.id;
   if (!waId) return false;
   if (u.update.messageStubType === REVOKE_STUB_TYPE) return applyRevoke(deps, client, waId);
   const edited = u.update.message?.editedMessage?.message;
-  return edited ? applyEdit(deps, client, waId, edited) : false;
+  if (edited) return applyEdit(deps, client, waId, edited);
+  if (u.key.fromMe && typeof u.update.status === 'number') return applyReceipt(deps, client, waId, u.update.status);
+  return false;
 }
 
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {

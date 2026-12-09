@@ -9,10 +9,13 @@ import { createHistoryProbe, type HistoryProbe, type ProbeSocket } from './histo
 import { clearAuthState, loadAuthState } from './whatsappAuthState.js';
 
 export type SessionStatus =
-  | { state: 'desconectado' }
+  /** `motivo: 'codigo'`: WhatsApp refused the pairing code, or the socket closed before it came. */
+  | { state: 'desconectado'; motivo?: 'codigo' }
   | { state: 'conectando' }
   | { state: 'aguardando_qr'; qr: string }
   | { state: 'qr_expirado' }
+  | { state: 'aguardando_codigo'; code: string }
+  | { state: 'codigo_expirado' }
   | { state: 'conectado'; phone: string }
   | { state: 'reconectando'; attempt: number }
   | { state: 'desconectado_logout' }
@@ -23,6 +26,8 @@ export interface WaSocket {
   ev: Pick<BaileysEventEmitter, 'on'>;
   user?: { id: string } | undefined;
   signalRepository: { lidMapping: { getPNForLID(lid: string): Promise<string | null> } };
+  /** Asks WhatsApp for the code the store types in its phone; absent in fakes that don't test it. */
+  requestPairingCode?: (phone: string) => Promise<string>;
   /** Asks the store's phone for a chat's earlier messages; absent in fakes that don't test it. */
   fetchMessageHistory?: ProbeSocket['fetchMessageHistory'];
   /** Downloads and decrypts the audio of a message; absent in fakes that don't test it. */
@@ -74,6 +79,9 @@ interface Session {
   saveChain: Promise<void>;
   cancelRetry?: () => void;
   cancelQr?: () => void;
+  /** The store chose the code: `pairPhone` waits for the first `qr` event, then is dropped so no second code is asked. */
+  pairing?: boolean;
+  pairPhone?: string;
   cancelSync?: () => void;
   openedAt?: number;
   /** When the current socket was requested; for spotting a handshake that never finishes. */
@@ -82,7 +90,7 @@ interface Session {
   lastEventAt?: number;
 }
 
-const ACTIVE = new Set<SessionStatus['state']>(['conectando', 'aguardando_qr', 'conectado', 'reconectando']);
+const ACTIVE = new Set<SessionStatus['state']>(['conectando', 'aguardando_qr', 'aguardando_codigo', 'conectado', 'reconectando']);
 
 export interface SessionsOptions {
   maxSessions: number;
@@ -124,13 +132,16 @@ export class WhatsAppSessions {
     return n;
   }
 
-  async connect(clientId: number): Promise<void> {
+  /** `pairPhone` (`55` + DDD + number) asks for a code to type in the phone instead of showing a QR. */
+  async connect(clientId: number, opts: { pairPhone?: string } = {}): Promise<void> {
     const existing = this.sessions.get(clientId);
     if (existing && ACTIVE.has(existing.status.state)) return;
     if (this.activeCount() >= this.opts.maxSessions) throw new SessionLimitError();
     const s = existing ?? { status: { state: 'conectando' } as SessionStatus, gen: 0, attempt: 0, saveChain: Promise.resolve() };
     s.status = { state: 'conectando' };
     s.attempt = 0;
+    s.pairing = opts.pairPhone !== undefined;
+    s.pairPhone = opts.pairPhone;
     this.sessions.set(clientId, s);
     await this.open(clientId, s);
   }
@@ -169,6 +180,11 @@ export class WhatsAppSessions {
       const existing = this.sessions.get(clientId);
       if (existing && ACTIVE.has(existing.status.state)) return;
       const { state } = await loadAuthState(this.db, clientId);
+      // A code that was never typed leaves `pairingCode` and `me` but no `account`, which only a finished pairing sets.
+      if (state.creds.pairingCode && !state.creds.account) {
+        await clearAuthState(this.db, clientId);
+        return;
+      }
       // A QR pairing leaves `registered` false and only fills `me`, so either one means a saved login.
       if (!state.creds.registered && !state.creds.me) return;
       if (this.activeCount() >= this.opts.maxSessions) {
@@ -280,13 +296,17 @@ export class WhatsAppSessions {
         s.cancelSync = undefined;
         this.opts.log.info({ clientId, afterSec: s.openedAt ? Math.round((Date.now() - s.openedAt) / 1000) : undefined }, 'whatsapp: mensagens pendentes recebidas');
       }
-      if (u.qr) {
+      if (u.qr && s.pairing) {
+        // Baileys repeats the QR every few seconds; the code is asked once, on the first.
+        if (s.pairPhone !== undefined) void this.requestCode(clientId, s, gen, sock);
+      } else if (u.qr) {
         s.status = { state: 'aguardando_qr', qr: u.qr };
         s.cancelQr ??= this.schedule(() => this.expireQr(s), QR_TIMEOUT_MS);
       }
       if (u.connection === 'open') {
         s.cancelQr?.();
         s.cancelQr = undefined;
+        s.pairing = false;
         s.attempt = 0;
         s.openedAt = Date.now();
         this.opts.log.info({ clientId }, 'whatsapp: conexão aberta');
@@ -344,6 +364,38 @@ export class WhatsAppSessions {
     }
   }
 
+  private async requestCode(clientId: number, s: Session, gen: number, sock: WaSocket) {
+    const phone = s.pairPhone;
+    s.pairPhone = undefined;
+    if (phone === undefined || !sock.requestPairingCode) return;
+    try {
+      const code = await sock.requestPairingCode(phone);
+      if (s.gen !== gen) return;
+      s.status = { state: 'aguardando_codigo', code };
+      s.cancelQr ??= this.schedule(() => void this.endCode(clientId, s, { state: 'codigo_expirado' }), QR_TIMEOUT_MS);
+    } catch {
+      // The error can carry the number, so it is not logged.
+      if (s.gen !== gen) return;
+      this.opts.log.warn({ clientId }, 'whatsapp: pedido de código recusado');
+      await this.endCode(clientId, s, { state: 'desconectado', motivo: 'codigo' });
+    }
+  }
+
+  /** The code was refused, never came or expired: closes the socket and drops the half-made login, so a restart can't reopen it. */
+  private async endCode(clientId: number, s: Session, status: SessionStatus) {
+    s.cancelQr = undefined;
+    if (s.status.state === 'conectado') return;
+    this.stop(s);
+    const sock = s.sock;
+    s.sock = undefined;
+    s.pairing = false;
+    s.pairPhone = undefined;
+    s.status = status;
+    sock?.end();
+    await s.saveChain;
+    await clearAuthState(this.db, clientId);
+  }
+
   private expireQr(s: Session) {
     s.cancelQr = undefined;
     if (s.status.state === 'conectado') return;
@@ -375,6 +427,11 @@ export class WhatsAppSessions {
     }
     if (code === RESTART_REQUIRED) {
       await this.open(clientId, s);
+      return;
+    }
+    // The socket closed before the code was typed: the number was wrong or WhatsApp dropped the request.
+    if (s.pairing && (s.status.state === 'conectando' || s.status.state === 'aguardando_codigo')) {
+      await this.endCode(clientId, s, { state: 'desconectado', motivo: 'codigo' });
       return;
     }
     this.retryLater(clientId, s);

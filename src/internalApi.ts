@@ -8,6 +8,7 @@ import { syncAdSpend } from './jobs/adSpend.js';
 import { runBackup } from './jobs/backup.js';
 import type { FetchLike } from './jobs/googleAds.js';
 import { runJob } from './jobs/runs.js';
+import { pairingPhone } from './lib/brPhone.js';
 import { formFields, saveAnalysisForm, systemConnection } from './services/adminSystemView.js';
 import { conversationScreen, endConversation } from './services/conversationContent.js';
 import type { ContentStore } from './services/conversations/contentStore.js';
@@ -44,8 +45,8 @@ export function buildInternalApi({ token, db, sessions, contentStore = null, con
     }
   });
 
-  type Req = FastifyRequest<{ Params: { clientId: string } }>;
-  function route(method: 'GET' | 'POST', path: string, run?: (clientId: number) => Promise<void>) {
+  type Req = FastifyRequest<{ Params: { clientId: string }; Body: { telefone?: unknown } | undefined }>;
+  function route(method: 'GET' | 'POST', path: string, run?: (clientId: number, body: { telefone?: unknown }) => Promise<void>) {
     app.route({
       method,
       url: `/internal/whatsapp/:clientId${path}`,
@@ -53,7 +54,7 @@ export function buildInternalApi({ token, db, sessions, contentStore = null, con
         const client = await db.query.clients.findFirst({ where: eq(clients.id, Number(req.params.clientId)) });
         if (!client) return reply.code(404).send({ error: 'cliente não encontrado' });
         try {
-          if (run && client.whatsappMode === 'baileys') await run(client.id);
+          if (run && client.whatsappMode === 'baileys') await run(client.id, req.body ?? {});
         } catch (err) {
           if (!(err instanceof SessionLimitError)) throw err;
           return reply.code(409).send({ error: err.message });
@@ -63,7 +64,12 @@ export function buildInternalApi({ token, db, sessions, contentStore = null, con
     });
   }
   route('GET', '');
-  route('POST', '/conectar', (id) => sessions.connect(id));
+  route('POST', '/conectar', async (id, { telefone }) => {
+    // The number travels only in this body, and only to ask for a pairing code.
+    const pairPhone = telefone === undefined ? undefined : pairingPhone(telefone);
+    if (pairPhone === null) throw Object.assign(new Error('telefone inválido'), { statusCode: 400 });
+    await sessions.connect(id, pairPhone === undefined ? {} : { pairPhone });
+  });
   route('POST', '/desconectar', (id) => sessions.disconnect(id));
 
   type StoreReq = FastifyRequest<{ Params: { clientId: string }; Body: { contatoId?: unknown } | undefined }>;
