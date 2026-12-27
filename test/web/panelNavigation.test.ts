@@ -8,6 +8,7 @@ import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { localDate } from '../../src/lib/time.js';
 import { login } from '../helpers.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
+import { choose, chosen } from './select.js';
 
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
@@ -54,7 +55,7 @@ const sameDocument = (page: Page) => page.evaluate('window.__semRecarga === true
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name }).waitFor();
 const menu = async (page: Page, label: string) => {
   await page.locator('.side-link', { hasText: label }).click();
-  await heading(page, label === 'Contatos' ? 'Loja Teste' : label);
+  await heading(page, label);
 };
 /** The names on the list once it is drawn, after any reading still on its way. */
 const names = async (page: Page) => {
@@ -84,7 +85,7 @@ test('a contagem de uma etapa no Funil abre Contatos filtrado sem recarregar', a
   const { context, page } = await open('/painel/funil');
   try {
     await page.locator('.stage-count', { hasText: '1 contato' }).click();
-    await heading(page, 'Loja Teste');
+    await heading(page, 'Contatos');
     assert.equal(address(page), `/painel?etapa=${stage}`);
     assert.deepEqual(await names(page), ['Ana Etapa']);
     assert.equal(await sameDocument(page), true);
@@ -96,7 +97,7 @@ test('a contagem de uma etapa no Funil abre Contatos filtrado sem recarregar', a
 test('o menu volta aos filtros e ao período lembrados', async () => {
   const { context, page } = await open('/painel');
   try {
-    await page.locator('#filtro-etapa').selectOption(String(stage));
+    await choose(page.locator('#filtro-etapa'), String(stage));
     await page.waitForURL((u) => u.searchParams.get('etapa') === String(stage));
     await menu(page, 'Resultados');
     await page.getByRole('link', { name: '30 dias' }).click();
@@ -104,7 +105,7 @@ test('o menu volta aos filtros e ao período lembrados', async () => {
     await menu(page, 'Contatos');
     assert.deepEqual(await names(page), ['Ana Etapa']);
     assert.match(address(page), new RegExp(`etapa=${stage}`));
-    assert.equal(await page.locator('#filtro-etapa').inputValue(), String(stage));
+    assert.equal(await chosen(page.locator('#filtro-etapa')), String(stage));
     await menu(page, 'Resultados');
     await page.waitForURL('**atalho=30*');
     assert.equal((await page.locator('.segmented a.active').innerText()).trim(), '30 dias');
@@ -117,16 +118,16 @@ test('o menu volta aos filtros e ao período lembrados', async () => {
 test('voltar e avançar mostram a lista do endereço, com os dados de agora', async () => {
   const { context, page } = await open('/painel?q=');
   try {
-    await page.locator('#filtro-etapa').selectOption(String(stage));
+    await choose(page.locator('#filtro-etapa'), String(stage));
     await page.waitForURL((u) => u.searchParams.get('etapa') === String(stage));
     assert.deepEqual(await names(page), ['Ana Etapa']);
     await menu(page, 'Funil');
     await setContactStage(ctx.db, ctx.client.id, await addContact(ctx.db, ctx.client, today, { name: 'Carla Nova' }), stage);
     await page.goBack();
-    await heading(page, 'Loja Teste');
+    await heading(page, 'Contatos');
     assert.match(address(page), new RegExp(`^/painel\\?.*etapa=${stage}`));
     assert.deepEqual(await names(page), ['Ana Etapa', 'Carla Nova']);
-    assert.equal(await page.locator('#filtro-etapa').inputValue(), String(stage));
+    assert.equal(await chosen(page.locator('#filtro-etapa')), String(stage));
     await page.goBack();
     await page.waitForURL((u) => u.search === '?q=');
     assert.deepEqual(await names(page), ['Ana Etapa', 'Bruno Solto', 'Carla Nova']);
@@ -178,13 +179,13 @@ test('o contador de sem resposta continua no menu entre as telas', async () => {
 test('o item do menu da própria tela a lê de novo', async () => {
   const { context, page } = await open('/painel?q=');
   try {
-    await page.locator('#filtro-etapa').selectOption(String(stage));
+    await choose(page.locator('#filtro-etapa'), String(stage));
     await page.waitForURL((u) => u.searchParams.get('etapa') === String(stage));
     await context.clearCookies({ name: /filtro/ });
     await page.locator('.side-link', { hasText: 'Contatos' }).click();
     await page.waitForURL((u) => u.search === '');
     await page.getByText('Bruno Solto').first().waitFor();
-    assert.equal(await page.locator('#filtro-etapa').inputValue(), '');
+    assert.equal(await chosen(page.locator('#filtro-etapa')), '');
   } finally {
     await context.close();
   }

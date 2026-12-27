@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import type { ConversationsDto } from "../../../src/services/conversationScreens.js";
 import { TableSkeleton } from "./skeleton.js";
+import { Select } from "../../lib/select.js";
 
 const FILTERS = [
   "q",
@@ -91,14 +92,13 @@ export function ConversationsView({ data, aviso, loading, go }: Props) {
   const select = (name: keyof ConversationsDto["opcoes"], label: string) => (
     <label>
       {label}
-      <select name={name} defaultValue={form[name]}>
-        <option value="">Todos</option>
-        {opcoes[name].map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.rotulo}
-          </option>
-        ))}
-      </select>
+      <Select
+        name={name}
+        aria-label={label}
+        className="w-full"
+        defaultValue={form[name]}
+        options={[{ value: "", label: "Todos" }, ...opcoes[name].map((o) => ({ value: o.valor, label: o.rotulo }))]}
+      />
     </label>
   );
 

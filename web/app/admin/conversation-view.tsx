@@ -8,6 +8,7 @@ import { useListHref } from './last-list.js';
 import { ThreadSkeleton } from './skeleton.js';
 import { setUnsaved } from './unsaved.js';
 import { useActions } from './use-actions.js';
+import { Select } from '../../lib/select.js';
 
 /** The fields of the reading note by name; each objection and each criterion is a field of its own. */
 type Fields = Record<string, string | boolean>;
@@ -218,14 +219,14 @@ export function ConversationView({ data, loading, patch, reread, ignored }: Prop
               ) : (
                 <label>
                   Motivo de perda
-                  <select {...text('motivo')}>
-                    <option value="">—</option>
-                    {ficha.motivos.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.nome}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    name="motivo"
+                    aria-label="Motivo de perda"
+                    className="w-full"
+                    value={String(values.motivo ?? '')}
+                    onChange={(motivo) => set('motivo', motivo)}
+                    options={[{ value: '', label: '—' }, ...ficha.motivos.map((o) => ({ value: o.id, label: o.nome }))]}
+                  />
                 </label>
               )}
               <fieldset>

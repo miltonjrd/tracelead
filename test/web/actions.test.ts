@@ -9,6 +9,7 @@ import { createSession } from '../../src/services/auth.js';
 import { listStages } from '../../src/services/funnel.js';
 import { markSold } from '../../src/services/panel.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
+import { choose, chosen } from './select.js';
 
 const TOKEN = 'token-das-acoes';
 const NETWORK = 'Não deu para salvar. Confira a conexão e toque de novo.';
@@ -153,15 +154,15 @@ test('NPC-02 AC7: escolher a etapa ou "Sem etapa" grava sem recarregar', async (
   const select = row('Ana Lima').getByLabel('Etapa do funil de Ana Lima');
   const saved = () => page.waitForResponse((r) => r.url().includes('/painel/api/contatos?'));
   let reread = saved();
-  await select.selectOption(String(stage!.id));
+  await choose(select, String(stage!.id));
   await reread;
   assert.equal((await read(ana.id)).stageId, stage!.id);
-  assert.equal(await select.inputValue(), String(stage!.id));
+  assert.equal(await chosen(select), String(stage!.id));
   reread = saved();
-  await select.selectOption('');
+  await choose(select, '');
   await reread;
   assert.equal((await read(ana.id)).stageId, null);
-  assert.equal(await select.inputValue(), '');
+  assert.equal(await chosen(select), '');
   await notReloaded();
 });
 
@@ -382,14 +383,18 @@ test('NPC-02 AC8: "Alterar origem" de um contato sem clique rastreado grava a or
   await dialog().waitFor();
   assert.equal(await dialog().locator('h3').textContent(), 'Alterar origem');
   assert.equal(await dialog().locator('label').textContent(), 'Como conheceu Bruno Nunes?');
-  assert.deepEqual(await dialog().locator('option').allTextContents(), ['Site', 'Google Maps', 'Indicação', 'Passou na frente', 'Desconhecido']);
-  assert.equal(await dialog().locator('select').inputValue(), 'desconhecida');
+  assert.equal(await chosen(dialog().locator('[data-select]')), 'desconhecida');
+  await dialog().locator('[data-select]').click();
+  assert.deepEqual(await page.getByRole('option').allTextContents(), ['Site', 'Google Maps', 'Indicação', 'Passou na frente', 'Desconhecido']);
+  // Esc closes the list and leaves the window open.
+  await page.keyboard.press('Escape');
+  await page.getByRole('option').first().waitFor({ state: 'detached' });
   await dialog().getByRole('button', { name: 'Cancelar' }).click();
   await dialog().waitFor({ state: 'detached' });
   assert.equal((await read(bruno.id)).origem, 'desconhecida');
 
   await opener.click();
-  await dialog().locator('select').selectOption('maps');
+  await choose(dialog().locator('[data-select]'), 'maps');
   await toastSays('Origem atualizada.');
   await row('Bruno Nunes').locator('.badge', { hasText: 'Google Maps' }).waitFor();
   await dialog().waitFor({ state: 'detached' });
@@ -404,18 +409,19 @@ test('NPS-05 AC1: "Alterar origem" de um contato "Anúncio" sem clique mostra "A
   await open();
   await row('Bruno Nunes').getByRole('button', { name: 'Alterar origem' }).click();
   await dialog().waitFor();
-  const select = dialog().locator('select');
-  assert.equal(await select.inputValue(), 'anuncio');
-  assert.equal(await select.locator('option:checked').textContent(), 'Anúncio');
-  assert.equal(await select.locator('option', { hasText: 'Anúncio' }).isDisabled(), true);
-  assert.deepEqual(await dialog().locator('option').allTextContents(), ['Anúncio', 'Site', 'Google Maps', 'Indicação', 'Passou na frente', 'Desconhecido']);
+  const select = dialog().locator('[data-select]');
+  assert.equal(await chosen(select), 'anuncio');
+  assert.equal(await select.textContent(), 'Anúncio');
+  await select.click();
+  assert.equal(await page.getByRole('option', { name: 'Anúncio' }).getAttribute('aria-disabled'), 'true');
+  assert.deepEqual(await page.getByRole('option').allTextContents(), ['Anúncio', 'Site', 'Google Maps', 'Indicação', 'Passou na frente', 'Desconhecido']);
 });
 
 test('NPS-05 AC2: escolher "Site" nessa janela grava a origem "Site" e mostra "Origem atualizada."', async () => {
   const bruno = await addContact('Bruno Nunes');
   await open();
   await row('Bruno Nunes').getByRole('button', { name: 'Alterar origem' }).click();
-  await dialog().locator('select').selectOption('site');
+  await choose(dialog().locator('[data-select]'), 'site');
   await toastSays('Origem atualizada.');
   await dialog().waitFor({ state: 'detached' });
   await row('Bruno Nunes').locator('.badge', { hasText: 'Site' }).waitFor();
@@ -429,7 +435,7 @@ test('NPC-02 AC10: a origem que não grava deixa a janela aberta com o erro, sem
   await open();
   await page.route('**/painel/api/contatos/*/origem', (route) => route.abort());
   await row('Bruno Nunes').getByRole('button', { name: 'Alterar origem' }).click();
-  await dialog().locator('select').selectOption('site');
+  await choose(dialog().locator('[data-select]'), 'site');
   await dialog().getByRole('alert').filter({ hasText: NETWORK }).waitFor();
   assert.equal(await row('Bruno Nunes').locator('.badge').textContent(), 'Desconhecido');
   assert.equal((await read(bruno.id)).origem, 'desconhecida');

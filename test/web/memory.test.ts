@@ -7,6 +7,7 @@ import { createClient, createUser } from '../../src/services/accounts.js';
 import { createSession } from '../../src/services/auth.js';
 import { filtersCookieName } from '../../web/lib/filters.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
+import { choose, chosen } from './select.js';
 
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
@@ -67,7 +68,7 @@ const menu = async (name: string) => {
   await settle();
 };
 const shown = async () => ({
-  origem: await page.getByLabel('Filtrar por origem').inputValue(),
+  origem: await chosen(page.getByLabel('Filtrar por origem')),
   q: await page.getByLabel('Pesquisar contatos').inputValue(),
   names: await page.locator('.contact-row td:first-child strong').allTextContents(),
 });
@@ -75,9 +76,9 @@ const shown = async () => ({
 test('NPC-03 AC1: cada mudança de busca, origem, período e "Por página" é guardada no cookie da loja, sem a página', { timeout: 60_000 }, async () => {
   await open();
   assert.equal(await saved(), null);
-  await go(() => page.getByLabel('Filtrar por origem').selectOption('maps'));
+  await go(() => choose(page.getByLabel('Filtrar por origem'), 'maps'));
   assert.equal(await saved(), 'origem=maps');
-  await go(() => page.getByLabel('Por página').selectOption('30'));
+  await go(() => choose(page.getByLabel('Por página'), '30'));
   assert.equal(await saved(), 'origem=maps&por=30');
   await page.getByLabel('Pesquisar contatos').fill('Maps 1');
   await go(() => page.getByRole('button', { name: 'Pesquisar' }).click());
@@ -87,7 +88,7 @@ test('NPC-03 AC1: cada mudança de busca, origem, período e "Por página" é gu
   assert.deepEqual([params.get('de'), params.get('ate')], [new URL(page.url()).searchParams.get('de'), new URL(page.url()).searchParams.get('ate')]);
   assert.ok(params.get('de'));
   const stageSelect = page.getByLabel('Filtrar por etapa');
-  await go(() => stageSelect.selectOption('sem'));
+  await go(() => choose(stageSelect, 'sem'));
   assert.equal(new URLSearchParams((await saved())!).get('etapa'), 'sem');
   await open('/painel?origem=maps&pagina=2');
   assert.equal(await saved(), 'origem=maps');
@@ -105,7 +106,7 @@ test('NPC-03 AC2: recarregar com filtros no endereço mostra os mesmos filtros e
 
 test('NPC-03 AC3: voltar a Contatos pelo menu aplica os filtros guardados e os põe no endereço', async () => {
   await open();
-  await go(() => page.getByLabel('Filtrar por origem').selectOption('site'));
+  await go(() => choose(page.getByLabel('Filtrar por origem'), 'site'));
   await menu('Resultados');
   assert.equal(new URL(page.url()).pathname, '/painel/resultados');
   await menu('Contatos');
@@ -152,7 +153,7 @@ test('NPC-EDGE 4: com cookies bloqueados a lista funciona sem lembrar os filtros
   const errors: string[] = [];
   page.on('pageerror', (e) => void errors.push(e.message));
   await open();
-  await go(() => page.getByLabel('Filtrar por origem').selectOption('site'));
+  await go(() => choose(page.getByLabel('Filtrar por origem'), 'site'));
   assert.deepEqual(await shown(), { origem: 'site', q: '', names: ['Ana Site'] });
   assert.equal(await saved(), null);
   await menu('Contatos');

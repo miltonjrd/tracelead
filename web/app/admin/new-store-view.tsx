@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { NETWORK_ERROR } from '../painel/use-contacts.js';
 import { Flash, type Message } from './flash.js';
 import { send } from './send.js';
+import { Select } from '../../lib/select.js';
 
 /** What "Criar cliente" answers. The password exists only here, in the memory of this visit. */
 export interface CreatedStore {
@@ -69,10 +70,17 @@ export function NewStoreView({ data, update }: { data: CreatedStore | null; upda
           </label>
           <label>
             WhatsApp
-            <select {...field('whatsappMode')}>
-              <option value="baileys">Conectar por QR code</option>
-              <option value="cloud">API oficial (Cloud API)</option>
-            </select>
+            <Select
+              name="whatsappMode"
+              aria-label="WhatsApp"
+              className="w-full"
+              value={values.whatsappMode}
+              onChange={(whatsappMode) => setValues((now) => ({ ...now, whatsappMode }))}
+              options={[
+                { value: 'baileys', label: 'Conectar por QR code' },
+                { value: 'cloud', label: 'API oficial (Cloud API)' },
+              ]}
+            />
           </label>
         </div>
         <h2 className="section-title">Acesso ao painel</h2>

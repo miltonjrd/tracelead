@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ContactsDto } from '../../../src/services/adminView.js';
 import { Flash } from './flash.js';
 import { useActions } from './use-actions.js';
+import { Select } from '../../lib/select.js';
 
 const IGNORE =
   'Ignorar este contato? Tudo o que foi registrado da conversa (texto, áudios, horários e ficha) é apagado e as próximas mensagens deste número não serão mais registradas. O contato, o funil e as vendas não mudam. Isto não pode ser desfeito.';
@@ -62,13 +63,14 @@ export function ContactsView({ data, reread }: { data: ContactsDto; reread: () =
                         void act(`origem ${c.id}`, `${base}/${c.id}/origem`, { origem: chosen[c.id] ?? c.origem });
                       }}
                     >
-                      <select name="origem" aria-label="Origem" value={chosen[c.id] ?? c.origem} onChange={(e) => setChosen((now) => ({ ...now, [c.id]: e.target.value }))}>
-                        {data.origens.map((o) => (
-                          <option key={o.valor} value={o.valor}>
-                            {o.rotulo}
-                          </option>
-                        ))}
-                      </select>
+                      <Select
+                        name="origem"
+                        aria-label="Origem"
+                        compact
+                        value={chosen[c.id] ?? c.origem}
+                        onChange={(origem) => setChosen((now) => ({ ...now, [c.id]: origem }))}
+                        options={data.origens.map((o) => ({ value: o.valor, label: o.rotulo }))}
+                      />
                       <button className="btn btn-secondary btn-small" type="submit" disabled={busy.has(`origem ${c.id}`)}>
                         Salvar
                       </button>

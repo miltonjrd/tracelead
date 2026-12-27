@@ -5,8 +5,8 @@ import { clients, contacts } from '../src/db/schema.js';
 import { fromLocal } from '../src/lib/time.js';
 import { createUser } from '../src/services/accounts.js';
 import { createStage, setContactStage } from '../src/services/funnel.js';
-import { listPanel, markNotBought, markSold, OPEN_WINDOW_MS } from '../src/services/panel.js';
-import { expiry, periodShortcuts, toPanelDto, when } from '../src/services/panelView.js';
+import { listPanel, markNotBought, markSold, OPEN_WINDOW_MS, parsePanelQuery } from '../src/services/panel.js';
+import { expiry, periodShortcuts, toPanelDto, when, listHref } from '../src/services/panelView.js';
 import { addContact, newClient, newDb, NOW, TZ } from './resultsSeed.js';
 
 const nbsp = (s: string | null) => s?.replace(/ /g, ' ') ?? null;
@@ -161,4 +161,9 @@ test('NPC-01 AC3: the shortcuts follow the store zone day, not the UTC day', asy
   const now = Date.UTC(2026, 10, 28, 20, 0); // 05:00 of the 29th in Tokyo
   const out = toPanelDto(await listPanel(db, tokyo, now, {}), tokyo, now);
   assert.equal(out.atalhos[1]!.de, '2026-11-28');
+});
+
+test('a ordem escolhida vale antes do corte da página e segue nos endereços; lixo cai na ordem de sempre', () => {
+  assert.deepEqual([parsePanelQuery({ ordem: 'contato', dir: 'desc' }).ordem, parsePanelQuery({ ordem: 'x', dir: 'y' }).ordem], ['contato', '']);
+  assert.equal(listHref({ q: '', origem: '', etapa: '', de: '', ate: '', size: 15, sort: { ordem: 'data', dir: 'asc' } }, 2), '/painel?ordem=data&dir=asc&pagina=2');
 });

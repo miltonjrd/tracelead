@@ -1,8 +1,9 @@
 // @jsxRuntime automatic
 'use client';
+import { ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons';
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
-import { PAGE_SIZE } from '../../../src/services/panel.js';
-import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
+import { PAGE_SIZE, type SortDir, type SortField } from '../../../src/services/panel.js';
+import { listHref, type PanelDto, type RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
 import { AlertsBlock } from '../../lib/alerts/alerts-block.js';
 import { FilterBar } from './filter-bar.js';
@@ -132,29 +133,21 @@ function Lists({
   /** True when the store connects by Baileys and the worker said it is not connected. */
   whatsappOff: boolean;
 }) {
-  const { pendentes, marcados, etapas, totalMarcados, tituloMarcados, periodo, periodoRotulo } = dados;
+  const { pendentes, marcados, etapas, totalMarcados, tituloMarcados } = dados;
   return (
     <div id="painel-lista">
       <h2 className="section-title">
         Contatos <span className="count">{dados.totalPendentes}</span>
       </h2>
-      {periodo && (
-        <p className="muted small">
-          {`Contatos ${periodoRotulo}, pela data do primeiro contato. `}
-          <a className="btn-link" href="/painel?q=">
-            Voltar para hoje
-          </a>
-        </p>
-      )}
       {pendentes.length ? (
         <>
           <table className="contacts">
             <thead>
               <tr>
-                <th scope="col">Contato</th>
-                <th scope="col">Origem</th>
-                {etapas.length > 0 && <th scope="col">Etapa</th>}
-                <th scope="col">Data de contato</th>
+                <SortHeader dados={dados} campo="contato" label="Contato" />
+                <SortHeader dados={dados} campo="origem" label="Origem" />
+                {etapas.length > 0 && <SortHeader dados={dados} campo="etapa" label="Etapa" />}
+                <SortHeader dados={dados} campo="data" label="Data de contato" />
                 <th scope="col">
                   <span className="sr-only">Ação</span>
                 </th>
@@ -203,6 +196,28 @@ function Lists({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A column title that orders the list: a link, read in place like the others. A second tap inverts the
+ * order, and the list goes back to its first page.
+ */
+function SortHeader({ dados, campo, label }: { dados: PanelDto; campo: SortField; label: string }) {
+  // With nothing chosen the list is the newest first.
+  const current = dados.sort ?? { ordem: 'data', dir: 'desc' };
+  const active = current.ordem === campo;
+  const dir: SortDir = active ? (current.dir === 'asc' ? 'desc' : 'asc') : campo === 'data' ? 'desc' : 'asc';
+  const { q, origem, etapa, de, ate } = dados.filtros;
+  const href = listHref({ q, origem: origem as never, etapa, de, ate, size: dados.porPagina, sort: { ordem: campo, dir } }, 1);
+  const Icon = active && current.dir === 'asc' ? ChevronUpIcon : ChevronDownIcon;
+  return (
+    <th scope="col" aria-sort={active ? (current.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <a className="inline-flex items-center gap-1 whitespace-nowrap no-underline text-inherit!" href={href}>
+        {label}
+        <Icon className={active ? 'text-(--text)' : 'opacity-35'} aria-hidden />
+      </a>
+    </th>
   );
 }
 

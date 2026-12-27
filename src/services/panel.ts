@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gt, gte, inArray, isNull, like, lt, or, sql 
 import type { Db } from '../db/client.js';
 import { contacts, funnelStages, ORIGENS, sales, type Client, type Contact, type Origem, type Sale } from '../db/schema.js';
 import { keepMark } from './marks.js';
+import { ORIGEM_LABEL } from '../views/labels.js';
 import { addDays, DAY_MS, fromLocal, isIsoDate, localDate } from '../lib/time.js';
 
 export class PanelError extends Error {}
@@ -36,7 +37,15 @@ async function withLastSales(db: Db, rows: Contact[]): Promise<PanelRow[]> {
 export const PAGE_SIZES = [15, 30, 50, 100] as const;
 export const PAGE_SIZE = PAGE_SIZES[0];
 
+/** The columns of the open list that can order it. */
+export const SORT_FIELDS = ['contato', 'origem', 'etapa', 'data'] as const;
+export type SortField = (typeof SORT_FIELDS)[number];
+export type SortDir = 'asc' | 'desc';
+
 export interface PanelQuery {
+  /** Empty means the usual order: the newest contact first. */
+  ordem?: SortField | '';
+  dir?: SortDir | '';
   q?: string;
   page?: number;
   size?: number;
@@ -64,7 +73,32 @@ export function parsePanelQuery(raw: Record<string, unknown> = {}): Required<Pan
     etapa: raw.etapa === 'sem' ? 'sem' : typeof raw.etapa === 'string' && /^[1-9]\d{0,9}$/.test(raw.etapa) ? raw.etapa : '',
     de,
     ate,
+    ordem: (SORT_FIELDS as readonly unknown[]).includes(raw.ordem) ? (raw.ordem as SortField) : '',
+    dir: raw.dir === 'asc' || raw.dir === 'desc' ? raw.dir : '',
   };
+}
+
+// The origins in the order of the names the store reads.
+const ORIGEM_ORDER = [...ORIGENS].sort((a, b) => ORIGEM_LABEL[a].localeCompare(ORIGEM_LABEL[b], 'pt-BR'));
+
+/** The order of the open list. It is applied before the page is cut, so it holds across pages. */
+function openOrder(ordem: SortField | '', dir: SortDir | '') {
+  const newest = desc(contacts.firstMessageAt);
+  if (!ordem) return [newest];
+  const by = dir === 'desc' ? desc : asc;
+  switch (ordem) {
+    case 'contato':
+      return [by(sql`coalesce(${contacts.name}, ${contacts.phone}) collate nocase`), newest];
+    case 'origem':
+      return [by(sql`case ${contacts.origem} ${sql.join(ORIGEM_ORDER.map((o, i) => sql`when ${o} then ${i}`), sql` `)} end`), newest];
+    case 'etapa': {
+      // By the place of the stage in the funnel; a contact without one goes last either way.
+      const position = sql`(select ${funnelStages.position} from ${funnelStages} where ${funnelStages.id} = ${contacts.stageId})`;
+      return [sql`${position} is null`, by(position), newest];
+    }
+    case 'data':
+      return [by(contacts.firstMessageAt)];
+  }
 }
 
 function listFilters(client: Client, query: PanelQuery, now: number) {
@@ -121,7 +155,7 @@ export async function listPanel(db: Db, client: Client, now = Date.now(), query:
     .select()
     .from(contacts)
     .where(open)
-    .orderBy(desc(contacts.firstMessageAt))
+    .orderBy(...openOrder(query.ordem ?? '', query.dir ?? ''))
     .limit(size)
     .offset((page - 1) * size);
   const resolvidos = await db
@@ -156,6 +190,8 @@ export async function listPanel(db: Db, client: Client, now = Date.now(), query:
     etapa: query.etapa ?? '',
     de,
     ate,
+    // Only when the store chose one.
+    ...(query.ordem ? { sort: { ordem: query.ordem, dir: query.dir || ('asc' as const) } } : {}),
   };
 }
 

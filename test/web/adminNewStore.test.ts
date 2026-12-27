@@ -6,6 +6,7 @@ import type { Page } from 'playwright';
 import { clients, sessions, users } from '../../src/db/schema.js';
 import { login } from '../helpers.js';
 import { address, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { choose, chosen } from './select.js';
 
 const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
 
@@ -24,7 +25,7 @@ const typed = async (page: Page) => [
   await field(page, 'Nome').inputValue(),
   await field(page, 'Fuso horário').inputValue(),
   await field(page, 'ID da conta no Google Ads (opcional)').inputValue(),
-  await page.locator('select[name="whatsappMode"]').inputValue(),
+  await chosen(page.locator('[data-select="whatsappMode"]')),
   await field(page, 'Usuário de login (opcional)').inputValue(),
 ];
 async function fill(page: Page, name: string, username = '', timezone = 'America/Sao_Paulo') {
@@ -58,7 +59,7 @@ test('NAD-02 AC15: criar com usuário mostra a senha uma única vez, em resposta
   await page.getByRole('link', { name: 'Novo cliente' }).click();
   await fill(page, 'Padaria', 'Padaria');
   await field(page, 'ID da conta no Google Ads (opcional)').fill('111-222-3333');
-  await page.locator('select[name="whatsappMode"]').selectOption('cloud');
+  await choose(page.locator('[data-select="whatsappMode"]'), 'cloud');
   const answer = page.waitForResponse((r) => r.request().method() === 'POST');
   await create(page).click();
   assert.equal((await answer).headers()['cache-control'], 'no-store');
@@ -123,7 +124,7 @@ test('NAD-02 AC16: recusa mostra a mensagem de hoje, mantém o digitado e não c
   ] as const) {
     await fill(page, name, username, timezone);
     await field(page, 'ID da conta no Google Ads (opcional)').fill('999');
-    await page.locator('select[name="whatsappMode"]').selectOption('cloud');
+    await choose(page.locator('[data-select="whatsappMode"]'), 'cloud');
     await create(page).click();
     await page.getByRole('alert').filter({ hasText: message }).waitFor();
     assert.deepEqual(await typed(page), [name, timezone, '999', 'cloud', username]);

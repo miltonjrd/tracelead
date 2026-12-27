@@ -1,0 +1,9 @@
+/*
+ * Tailwind for the Next screens, without its reset (preflight): `public/app.css` stays in charge of the
+ * look. Both sheets here are in layers, so any rule of app.css, which has none, wins over a utility.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('..');
+
+/* app.css has its own classes by these names, and the utilities would add to them. */
+@source not inline('{sr-only,container}');

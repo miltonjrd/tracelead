@@ -1,10 +1,8 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ResultsDto } from '../../../../src/services/resultsDto.js';
 import { useRestored } from '../restored.js';
-import { toLogin } from '../use-contacts.js';
-
-export const RETRY_MS = 5_000;
+import { useLastAsked } from '../reading.js';
 
 /** The address of the period on the screen: the shortcut, or the two dates. */
 const address = ({ atalho, de, ate }: ResultsDto['periodo']) => `/painel/resultados?${new URLSearchParams(atalho ? { atalho } : { de, ate })}`;
@@ -16,45 +14,26 @@ const address = ({ atalho, de, ate }: ResultsDto['periodo']) => `/painel/resulta
  */
 export function useResults(inicial: ResultsDto) {
   const [leitura, setLeitura] = useState({ dados: inicial, vez: 0 });
-  const stop = useRef<() => void>(() => {});
+  const ask = useLastAsked<ResultsDto>();
 
   /** `chosen` is true for a period picked on the screen, which goes to the history; back and forward are already there. */
   function read(search: string, chosen: boolean) {
-    stop.current();
-    const abort = new AbortController();
-    let timer: number | undefined;
-    stop.current = () => {
-      abort.abort();
-      window.clearTimeout(timer);
-    };
-    const ask = async () => {
-      try {
-        const res = await fetch(`/painel/api/resultados${search}`, { cache: 'no-store', signal: abort.signal });
-        if (res.status === 401) return toLogin();
-        if (!res.ok) throw new Error(String(res.status));
-        const dados = (await res.json()) as ResultsDto;
-        if (abort.signal.aborted) return;
-        if (chosen) {
-          const to = address(dados.periodo);
-          // Choosing the period already in the address adds nothing to go back to.
-          if (to === `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, '', to);
-          else window.history.pushState(null, '', to);
-        }
-        setLeitura(({ vez }) => ({ dados, vez: vez + 1 }));
-      } catch {
-        if (!abort.signal.aborted) timer = window.setTimeout(ask, RETRY_MS);
+    ask(`/painel/api/resultados${search}`, (dados, again) => {
+      if (chosen) {
+        const to = address(dados.periodo);
+        // Choosing the period already in the address adds nothing to go back to.
+        if (to === `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, '', to);
+        else window.history.pushState(null, '', to);
       }
-    };
-    void ask();
+      // `vez` puts the dates back in the fields; the fresh numbers of the same period leave what is being typed.
+      setLeitura(({ vez }) => ({ dados, vez: again ? vez : vez + 1 }));
+    });
   }
 
   useEffect(() => {
     const back = () => read(window.location.search, false);
     window.addEventListener('popstate', back);
-    return () => {
-      window.removeEventListener('popstate', back);
-      stop.current();
-    };
+    return () => window.removeEventListener('popstate', back);
   }, []);
 
   useRestored(inicial, () => read(window.location.search, false));

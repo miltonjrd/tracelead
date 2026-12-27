@@ -9,6 +9,7 @@ import { createSession } from '../../src/services/auth.js';
 import { listOptions, saveNote } from '../../src/services/readingNotes.js';
 import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { address, hold, inPlace, open, startAdmin, until, type Admin } from './adminHarness.js';
+import { choose } from './select.js';
 
 const SECRET = 'segredo-da-conversa-4417';
 let admin: Admin;
@@ -159,7 +160,7 @@ test('NAR-04 AC1: "Salvar ficha" grava sem recarregar, atualiza a nota e a data 
   const [criterio] = await listOptions(admin.db, 'criterio');
   const page = await screen(c.path);
   await lead(page, 'Médio').check();
-  await page.getByLabel('Motivo de perda').selectOption(String(motivo!.id));
+  await choose(page.getByLabel('Motivo de perda'), String(motivo!.id));
   await page.getByLabel(objecao!.name).check();
   await page.locator('.criterion').first().getByLabel('Parcial').check();
   await page.getByLabel('Bom exemplo').check();

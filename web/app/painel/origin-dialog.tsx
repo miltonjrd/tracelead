@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { RowDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL, ORIGENS_MANUAIS } from '../../../src/views/labels.js';
+import { Select } from '../../lib/select.js';
 
 interface Props {
   row: RowDto;
@@ -40,19 +41,19 @@ export function OriginDialog({ row, busy, onChoose, onClose }: Props) {
           </p>
         )}
         <label htmlFor={`origem-${row.id}`}>{`Como conheceu ${row.titulo}?`}</label>
-        <select id={`origem-${row.id}`} name="origem" defaultValue={row.origem.valor} disabled={busy} onChange={(e) => choose(e.target.value)}>
-          {/* An ad contact without a tracked click shows what it is; choosing it back is not offered. */}
-          {row.origem.valor === 'anuncio' && (
-            <option value="anuncio" disabled>
-              {ORIGEM_LABEL.anuncio}
-            </option>
-          )}
-          {ORIGENS_MANUAIS.map((o) => (
-            <option key={o} value={o}>
-              {ORIGEM_LABEL[o]}
-            </option>
-          ))}
-        </select>
+        <Select
+          id={`origem-${row.id}`}
+          name="origem"
+          className="w-full"
+          defaultValue={row.origem.valor}
+          disabled={busy}
+          onChange={choose}
+          options={[
+            // An ad contact without a tracked click shows what it is; choosing it back is not offered.
+            ...(row.origem.valor === 'anuncio' ? [{ value: 'anuncio', label: ORIGEM_LABEL.anuncio, disabled: true }] : []),
+            ...ORIGENS_MANUAIS.map((o) => ({ value: o, label: ORIGEM_LABEL[o] })),
+          ]}
+        />
         <div className="modal-actions">
           <button className="btn btn-secondary" type="button" onClick={() => dialog.current?.close()}>
             Cancelar

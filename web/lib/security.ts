@@ -10,7 +10,7 @@ export const newNonce = () => randomBytes(16).toString('base64');
 function policy(nonce: string): string {
   const csp = contentSecurityPolicy(nonce);
   if (process.env.NODE_ENV !== 'development') return csp;
-  return csp.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'").replace("style-src 'self'", "style-src 'self' 'unsafe-inline'");
+  return csp.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'").replace(/style-src [^;]+/, "style-src 'self' 'unsafe-inline'");
 }
 
 /** The headers the Fastify app sends with its pages, plus this request's nonce. */

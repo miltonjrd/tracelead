@@ -24,7 +24,18 @@ npm run dev                    # http://localhost:3000
 npm test
 ```
 
-O `npm run dev` sobe só o Fastify, que não serve `/painel`. Para ver as telas do Next com o login e o estilo, use o Docker Compose; `npm run test:web` as testa (pede `npx playwright install chromium` uma vez, e Docker).
+O `npm run dev` sobe só o Fastify, que não serve `/painel`. Para backend e telas do Next juntos, com recarga automática, use o compose de desenvolvimento (não lê o `.env` e tem banco próprio):
+
+```bash
+docker compose -f docker-compose.dev.yml up -d --build   # http://localhost:3000
+docker compose -f docker-compose.dev.yml exec app npx tsx src/cli.ts create-client --name "Cliente Teste"
+docker compose -f docker-compose.dev.yml exec app npx tsx src/cli.ts create-user --username admin --role admin
+docker compose -f docker-compose.dev.yml exec app npx tsx src/cli.ts create-user --username loja --role client --client 1
+docker compose -f docker-compose.dev.yml logs -f
+docker compose -f docker-compose.dev.yml down            # com -v, apaga também o banco
+```
+
+Depois de mudar dependências, instale dentro do container, sem rebuild: `docker compose -f docker-compose.dev.yml exec web npm ci --ignore-scripts --prefix web` e `restart web` (para as da raiz: `exec app npm ci --ignore-scripts` e `restart app web`). `npm run test:web` testa as telas do Next (pede `npx playwright install chromium` uma vez, e Docker).
 
 ## Deploy na VPS (Locaweb)
 

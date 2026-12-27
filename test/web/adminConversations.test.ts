@@ -8,6 +8,7 @@ import { createSession } from '../../src/services/auth.js';
 import { saveNote } from '../../src/services/readingNotes.js';
 import { addLead, MIN } from '../alertSeed.js';
 import { address, hold, inPlace, open, startAdmin, until, type Admin } from './adminHarness.js';
+import { choose, chosen } from './select.js';
 
 let admin: Admin;
 let base: string;
@@ -67,11 +68,11 @@ test('NAR-02 AC2: "Filtrar", "Limpar filtros", "Sortear conversas", voltar e ava
   await three();
   const page = await screen();
   await page.getByLabel('Buscar telefone ou nome').fill('Bia');
-  await page.getByLabel('Origem').selectOption('anuncio');
+  await choose(page.getByLabel('Origem'), 'anuncio');
   await page.getByRole('button', { name: 'Filtrar' }).click();
   await rows(page, ['Bia']);
   assert.deepEqual([search(page).get('q'), search(page).get('origem'), search(page).has('acao'), search(page).has('amostra')], ['Bia', 'anuncio', false, false]);
-  assert.deepEqual([await page.getByLabel('Buscar telefone ou nome').inputValue(), await page.getByLabel('Origem').inputValue()], ['Bia', 'anuncio']);
+  assert.deepEqual([await page.getByLabel('Buscar telefone ou nome').inputValue(), await chosen(page.getByLabel('Origem'))], ['Bia', 'anuncio']);
   await page.getByRole('link', { name: 'Limpar filtros' }).click();
   await rows(page, ['Ana', 'Bia', 'Caio']);
   assert.equal(address(page), base);

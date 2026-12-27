@@ -1,12 +1,8 @@
-import type { Client } from '../../../src/db/schema.js';
-import { formatDateBr, localDate } from '../../../src/lib/time.js';
-import { connectionHealth } from '../../../src/services/connectionHealth.js';
 import { hasAnyContact, listPanel, parsePanelQuery } from '../../../src/services/panel.js';
 import { toPanelDto } from '../../../src/services/panelView.js';
 import { config, db } from '../../lib/db.js';
 import { requireStore } from '../../lib/session.js';
-import { UNAVAILABLE_MESSAGE } from '../../lib/view.js';
-import { askWorker, type WorkerReply } from '../../lib/worker.js';
+import { askWorker } from '../../lib/worker.js';
 import { ContactsView } from './contacts-view.js';
 
 export const metadata = { title: 'Contatos · TraceLead' };
@@ -31,9 +27,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
   return (
     <main className="panel-col" data-store={client.id}>
       <div className="page-head">
-        <h1>{client.name}</h1>
-        <p className="muted">{formatDateBr(localDate(now, client.timezone))}</p>
-        {baileys && <ConnectionChip client={client} reply={reply} />}
+        <h1>Contatos</h1>
       </div>
       {off && !connecting && (
         <p className="flash flash-erro" role="alert">
@@ -43,29 +37,4 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
       <ContactsView clientId={client.id} inicial={dados} whatsappOff={off} />
     </main>
   );
-}
-
-/** The chip in the header; without an answer of the worker it says so and claims nothing about the connection. */
-async function ConnectionChip({ client, reply }: { client: Client; reply: WorkerReply | null }) {
-  if (reply?.kind !== 'ok') {
-    return (
-      <span className="chip chip-warn" role="status">
-        {UNAVAILABLE_MESSAGE}
-      </span>
-    );
-  }
-  const { status } = reply;
-  switch (status.state) {
-    case 'conectado': {
-      const health = await connectionHealth(db(), client, status, reply.lastEventAt);
-      return health.length ? <span className="chip chip-warn">WhatsApp sem receber? Confira</span> : <span className="chip chip-ok">WhatsApp conectado</span>;
-    }
-    case 'conectando':
-    case 'reconectando':
-    case 'aguardando_qr':
-    case 'aguardando_codigo':
-      return <span className="chip chip-warn">WhatsApp conectando…</span>;
-    default:
-      return <span className="chip chip-error">WhatsApp desconectado</span>;
-  }
 }

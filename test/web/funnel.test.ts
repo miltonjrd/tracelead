@@ -10,6 +10,7 @@ import { createStage, listStages, listStagesWithCounts, TEMPLATE_STAGES } from '
 import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { addContact } from '../resultsSeed.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
+import { chosen } from './select.js';
 
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
@@ -399,7 +400,7 @@ test('NPS-03 AC12: tocar no número de contatos abre Contatos filtrado pela etap
   await page.getByRole('link', { name: '2 contatos' }).click();
   await page.waitForURL((url) => url.pathname === '/painel');
   assert.equal(new URL(page.url()).search, `?etapa=${await s.id('Novo')}`);
-  assert.equal(await page.getByLabel('Filtrar por etapa').inputValue(), String(await s.id('Novo')));
+  assert.equal(await chosen(page.getByLabel('Filtrar por etapa')), String(await s.id('Novo')));
 });
 
 test('NPS-03 AC13: a vigésima etapa desabilita o campo e "Adicionar", e excluir uma os reabre', async () => {

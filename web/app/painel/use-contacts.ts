@@ -2,9 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { PanelDto } from '../../../src/services/panelView.js';
+import { isLeaving, toLogin } from './login-redirect.js';
+import { useForgetKept, useLastAsked } from './reading.js';
 import { useRestored } from './restored.js';
 
-export const RETRY_MS = 5_000;
+export { RETRY_MS } from './reading.js';
+export { toLogin };
 
 /** What the store reads when no usable answer came back: the text of the Fastify screen. */
 export const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
@@ -25,24 +28,6 @@ interface Failure {
   jaVendido?: boolean;
 }
 
-let leaving = false;
-let loadingLogin = false;
-
-// Next also loads the login on its own, when a reading of a screen is redirected there. Whoever comes
-// second would abort the first load, so it is the one refused. Browsers without `navigation` do not.
-(globalThis as { navigation?: EventTarget }).navigation?.addEventListener('navigate', (event) => {
-  const { destination } = event as Event & { destination: { url: string; sameDocument: boolean } };
-  if (destination.sameDocument || new URL(destination.url).pathname !== '/login') return;
-  if (loadingLogin) event.preventDefault();
-  leaving = loadingLogin = true;
-});
-
-/** A session that is gone takes the whole screen to the login, once: a second navigation would abort the first. */
-export function toLogin(): void {
-  if (!leaving) window.location.assign('/login');
-  leaving = true;
-}
-
 /**
  * The list on the screen and the actions on its contacts. Nothing moves before the server confirms:
  * every action ends with the list and the marked ones read again from the server.
@@ -58,7 +43,9 @@ export function useContacts(inicial: PanelDto) {
   const held = useRef<{ show?: () => void } | null>(null);
   /** The search of the address asked by a filter or a page and not shown yet. */
   const [wanted, setWanted] = useState<string | null>(null);
-  const pending = useRef<{ search: string; chosen: boolean; stop: () => void } | null>(null);
+  const pending = useRef<{ search: string; chosen: boolean } | null>(null);
+  const ask = useLastAsked<PanelDto>();
+  const forgetKept = useForgetKept();
   /** How many filters and pages were asked, to drop what an older tap still brings. */
   const asked = useRef(0);
 
@@ -73,28 +60,22 @@ export function useContacts(inicial: PanelDto) {
    * left. `chosen` is false for back and forward, whose address is already in the history.
    */
   function show(search: string, chosen = true) {
-    pending.current?.stop();
     asked.current++;
-    reading.current++;
+    const mine = ++reading.current;
     if (held.current) held.current.show = undefined;
-    const abort = new AbortController();
-    let timer: number | undefined;
-    pending.current = {
-      search,
-      chosen,
-      stop: () => {
-        abort.abort();
-        window.clearTimeout(timer);
-      },
-    };
+    pending.current = { search, chosen };
     setWanted(search);
-    const arrive = (next: PanelDto) => {
+    const arrive = (next: PanelDto, again: boolean) => {
+      // An action read the list after the kept one was shown: this answer is older than that.
+      if (again && reading.current !== mine) return;
       pending.current = null;
       // The list and the remembered filters first: the address only changes once both are in place.
       flushSync(() => {
         setWanted(null);
-        setErrors({});
-        setMoved(null);
+        if (!again) {
+          setErrors({});
+          setMoved(null);
+        }
         setDados(next);
       });
       if (!chosen) return;
@@ -103,29 +84,16 @@ export function useContacts(inicial: PanelDto) {
       if (to === `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, '', to);
       else window.history.pushState(null, '', to);
     };
-    const ask = async () => {
-      try {
-        const res = await fetch(`/painel/api/contatos${search}`, { cache: 'no-store', signal: abort.signal });
-        if (res.status === 401) return toLogin();
-        if (!res.ok) throw new Error(String(res.status));
-        const next = (await res.json()) as PanelDto;
-        if (abort.signal.aborted) return;
-        if (held.current) held.current.show = () => arrive(next);
-        else arrive(next);
-      } catch {
-        if (!abort.signal.aborted) timer = window.setTimeout(ask, RETRY_MS);
-      }
-    };
-    void ask();
+    ask(`/painel/api/contatos${search}`, (next, again) => {
+      if (held.current) held.current.show = () => arrive(next, again);
+      else arrive(next, again);
+    });
   }
 
   useEffect(() => {
     const back = () => show(window.location.search, false);
     window.addEventListener('popstate', back);
-    return () => {
-      window.removeEventListener('popstate', back);
-      pending.current?.stop();
-    };
+    return () => window.removeEventListener('popstate', back);
   }, []);
 
   useRestored(inicial, () => show(window.location.search, false));
@@ -199,7 +167,7 @@ export function useContacts(inicial: PanelDto) {
     const failure = await request(id, acao, body);
     const error = failure?.erro ?? null;
     // The screen is on its way to the login: nothing more to ask or to draw.
-    if (leaving) return error;
+    if (isLeaving()) return error;
     if (failure === null) opts.done?.();
     else if (failure.jaVendido) {
       // On the screen and not on the row: a contact sold on another day has no row to carry it.
@@ -209,6 +177,8 @@ export function useContacts(inicial: PanelDto) {
       setAviso(null);
       if (!opts.quiet?.()) setErrors((now) => ({ ...now, [id]: failure.erro }));
     }
+    // Saved or not, what was kept may no longer be true. Before the reading, which may ask one of those again.
+    forgetKept();
     await reread();
     setBusy((now) => new Set([...now].filter((other) => other !== id)));
     return error;

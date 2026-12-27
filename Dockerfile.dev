@@ -1,0 +1,12 @@
+# Development image: dependencies only. The source is mounted by docker-compose.dev.yml.
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+# `node` owns what it installs: the named volumes copy this ownership on their first use, so `npm ci`
+# runs again inside a container. No `chown -R`, which is slow on a whole node_modules.
+RUN mkdir -p /app/data /app/web/.next && chown node:node /app /app/data /app/web /app/web/.next
+USER node
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node web/package.json web/package-lock.json ./web/
+# Same as Dockerfile: better-sqlite3 ships prebuilt binaries.
+RUN npm ci --ignore-scripts && npm ci --ignore-scripts --prefix web
