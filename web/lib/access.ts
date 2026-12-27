@@ -15,6 +15,11 @@ export function adminRedirect(user: SessionUser | null): '/login' | '/senha' | '
   return user.role === 'admin' ? null : '/painel';
 }
 
+/** The password screen is for any session, the first access included. */
+export function passwordRedirect(user: SessionUser | null): '/login' | null {
+  return user ? null : '/login';
+}
+
 /** The login is only for who has no session. */
 export function loginRedirect(user: SessionUser | null): '/admin' | '/painel' | null {
   if (!user) return null;

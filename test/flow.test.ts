@@ -96,10 +96,6 @@ test('cliente marca venda no painel e não acessa o admin', async () => {
 
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
   assert.equal((await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta', headers: { cookie } })).statusCode, 200);
-  // The panel screens are Next's; a page Fastify still draws for the store keeps the policy.
-  const panel = await ctx.app.inject({ method: 'GET', url: '/senha', headers: { cookie } });
-  assert.equal(panel.statusCode, 200);
-  assert.match(panel.headers['content-security-policy'] as string, /script-src 'self'/);
   assert.deepEqual(titles((await list(ctx)).pendentes), ['Maria']);
 
   assert.equal(parseMoney('abc'), null);

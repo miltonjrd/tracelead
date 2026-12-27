@@ -45,7 +45,6 @@ test('cliente criado pelo admin é obrigado a trocar a senha no primeiro acesso'
   const blocked = await ctx.app.inject({ method: 'GET', url: '/painel/sem-resposta', headers: { cookie } });
   assert.equal(blocked.statusCode, 303);
   assert.equal(blocked.headers.location, '/senha');
-  assert.equal((await ctx.app.inject({ method: 'GET', url: '/senha', headers: { cookie } })).statusCode, 200);
 
   const bad = [
     { current: 'errada-123', next: 'senha-nova-123', confirm: 'senha-nova-123' },
