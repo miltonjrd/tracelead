@@ -78,7 +78,7 @@ export async function startNext(env: Record<string, string>) {
  * Which server gets a path, as in the Caddyfile: the screens already in Next, and Next's own files.
  * The match is case-sensitive, because Fastify's routes are and Caddy's `path` is not.
  */
-export const NEXT_PATHS = /^\/(painel$|painel\/api\/|painel\/resultados$|painel\/funil$|painel\/whatsapp$|admin$|admin\/api\/|admin\/novo$|admin\/sem-resposta$|admin\/c\/[^/]+$|admin\/c\/[^/]+\/contatos$|admin\/c\/[^/]+\/vendas$|admin\/c\/[^/]+\/exportacoes$|admin\/c\/[^/]+\/sistema$|admin\/c\/[^/]+\/atendimento$|admin\/c\/[^/]+\/leituras$|admin\/c\/[^/]+\/leituras\/opcoes$|admin\/c\/[^/]+\/conversas$|admin\/c\/[^/]+\/conversas\/[^/]+$|_next\/)/;
+export const NEXT_PATHS = /^\/(painel$|painel\/api\/|painel\/resultados$|painel\/funil$|painel\/whatsapp$|admin$|admin\/api\/|admin\/novo$|admin\/sem-resposta$|admin\/c\/[^/]+$|admin\/c\/[^/]+\/contatos$|admin\/c\/[^/]+\/sem-resposta$|admin\/c\/[^/]+\/vendas$|admin\/c\/[^/]+\/exportacoes$|admin\/c\/[^/]+\/sistema$|admin\/c\/[^/]+\/atendimento$|admin\/c\/[^/]+\/leituras$|admin\/c\/[^/]+\/leituras\/opcoes$|admin\/c\/[^/]+\/conversas$|admin\/c\/[^/]+\/conversas\/[^/]+$|_next\/)/;
 
 /** The screens Next serves whose posts stay on Fastify: the `@auth` matcher of the Caddyfiles. */
 export const NEXT_AUTH = /^\/(login|senha)$/;

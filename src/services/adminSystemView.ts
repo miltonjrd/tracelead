@@ -38,6 +38,8 @@ export interface ExportsDto {
   /** "Gerar arquivo" is disabled when `prontos` is zero. */
   caixas: { tipo: ExportTipo; titulo: string; prontos: number; texto: string }[];
   semIdentificador: string | null;
+  /** Why some sales are not in the file: their value is R$ 0,01. */
+  semPreco: string | null;
   /** The CSV of a file is at `href`, served by Fastify. */
   arquivos: { arquivo: string; href: string; tipo: string; linhas: number; valor: string; gerado: string; status: string; importado: boolean }[];
 }
@@ -51,11 +53,15 @@ export async function exportsView(db: Db, config: Config, client: Client, now = 
     return { tipo, titulo, prontos, texto: `prontos para enviar como “${names[tipo]}”${late}` };
   };
   const n = stats.anuncioSemIdentificador;
+  const semPreco = stats.vendasSemPreco;
   return {
     loja: loja(client),
     caixas: [box('lead', 'Leads'), box('venda', 'Vendas')],
     semIdentificador: n
       ? `${n} contato(s) de anúncio chegaram sem identificador de clique (gclid, gbraid ou wbraid). Eles aparecem no relatório, mas não entram no arquivo.`
+      : null,
+    semPreco: semPreco
+      ? `${semPreco} venda(s) com valor de R$ 0,01 ficaram fora do arquivo: esse valor indica um teste ou uma venda sem preço. Corrija o valor em Vendas para exportar.`
       : null,
     arquivos: (await listExportFiles(db, client.id)).map((f) => ({
       arquivo: f.arquivo,
@@ -141,6 +147,8 @@ const MODE_LABEL: Record<ConversationMode, { nome: string; dica: string }> = {
 const WEEK: [number, string][] = [[1, 'Segunda'], [2, 'Terça'], [3, 'Quarta'], [4, 'Quinta'], [5, 'Sexta'], [6, 'Sábado'], [0, 'Domingo']];
 
 export interface SystemDto {
+  /** Whether the store is on; turning it off and on again is done on this screen. */
+  ativa: boolean;
   loja: LojaDto;
   snippet: string;
   whatsapp: WhatsAppCardDto;
@@ -185,6 +193,7 @@ export async function systemView(db: Db, config: Config, client: Client, connect
   const summary = await recordingSummary(db, client.id, now);
   return {
     loja: loja(client),
+    ativa: client.active,
     snippet: siteSnippet(config.baseUrl, client.publicKey),
     whatsapp:
       client.whatsappMode === 'cloud'

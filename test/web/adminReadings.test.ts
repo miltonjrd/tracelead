@@ -50,7 +50,7 @@ test('NAR-01 AC18: Leituras aparece no menu de hoje, marcado, com os quadros e t
   for (let i = 0; i < 5; i++) await note(1);
   const page = await screen();
   assert.equal(await page.title(), 'Leituras · TraceLead');
-  assert.equal(await page.locator('nav.side-nav a').count(), 10);
+  assert.equal(await page.locator('nav.side-nav a').count(), 9);
   assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Leituras']);
   await shows(page, '5');
   assert.deepEqual(await page.locator('main h3.section-title').allTextContents(), ['Motivos de perda', 'Objeções', 'Critérios de atendimento', 'Qualidade do lead e resultado', 'Nota média por tempo da primeira resposta']);

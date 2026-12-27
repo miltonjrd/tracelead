@@ -97,12 +97,13 @@ test('CFP-01 AC1-3, AC5, AC7: busca, origem, atalho e Limpar mudam lista, campos
   assert.deepEqual([param('origem'), await cookie()], ['maps', 'origem=maps']);
   await page.getByRole('link', { name: 'Ontem' }).click();
   await page.locator('.period-link.active', { hasText: 'Ontem' }).waitFor();
-  assert.equal(await field('De').inputValue(), param('de'));
+  assert.equal(await field('De').count(), 0);
+  assert.equal(await page.locator('input[name="de"]').inputValue(), param('de'));
   assert.equal(param('origem'), 'maps');
   assert.equal(await page.locator('.section-title').first().textContent(), 'Contatos 0');
   await page.getByRole('link', { name: 'Limpar' }).click();
   await row('Ana').waitFor();
-  assert.equal(await field('De').inputValue(), '');
+  assert.equal(await page.locator('input[name="de"]').inputValue(), '');
   assert.equal(await chosen(field('Filtrar por origem')), '');
   await inPlace();
 });
@@ -266,9 +267,10 @@ test('CFP-01 AC1, AC2, AC4: datas, etapa, primeira e última página também nã
   await page.getByRole('link', { name: 'Primeira página' }).click();
   await row('C01').waitFor();
   const day = new Date(Date.now() - 48 * 3_600_000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  await page.getByRole('button', { name: 'Personalizado' }).click();
   await field('De').fill(day);
   await field('até').fill(day);
-  await page.getByRole('button', { name: 'Pesquisar' }).click();
+  await page.getByRole('button', { name: 'Ver', exact: true }).click();
   await gone('C01');
   assert.deepEqual(await names(), ['Antigo']);
   assert.deepEqual([param('de'), param('ate')], [day, day]);

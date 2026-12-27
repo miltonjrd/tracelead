@@ -1,4 +1,5 @@
 // @jsxRuntime automatic
+import { useState } from 'react';
 import { PAGE_SIZE } from '../../../src/services/panel.js';
 import { listHref, type PanelDto } from '../../../src/services/panelView.js';
 import { ORIGEM_LABEL } from '../../../src/views/labels.js';
@@ -17,16 +18,25 @@ export const explicitHref = (href: string) => (href === '/painel' ? '/painel?q='
 
 const submit = (_: string, field: HTMLInputElement) => field.form?.requestSubmit();
 
-/** Search, filters and period shortcuts: a GET form and links. Choosing in the lists needs JavaScript. */
+const FORM = 'filtro-contatos';
+
+/**
+ * Search, filters and period shortcuts: a GET form and links. Choosing in the lists and opening the
+ * custom period need JavaScript.
+ */
 export function FilterBar({ filtros, etapas, atalhos, porPagina, sort, mostrados = filtros }: Props) {
   // The store's today, the latest date a period may take: the end of the shortcuts that run up to it.
   const today = atalhos.map((a) => a.ate).sort().at(-1);
   const filtered = !!(filtros.q || filtros.origem || filtros.etapa || filtros.de || filtros.ate);
   const link = (de: string, ate: string) =>
     explicitHref(listHref({ q: filtros.q, origem: filtros.origem as never, etapa: filtros.etapa, de, ate, size: porPagina, sort }, 1));
+  const shortcut = atalhos.find((a) => mostrados.de === a.de && mostrados.ate === a.ate);
+  const [picked, setPicked] = useState(false);
+  // A period that no shortcut covers is a custom one, so its dates are on screen.
+  const custom = picked || !shortcut;
   return (
     <>
-      <form className="search" method="get" action="/painel" role="search">
+      <form id={FORM} className="search" method="get" action="/painel" role="search">
         {/* The search has its own line, apart from the filters; it is the same form. */}
         <div className="mb-2 flex w-full gap-2">
           <label className="sr-only" htmlFor="busca">
@@ -69,12 +79,13 @@ export function FilterBar({ filtros, etapas, atalhos, porPagina, sort, mostrados
           <input type="hidden" name="etapa" value="" />
         )}
         <input type="hidden" name="por" value={porPagina === PAGE_SIZE ? '' : porPagina} />
-        <div className="search-period">
-          <label htmlFor="de">De</label>
-          <input id="de" className="min-h-10!" type="date" name="de" defaultValue={filtros.de} max={today} />
-          <label htmlFor="ate">até</label>
-          <input id="ate" className="min-h-10!" type="date" name="ate" defaultValue={filtros.ate} max={today} />
-        </div>
+        {/* With the dates closed, the search and the lists still keep the period of the shortcut. */}
+        {!custom && (
+          <>
+            <input type="hidden" name="de" defaultValue={filtros.de} />
+            <input type="hidden" name="ate" defaultValue={filtros.ate} />
+          </>
+        )}
         {sort && (
           <>
             <input type="hidden" name="ordem" value={sort.ordem} />
@@ -82,21 +93,35 @@ export function FilterBar({ filtros, etapas, atalhos, porPagina, sort, mostrados
           </>
         )}
         {filtered && (
-          <a className="btn btn-secondary min-h-10!" href="/painel?q=">
+          <a className="btn btn-secondary min-h-10!" href="/painel?q=" onClick={() => setPicked(false)}>
             Limpar
           </a>
         )}
       </form>
       <nav className="period-shortcuts" aria-label="Período">
         {atalhos.map((a) => {
-          const active = mostrados.de === a.de && mostrados.ate === a.ate;
+          const active = !custom && a === shortcut;
           return (
-            <a key={a.label} className={`period-link${active ? ' active' : ''}`} href={link(a.de, a.ate)} aria-current={active ? 'true' : undefined}>
+            <a key={a.label} className={`period-link${active ? ' active' : ''}`} href={link(a.de, a.ate)} aria-current={active ? 'true' : undefined} onClick={() => setPicked(false)}>
               {a.label}
             </a>
           );
         })}
+        <button type="button" className={`period-link${custom ? ' active' : ''} border-none cursor-pointer`} aria-pressed={custom} onClick={() => setPicked(true)}>
+          Personalizado
+        </button>
       </nav>
+      {custom && (
+        <div className="search-period period-custom">
+          <label htmlFor="de">De</label>
+          <input id="de" form={FORM} className="min-h-10!" type="date" name="de" defaultValue={filtros.de} max={today} />
+          <label htmlFor="ate">até</label>
+          <input id="ate" form={FORM} className="min-h-10!" type="date" name="ate" defaultValue={filtros.ate} max={today} />
+          <button className="btn btn-secondary min-h-10!" type="submit" form={FORM}>
+            Ver
+          </button>
+        </div>
+      )}
     </>
   );
 }

@@ -5,7 +5,7 @@ import type { WaitingDto } from '../../../src/services/adminView.js';
 import { LeadLine } from '../../lib/alerts/lead-line.js';
 import { POLL_MS } from './use-waiting-count.js';
 
-/** Counts and names only, one block per store, with nothing to act on and no sound. */
+/** One block per store, each lead with the way to its conversation, and no sound. */
 export function WaitingView({ data, reread }: { data: WaitingDto; reread: () => void }) {
   const again = useRef(reread);
   again.current = reread;
@@ -36,7 +36,7 @@ export function WaitingView({ data, reread }: { data: WaitingDto; reread: () => 
             <ul className="waiting-list">
               {store.leads.map((l) => (
                 <li key={l.contactId}>
-                  <LeadLine {...l} />
+                  <LeadLine quem={l.quem} telefone={l.telefone} espera={l.espera} conversa={`/admin/c/${store.id}/conversas/${l.conversationId}`} />
                 </li>
               ))}
             </ul>

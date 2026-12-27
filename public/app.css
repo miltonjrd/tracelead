@@ -173,7 +173,7 @@ pre {
   background: var(--surface-2);
   color: var(--text);
   font-weight: 500;
-  box-shadow: inset 3px 0 0 var(--primary);
+  /* box-shadow: inset 3px 0 0 var(--primary); */
 }
 
 @media (max-width: 760px) {
@@ -220,7 +220,7 @@ pre {
 
   .side-link.active {
     background: none;
-    box-shadow: inset 0 -2px 0 var(--primary);
+    /* box-shadow: inset 0 -2px 0 var(--primary); */
   }
 }
 
@@ -1014,7 +1014,9 @@ tbody tr:last-child td {
 /* Pending contacts: a low-density table, one roomy row per contact. */
 .contacts {
   width: 100%;
-  border-collapse: collapse;
+  /* Collapsed, the outer border is half cut away by `overflow: hidden` and the corners stay square. */
+  border-collapse: separate;
+  border-spacing: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1136,6 +1138,7 @@ tbody tr:last-child td {
     width: auto;
   }
 }
+
 /* Modal dialog (origem edit). */
 .origem-open {
   min-height: 0;
@@ -1354,7 +1357,7 @@ tbody tr:last-child td {
   max-width: 11rem;
 }
 
-/* Period filter: the two dates wrap as one block, with ready-made ranges under the form. */
+/* Period filter: ready-made ranges under the form, and the two dates of a custom one under them. */
 .search {
   flex-wrap: wrap;
 }
@@ -1390,7 +1393,22 @@ tbody tr:last-child td {
   font-size: 0.9rem;
 }
 
-.period-link.active {
+button.period-link {
+  min-height: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.period-custom {
+  flex-wrap: wrap;
+  margin: -8px 0 16px;
+}
+
+.period-link.active,
+button.period-link.active {
   background: var(--surface);
   color: var(--text);
   font-weight: 600;

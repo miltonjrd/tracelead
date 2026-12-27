@@ -8,16 +8,16 @@ export const POLL_MS = 30_000;
 
 /**
  * The number beside "Sem resposta", asked while the menu is open and silent: no sound, permission or
- * notification. `ask` is false where the screen itself brings the number.
+ * notification. `url` is null where the screen itself brings the number.
  */
-export function useWaitingCount(inicial: number, ask: boolean) {
+export function useWaitingCount(inicial: number, url: string | null) {
   const [count, setCount] = useState(inicial);
   useEffect(() => {
-    if (!ask) return;
+    if (url === null) return;
     let gone = false;
     const poll = async () => {
       try {
-        const res = await fetch('/admin/sem-resposta/estado', { cache: 'no-store', headers: { accept: 'application/json' } });
+        const res = await fetch(url, { cache: 'no-store', headers: { accept: 'application/json' } });
         // An expired session is redirected to the login page.
         if (res.status === 401 || (res.redirected && res.url.includes('/login'))) {
           setUnsaved(false);
@@ -39,6 +39,6 @@ export function useWaitingCount(inicial: number, ask: boolean) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', seen);
     };
-  }, [ask]);
+  }, [url]);
   return [count, setCount] as const;
 }

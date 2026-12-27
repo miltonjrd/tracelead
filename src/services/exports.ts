@@ -1,13 +1,19 @@
-import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { clicks, contacts, exports, sales, type Client } from '../db/schema.js';
 import { toCsv } from '../lib/csv.js';
-import { DAY_MS, localDateTime } from '../lib/time.js';
+import { DAY_MS, isoDateTime, localDateTime } from '../lib/time.js';
 
 export type ExportTipo = 'lead' | 'venda';
 
 // Google Ads rejects offline conversions for clicks older than 90 days.
 const CLICK_MAX_AGE_MS = 90 * DAY_MS;
+
+// R$ 0,01 is what gets typed when there is no price to give: it is not the value of a sale.
+const PLACEHOLDER_CENTS = 1;
+
+// The time zone of the Google Ads account the file is imported into.
+const ADS_TIMEZONE = 'America/Sao_Paulo';
 
 interface ClickIds {
   gclid: string | null;
@@ -71,7 +77,7 @@ function saleCandidates(db: Reader, clientId: number): Candidate[] {
     .from(sales)
     .innerJoin(contacts, eq(contacts.id, sales.contactId))
     .innerJoin(clicks, eq(clicks.id, contacts.clickId))
-    .where(and(eq(sales.clientId, clientId), isNull(sales.exportadaEm), hasClickId))
+    .where(and(eq(sales.clientId, clientId), isNull(sales.exportadaEm), ne(sales.valorCentavos, PLACEHOLDER_CENTS), hasClickId))
     .all()
     .map((r) => ({
       referenciaId: r.referenciaId,
@@ -109,7 +115,20 @@ export function exportStats(db: Db, clientId: number, now = Date.now()) {
       ),
     )
     .all();
-  return { lead: split('lead'), venda: split('venda'), anuncioSemIdentificador: semIdentificador?.leads ?? 0 };
+  // Sales that would go in the file if they had a real value. They stay pending, so a corrected one goes in the next.
+  const [semPreco] = db
+    .select({ vendas: sql<number>`count(*)` })
+    .from(sales)
+    .innerJoin(contacts, eq(contacts.id, sales.contactId))
+    .innerJoin(clicks, eq(clicks.id, contacts.clickId))
+    .where(and(eq(sales.clientId, clientId), isNull(sales.exportadaEm), eq(sales.valorCentavos, PLACEHOLDER_CENTS), hasClickId))
+    .all();
+  return {
+    lead: split('lead'),
+    venda: split('venda'),
+    anuncioSemIdentificador: semIdentificador?.leads ?? 0,
+    vendasSemPreco: semPreco?.vendas ?? 0,
+  };
 }
 
 export function createExportFile(
@@ -172,7 +191,7 @@ export async function listExportFiles(db: Db, clientId: number) {
     .orderBy(desc(sql`min(${exports.exportadoEm})`));
 }
 
-/** CSV in the layout of Google Ads' offline click-conversion import template. */
+/** CSV for the offline conversion import of Google Ads Data Manager. */
 export async function exportFileCsv(
   db: Db,
   client: Client,
@@ -186,19 +205,33 @@ export async function exportFileCsv(
     .orderBy(exports.conversaoEm);
   if (!rows.length) return null;
   const lines: (string | number | null)[][] = [
-    [`Parameters:TimeZone=${client.timezone}`],
-    ['Google Click ID', 'GBRAID', 'WBRAID', 'Conversion Name', 'Conversion Time', 'Conversion Value', 'Conversion Currency'],
+    [
+      'Google Click ID',
+      'GBRAID',
+      'WBRAID',
+      'Conversion Name',
+      'Conversion Time',
+      'Conversion Value',
+      'Conversion Currency',
+      'Order ID',
+      'Event Source',
+    ],
   ];
   for (const r of rows) {
     const venda = r.tipo === 'venda';
+    // Files generated before 0,01 was left out still hold those rows.
+    if (venda && r.valorCentavos === PLACEHOLDER_CENTS) continue;
     lines.push([
       r.gclid,
       r.gbraid,
       r.wbraid,
       venda ? names.venda : names.lead,
-      localDateTime(r.conversaoEm, client.timezone),
+      isoDateTime(r.conversaoEm, ADS_TIMEZONE),
       venda && r.valorCentavos !== null ? (r.valorCentavos / 100).toFixed(2) : '',
-      venda ? client.currency : '',
+      venda ? 'BRL' : '',
+      // The sale's (or contact's) own key: AUTOINCREMENT, so it is never handed out again.
+      `${r.tipo}-${r.referenciaId}`,
+      'other',
     ]);
   }
   return toCsv(lines);

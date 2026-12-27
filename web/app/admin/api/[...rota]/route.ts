@@ -8,6 +8,7 @@ import { connected } from '../../../../lib/admin.js';
 import { attendanceData, conversationAction, conversationAnswer, conversationsData, optionAction, optionsData, readingsData } from '../../../../lib/adminAnalysis.js';
 import { exportAction, exportsData, importedAction, systemAction, systemData, WORKER_FAILED } from '../../../../lib/adminSystem.js';
 import { adminFromRequest, guardWrite, json } from '../../../../lib/api.js';
+import { headerState } from '../../../../lib/connection.js';
 import { config, db } from '../../../../lib/db.js';
 import { ignoreStoreContact, pauseStore, resumeStore } from '../../../../lib/worker.js';
 
@@ -40,6 +41,8 @@ function screenAnswer(screen: string, rest: string[], query: URLSearchParams): (
     vendas: (c) => salesView(db(), c),
     exportacoes: exportsData,
     sistema: systemData,
+    'sem-resposta': (c) => waitingView(db(), connected, undefined, c.id),
+    whatsapp: (c) => headerState(db(), c, config().internalApi),
     atendimento: (c) => attendanceData(c, query),
     leituras: (c) => readingsData(c, query),
     'leituras/opcoes': optionsData,

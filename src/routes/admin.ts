@@ -15,8 +15,9 @@ export async function adminRoutes(app: FastifyInstance, opts: { db: Db; config: 
 
   const { loadClient } = adminKit(db);
 
-  app.get('/admin/sem-resposta/estado', async () => {
-    return { count: await waitingCount(db) };
+  app.get('/admin/sem-resposta/estado', async (req: FastifyRequest<{ Querystring: { loja?: string } }>) => {
+    const loja = Number(req.query.loja);
+    return { count: await waitingCount(db, Date.now(), Number.isSafeInteger(loja) && loja > 0 ? loja : undefined) };
   });
 
   app.get('/admin/c/:cid/exportacoes/:arquivo', async (req: Req, reply) => {

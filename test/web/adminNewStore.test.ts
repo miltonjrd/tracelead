@@ -34,29 +34,36 @@ async function fill(page: Page, name: string, username = '', timezone = 'America
   await field(page, 'Usuário de login (opcional)').fill(username);
 }
 
+const home = () => `/admin/c/${admin.client.id}`;
+const newStore = async (page: import('playwright').Page) => {
+  await page.locator('[data-select="cliente"]').click();
+  await page.getByRole('option', { name: '+ Novo cliente', exact: true }).click();
+};
+
 test('NAD-02 AC1 AC4: "Novo cliente", "Cancelar", voltar e avançar trocam a tela sem recarregar', async () => {
   const { page } = await admin.window();
-  await open(admin, page, '/admin?todos=1');
-  await page.getByRole('link', { name: 'Novo cliente' }).click();
+  await open(admin, page, home());
+  await newStore(page);
   await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
   assert.equal(address(page), '/admin/novo');
   assert.equal(await page.title(), 'Novo cliente · TraceLead');
   assert.equal(await page.locator('nav').count(), 0);
   assert.deepEqual(await typed(page), ['', 'America/Sao_Paulo', '', 'baileys', '']);
-  await page.getByRole('link', { name: 'Cancelar' }).click();
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
-  assert.equal(address(page), '/admin?todos=1');
   await page.goBack();
-  await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
+  await page.locator('h1', { hasText: /^Semana de / }).waitFor();
+  assert.equal(address(page), home());
   await page.goForward();
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
+  await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
   await inPlace(page);
+  await page.getByRole('link', { name: 'Cancelar' }).click();
+  await page.locator('h1', { hasText: /^Semana de / }).waitFor();
+  assert.equal(address(page), home());
 });
 
 test('NAD-02 AC15: criar com usuário mostra a senha uma única vez, em resposta sem cache', async () => {
   const { page } = await admin.window();
-  await open(admin, page, '/admin?todos=1');
-  await page.getByRole('link', { name: 'Novo cliente' }).click();
+  await open(admin, page, home());
+  await newStore(page);
   await fill(page, 'Padaria', 'Padaria');
   await field(page, 'ID da conta no Google Ads (opcional)').fill('111-222-3333');
   await choose(page.locator('[data-select="whatsappMode"]'), 'cloud');
@@ -76,7 +83,7 @@ test('NAD-02 AC15: criar com usuário mostra a senha uma única vez, em resposta
   await inPlace(page);
 
   await page.goBack();
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
+  await page.locator('h1', { hasText: /^Semana de / }).waitFor();
   await page.goForward();
   await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
   assert.ok(!(await page.content()).includes(password));

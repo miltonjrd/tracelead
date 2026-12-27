@@ -1,8 +1,9 @@
 import type { Db } from '../../src/db/client.js';
 import type { Client } from '../../src/db/schema.js';
 import { connectionHealth } from '../../src/services/connectionHealth.js';
+import { formatDateBr, localDate } from '../../src/lib/time.js';
 import { UNAVAILABLE_MESSAGE } from './view.js';
-import type { WorkerReply } from './worker.js';
+import { askWorker, type WorkerReply } from './worker.js';
 
 export interface ConnectionChip {
   tone: 'ok' | 'warn' | 'error';
@@ -26,4 +27,13 @@ export async function connectionChip(db: Db, client: Client, reply: WorkerReply)
     default:
       return { tone: 'error', label: 'WhatsApp desconectado' };
   }
+}
+
+/** Today where the store is, as the header writes it. */
+export const today = (timezone: string) => formatDateBr(localDate(Date.now(), timezone));
+
+/** What the header keeps up to date: the store's day and, for Baileys, the state of the connection. */
+export async function headerState(db: Db, client: Client, internalApi: Parameters<typeof askWorker>[0]) {
+  const chip = client.whatsappMode === 'baileys' ? await connectionChip(db, client, await askWorker(internalApi, client.id)) : null;
+  return { data: today(client.timezone), chip };
 }

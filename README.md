@@ -121,7 +121,7 @@ O webhook só processa clientes em modo `cloud`; para voltar ao QR: `update-clie
 
 **Conversões (upload manual no MVP):**
 1. Em Metas → Conversões, crie duas ações do tipo *Importação → cliques de anúncios*: **Lead WhatsApp** (sem valor) e **Venda WhatsApp** (com valor). Os nomes precisam ser iguais a `CONVERSION_NAME_LEAD` e `CONVERSION_NAME_VENDA`.
-2. Em Admin → Exportações, gere o arquivo, baixe, envie em Conversões → Uploads e marque como importado.
+2. Em Admin → Exportações, gere o arquivo, baixe, importe na Central de dados (Data Manager) e marque como importado.
 3. Antes do primeiro envio, compare o CSV com o modelo que o próprio Google Ads oferece para download (colunas e formato de data e fuso).
 
 **Gasto por campanha (API):**

@@ -95,7 +95,7 @@ export function NewStoreView({ data, update }: { data: CreatedStore | null; upda
           <button className="btn btn-primary" type="submit" disabled={busy}>
             Criar cliente
           </button>
-          <a className="btn btn-secondary" href="/admin?todos=1">
+          <a className="btn btn-secondary" href="/admin">
             Cancelar
           </a>
         </div>

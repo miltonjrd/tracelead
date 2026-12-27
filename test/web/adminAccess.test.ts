@@ -20,7 +20,7 @@ after(async () => {
   ctx.db.$client.close();
 });
 
-const PAGES = ['/admin', '/admin?todos=1', '/admin/novo', '/admin/c/1', '/admin/c/1/contatos', '/admin/c/1/vendas', '/admin/sem-resposta'];
+const PAGES = ['/admin', '/admin/novo', '/admin/c/1', '/admin/c/1/contatos', '/admin/c/1/vendas', '/admin/sem-resposta'];
 const API = ['/admin/api/lojas', '/admin/api/lojas/1/relatorio', '/admin/api/sem-resposta'];
 
 const sidOf = async (userId: number) => `${SESSION_COOKIE}=${await createSession(ctx.db, userId)}`;

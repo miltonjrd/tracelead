@@ -148,13 +148,13 @@ const ADMIN_SERVER = ['web/lib/admin.ts', 'web/lib/adminAnalysis.ts', 'web/lib/a
 
 /** What each of them takes from `src/services`: a rule written again would drop or add a name here. */
 const SERVICES: Record<string, string[]> = {
-  'web/lib/admin.ts': ['contactsView', 'findStore', 'reportView', 'salesView', 'storesView', 'waitingView'],
+  'web/lib/admin.ts': ['contactsView', 'findStore', 'reportView', 'salesView', 'waitingView'],
   'web/lib/adminAnalysis.ts': ['NOTE_MESSAGES', 'attendanceView', 'changeOption', 'conversationsView', 'findConversation', 'noteForm', 'optionsView', 'readingsView', 'saveNoteForm'],
   'web/lib/adminSystem.ts': ['SYSTEM_MESSAGES', 'exportsView', 'findStore', 'formFields', 'generateExport', 'markImported', 'saveGoogleAdsForm', 'systemView'],
   'web/app/admin/api/[...rota]/route.ts': [
     'ADMIN_MESSAGES', 'PanelError', 'contactsView', 'createStore', 'deleteSale', 'findStore', 'isOrigem', 'reportView', 'salesView', 'saveSale', 'setClientActive', 'setOrigem', 'siteSnippet', 'storesView', 'waitingView',
   ],
-  'web/app/admin/[[...tela]]/page.tsx': ['waitingCount'],
+  'web/app/admin/[[...tela]]/page.tsx': ['storesView', 'waitingCount'],
 };
 
 /** The names a source takes from `src/` as values, by whether they come from the services. */

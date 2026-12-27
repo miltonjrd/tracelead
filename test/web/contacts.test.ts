@@ -150,9 +150,11 @@ test('NPC-01 AC4: busca, origem, etapa, atalho e De/até listam só os que casam
   assert.equal(await page.locator('.period-link.active').textContent(), 'Ontem');
   const yesterday = param('de')!;
   await go(() => page.getByRole('link', { name: 'Limpar' }).click());
+  assert.equal(await page.getByLabel('De', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Personalizado' }).click();
   await page.getByLabel('De', { exact: true }).fill(yesterday);
   await page.getByLabel('até').fill(yesterday);
-  await go(() => page.getByRole('button', { name: 'Pesquisar' }).click());
+  await go(() => page.getByRole('button', { name: 'Ver', exact: true }).click());
   assert.deepEqual([param('de'), param('ate')], [yesterday, yesterday]);
   assert.deepEqual(await names(), ['Caio']);
   await go(() => page.getByRole('link', { name: 'Limpar' }).click());

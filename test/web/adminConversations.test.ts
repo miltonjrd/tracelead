@@ -51,7 +51,7 @@ test('NAR-01 AC18: Conversas mostra o menu de hoje com "Conversas" marcado, o fi
   const [ana] = await three();
   const page = await screen();
   assert.equal(await page.title(), 'Conversas · TraceLead');
-  assert.equal(await page.locator('nav.side-nav a').count(), 10);
+  assert.equal(await page.locator('nav.side-nav a').count(), 9);
   assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Conversas']);
   assert.deepEqual(await page.locator('main thead th').allTextContents(), ['Contato', 'Origem', 'Resultado', 'Ficha', 'Primeiro contato', 'Última mensagem', 'Falou por último']);
   assert.deepEqual(await names(page), ['Ana', 'Bia', 'Caio']);
@@ -64,12 +64,14 @@ test('NAR-01 AC18: Conversas mostra o menu de hoje com "Conversas" marcado, o fi
   await inPlace(page);
 });
 
-test('NAR-02 AC2: "Filtrar", "Limpar filtros", "Sortear conversas", voltar e avançar mostram o resultado sem recarregar, com o pedido no endereço', async () => {
+test('NAR-02 AC2: a busca, os filtros, "Limpar filtros", "Sortear conversas", voltar e avançar mostram o resultado sem recarregar, com o pedido no endereço', async () => {
   await three();
   const page = await screen();
   await page.getByLabel('Buscar telefone ou nome').fill('Bia');
+  await page.getByRole('button', { name: 'Pesquisar' }).click();
+  await rows(page, ['Bia']);
   await choose(page.getByLabel('Origem'), 'anuncio');
-  await page.getByRole('button', { name: 'Filtrar' }).click();
+  await until(() => search(page).get('origem'), 'anuncio');
   await rows(page, ['Bia']);
   assert.deepEqual([search(page).get('q'), search(page).get('origem'), search(page).has('acao'), search(page).has('amostra')], ['Bia', 'anuncio', false, false]);
   assert.deepEqual([await page.getByLabel('Buscar telefone ou nome').inputValue(), await chosen(page.getByLabel('Origem'))], ['Bia', 'anuncio']);
@@ -89,6 +91,40 @@ test('NAR-02 AC2: "Filtrar", "Limpar filtros", "Sortear conversas", voltar e ava
   await page.goBack();
   await shows(page, 'da mais recente para a mais antiga');
   assert.equal(address(page), base);
+  await inPlace(page);
+});
+
+test('um filtro vale assim que muda, sem botão "Filtrar", e o campo continua com o foco', async () => {
+  await three();
+  const page = await screen();
+  assert.equal(await page.getByRole('button', { name: 'Filtrar' }).count(), 0);
+  const period = page.getByLabel('Período da última mensagem');
+  const from = page.getByLabel('De', { exact: true });
+  const to = page.getByLabel('até', { exact: true });
+  assert.equal(await from.count(), 0);
+  await choose(period, '7 dias');
+  await until(() => search(page).has('de') && search(page).has('ate'), true);
+  await rows(page, ['Ana', 'Bia', 'Caio']);
+  await choose(period, 'Hoje');
+  await until(() => search(page).get('de') !== null && search(page).get('de') === search(page).get('ate'), true);
+  assert.equal(await chosen(period), 'Hoje');
+  await choose(period, '7 dias');
+  await until(() => search(page).get('de') !== search(page).get('ate'), true);
+  // Another filter keeps the period.
+  const week = [search(page).get('de'), search(page).get('ate')];
+  await choose(page.getByLabel('Origem'), 'anuncio');
+  await until(() => search(page).get('origem'), 'anuncio');
+  assert.deepEqual([search(page).get('de'), search(page).get('ate'), await chosen(period)], [...week, '7 dias']);
+  await choose(period, 'personalizado');
+  await from.fill('2000-01-01');
+  await until(() => search(page).get('de'), '2000-01-01');
+  assert.equal(await from.evaluate((field) => field === document.activeElement), true);
+  await to.fill('2000-01-02');
+  await rows(page, []);
+  assert.equal(await chosen(period), 'personalizado');
+  await page.getByRole('link', { name: 'Limpar filtros' }).click();
+  await rows(page, ['Ana', 'Bia', 'Caio']);
+  assert.deepEqual([await chosen(period), await from.count()], ['', 0]);
   await inPlace(page);
 });
 
@@ -185,9 +221,9 @@ test('NAR-02 AC4 AC6: enquanto lê há um skeleton com o menu, e outro destino a
   const page = await screen();
   const held = await hold(page, '**/admin/api/lojas/*/conversas?**');
   await page.getByLabel('Buscar telefone ou nome').fill('Bia');
-  await page.getByRole('button', { name: 'Filtrar' }).click();
+  await page.getByLabel('Buscar telefone ou nome').press('Enter');
   await page.locator('.skeleton').waitFor();
-  assert.equal(await page.locator('nav.side-nav a').count(), 10);
+  assert.equal(await page.locator('nav.side-nav a').count(), 9);
   await page.locator('nav').getByRole('link', { name: 'Leituras' }).click();
   await page.locator('main h1', { hasText: 'Leituras' }).waitFor();
   await held.release();

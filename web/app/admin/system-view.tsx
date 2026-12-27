@@ -2,6 +2,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import type { RunDto, SystemDto, WhatsAppCardDto } from '../../../src/services/adminSystemView.js';
+import type { StoresDto } from '../../../src/services/adminView.js';
 import { Flash } from './flash.js';
 import { useActions } from './use-actions.js';
 
@@ -110,7 +111,7 @@ function WhatsAppCard({ w, busy, disconnect }: { w: WhatsAppCardDto; busy: boole
   );
 }
 
-export function SystemView({ data, update, reread }: { data: SystemDto; update: (next: SystemDto) => void; reread: () => void }) {
+export function SystemView({ data, update, reread, stores }: { data: SystemDto; update: (next: SystemDto) => void; reread: () => void; stores: (lojas: StoresDto['lojas']) => void }) {
   // One per form, so that what a write brings never touches what is typed in the others.
   const [ads, setAds] = useState<Typed>({});
   const [analysis, setAnalysis] = useState<Typed>({});
@@ -123,6 +124,14 @@ export function SystemView({ data, update, reread }: { data: SystemDto; update: 
     if (reply?.status !== 200) return false;
     update(reply.body);
     return true;
+  }
+
+  /** The answer carries the list of stores, also when the worker failed after the change was stored. */
+  async function toggle() {
+    const reply = await run('ativa', `lojas/${data.loja.id}/${data.ativa ? 'desativar' : 'ativar'}`, {});
+    if (!reply?.body.lojas) return;
+    stores(reply.body.lojas);
+    reread();
   }
 
   const text = (typed: Typed, set: typeof setAds, name: string, saved: string) => ({
@@ -362,6 +371,15 @@ export function SystemView({ data, update, reread }: { data: SystemDto; update: 
         </div>
         <p className="small muted">Roda todo dia às 3h.</p>
         <Runs runs={data.backups} />
+      </section>
+
+      <section className="card">
+        <div className="contact-head">
+          <h3>Cliente {!data.ativa && <span className="badge badge-warn">Desativado</span>}</h3>
+          <button className="btn btn-secondary btn-small" type="button" disabled={busy.has('ativa')} onClick={() => void toggle()}>
+            {data.ativa ? 'Desativar' : 'Reativar'}
+          </button>
+        </div>
       </section>
     </>
   );

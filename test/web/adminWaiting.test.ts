@@ -30,7 +30,7 @@ const groups = (page: Page) =>
   page.locator('#sem-resposta section').evaluateAll((all) => all.map((s) => [s.querySelector('h2')!.firstChild!.textContent!.trim(), [...s.querySelectorAll('li strong')].map((n) => n.textContent)]));
 const badge = (page: Page) => page.locator('#alert-count');
 
-test('NAD-01 AC15: o menu tem "Clientes" e "Sem resposta" marcado, com o total, e os grupos vêm por loja', async () => {
+test('NAD-01 AC15: o menu tem "Sem resposta" marcado, com o total, e os grupos vêm por loja', async () => {
   const b = await alertStore(admin.db, await createClient(admin.db, { name: 'Loja B' }));
   await lead(a, 'Nova A', 40);
   await lead(a, 'Antiga A', 90);
@@ -39,17 +39,21 @@ test('NAD-01 AC15: o menu tem "Clientes" e "Sem resposta" marcado, com o total, 
   await open(admin, page, '/admin/sem-resposta');
   assert.equal(await page.title(), 'Sem resposta · TraceLead');
   assert.deepEqual(await page.locator('nav a').evaluateAll((all) => all.map((x) => [x.getAttribute('href'), x.firstChild!.textContent, x.getAttribute('aria-current')])), [
-    ['/admin?todos=1', 'Clientes', null],
     ['/admin/sem-resposta', 'Sem resposta', 'page'],
   ]);
   assert.equal(await badge(page).textContent(), '3');
   assert.deepEqual(await groups(page), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
   const antiga = page.locator('#sem-resposta li', { hasText: 'Antiga A' });
   assert.match((await antiga.locator('> span').textContent())!, /^Antiga A \(11\) [\d-]+ espera há 1 h 30 min$/);
-  const chat = antiga.getByRole('link', { name: 'Abrir no WhatsApp' });
-  assert.match((await chat.getAttribute('href'))!, /^https:\/\/web\.whatsapp\.com\/send\?phone=55\d+$/);
-  assert.equal(await chat.getAttribute('target'), 'whatsapp-web');
+  assert.equal(await page.getByRole('link', { name: 'Abrir no WhatsApp' }).count(), 0);
   assert.equal(await page.locator('main button, [data-alert-controls], [data-alert-enable], [data-alert-gesture]').count(), 0);
+  const chat = antiga.getByRole('link', { name: 'Abrir conversa' });
+  const href = (await chat.getAttribute('href'))!;
+  assert.match(href, new RegExp(`^/admin/c/${a.id}/conversas/\\d+$`));
+  await chat.click();
+  await page.locator('main h1', { hasText: 'Antiga A' }).waitFor();
+  assert.equal(address(page), href);
+  await inPlace(page);
 });
 
 test('NAD-01 AC15: loja desconectada leva o aviso, e as lojas sem alerta vêm com o motivo e o link de "Sistema"', async () => {
@@ -73,6 +77,25 @@ test('NAD-01 AC15: loja desconectada leva o aviso, e as lojas sem alerta vêm co
   } finally {
     admin.sessions.pause(a.id);
   }
+});
+
+test('"Sem resposta" aberta de uma loja mostra e conta só os leads dela', async () => {
+  const b = await alertStore(admin.db, await createClient(admin.db, { name: 'Loja B' }));
+  await lead(a, 'Nova A', 40);
+  await lead(b, 'Marina B', 90);
+  const { page } = await admin.window();
+  await open(admin, page, `/admin/c/${b.id}`);
+  await badge(page).filter({ hasText: '1' }).waitFor();
+  await page.getByRole('link', { name: 'Sem resposta' }).click();
+  await page.locator('#sem-resposta li', { hasText: 'Marina B' }).waitFor();
+  assert.equal(address(page), `/admin/c/${b.id}/sem-resposta`);
+  assert.deepEqual(await groups(page), [['Loja B', ['Marina B']]]);
+  assert.equal(await badge(page).textContent(), '1');
+  assert.equal(await page.locator('nav a[aria-current="page"]').getAttribute('href'), `/admin/c/${b.id}/sem-resposta`);
+  await inPlace(page);
+  await page.reload();
+  await page.locator('#sem-resposta li', { hasText: 'Marina B' }).waitFor();
+  assert.deepEqual(await groups(page), [['Loja B', ['Marina B']]]);
 });
 
 test('NAD-02 AC20: a lista e a contagem se atualizam a cada 30 s, sem som nem permissão, sem skeleton', async () => {
@@ -105,7 +128,7 @@ test('NAD-02 AC1 AC19: o menu leva à página sem recarregar, e a sessão vencid
   await open(admin, page, `/admin/c/${a.id}`);
   await page.getByRole('link', { name: 'Sem resposta' }).click();
   await page.locator('#sem-resposta li', { hasText: 'Carla' }).waitFor();
-  assert.equal(address(page), '/admin/sem-resposta');
+  assert.equal(address(page), `/admin/c/${a.id}/sem-resposta`);
   await inPlace(page);
   await admin.db.delete(sessions).where(eq(sessions.userId, admin.adminId));
   await page.clock.runFor(30_500);

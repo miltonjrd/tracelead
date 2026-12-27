@@ -55,7 +55,7 @@ async function screen() {
 test('NAR-01 AC18: Sistema aparece no menu de hoje, com "Sistema" marcado e o título', async () => {
   const page = await screen();
   assert.equal(await page.title(), 'Sistema · TraceLead');
-  assert.equal(await page.locator('nav.side-nav a').count(), 10);
+  assert.equal(await page.locator('nav.side-nav a').count(), 9);
   assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Sistema']);
 });
 

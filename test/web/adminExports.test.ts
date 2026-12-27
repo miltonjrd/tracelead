@@ -52,8 +52,7 @@ test('NAR-01 AC18: o menu de Exportações tem os itens, a ordem, os destinos, o
   const c = `/admin/c/${admin.client.id}`;
   const items = await page.locator('nav.side-nav a').evaluateAll((links) => links.map((a) => [a.getAttribute('href'), a.firstChild!.textContent!.trim(), a.getAttribute('aria-current')]));
   assert.deepEqual(items, [
-    ['/admin?todos=1', 'Clientes', null],
-    ['/admin/sem-resposta', 'Sem resposta', null],
+    [`${c}/sem-resposta`, 'Sem resposta', null],
     [c, 'Relatório', null],
     [`${c}/atendimento`, 'Atendimento', null],
     [`${c}/conversas`, 'Conversas', null],
@@ -74,7 +73,7 @@ test('NAR-01 AC19: sem arquivo nem nada pronto, os textos de hoje e o botão des
   assert.equal(await generate(page).isDisabled(), true);
   assert.equal(await generate(page, 'Vendas').isDisabled(), true);
   const text = (await page.locator('main').textContent())!;
-  assert.match(text, /Gere o arquivo, baixe e envie em Google Ads → Metas → Conversões → Uploads\. Depois marque como importado\./);
+  assert.match(text, /Gere o arquivo, baixe e importe na Central de dados do Google Ads \(Data Manager\)\. Depois marque como importado\./);
   assert.match(text, /Conversões com gbraid ou wbraid exigem que a ação de conversão no Google Ads esteja com a contagem em “Todas”\./);
   assert.doesNotMatch(text, /sem identificador de clique/);
   await adLead(null);
@@ -264,11 +263,11 @@ test('NAR-01 AC20: sem sessão de administrador, o endereço da tela recusa com 
   }
 });
 
-test('NAR-01 AC21: loja que não existe responde 404 com a lista de clientes', async () => {
+test('NAR-01 AC21: loja que não existe responde 404 com o aviso', async () => {
   const { page } = await admin.window();
   const res = await page.goto(`${admin.proxy.url}/admin/c/999999/exportacoes`);
   assert.equal(res!.status(), 404);
-  await h1(page, 'Clientes');
+  await h1(page, 'Cliente não encontrado');
   assert.equal(await page.getByText('Arquivos gerados').count(), 0);
 });
 

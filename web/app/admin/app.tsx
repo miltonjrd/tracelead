@@ -6,6 +6,7 @@ import type { AttendanceDto, OptionsDto, ReadingsDto } from '../../../src/servic
 import type { ConversationDto } from '../../../src/services/conversationContent.js';
 import type { ConversationsDto } from '../../../src/services/conversationScreens.js';
 import type { ContactsDto, ReportDto, SalesDto, StoresDto, WaitingDto } from '../../../src/services/adminView.js';
+import { TopHeader } from '../../lib/top-header.js';
 import { RETRY_MS, toLogin } from '../painel/use-contacts.js';
 import { AttendanceView } from './attendance-view.js';
 import { ContactsView } from './contacts-view.js';
@@ -13,7 +14,7 @@ import { ConversationMissing, ConversationView } from './conversation-view.js';
 import { ConversationsView } from './conversations-view.js';
 import { ExportsView } from './exports-view.js';
 import { keepList } from './last-list.js';
-import { AdminMenu } from './menu.js';
+import { AdminMenu, waitingFeed } from './menu.js';
 import { NewStoreView, type CreatedStore } from './new-store-view.js';
 import { OptionsView } from './options-view.js';
 import { ReadingsView } from './readings-view.js';
@@ -21,7 +22,7 @@ import { ReportView } from './report-view.js';
 import { apiPath, parseRoute, TITLES, type Route } from './routes.js';
 import { SalesView } from './sales-view.js';
 import { ScreenSkeleton } from './skeleton.js';
-import { StoresView } from './stores-view.js';
+import { StorePicker } from './store-picker.js';
 import { SystemView } from './system-view.js';
 import { mayLeave, setUnsaved } from './unsaved.js';
 import { useWaitingCount } from './use-waiting-count.js';
@@ -31,7 +32,7 @@ export interface Screen {
   route: Route;
   /** Undefined while it is being read. */
   data: unknown;
-  /** The address names a store that does not exist, and `data` is the list of the ones that do; or a conversation that does not. */
+  /** The address names a store or a conversation that does not exist. */
   missing?: boolean;
   /** Another page of the same conversation is being read: what is on screen stays. */
   pending?: boolean;
@@ -49,6 +50,10 @@ const sameList = (screen: Screen, to: Route) =>
 export interface AdminProps {
   inicial: Screen;
   usuario: string;
+  /** Every store, for the choice under the logo. */
+  lojas: StoresDto['lojas'];
+  /** Today, until the header reads the day of the open store. */
+  hoje: string;
   /** The number of leads without an answer, as the server read it. */
   espera: number;
 }
@@ -57,7 +62,8 @@ export interface AdminProps {
  * Every migrated admin screen: moving between them changes the address and reads from `/admin/api/`
  * without loading a page. The skeleton, the silent retry and dropping the older reading live only here.
  */
-export function AdminApp({ inicial, usuario, espera }: AdminProps) {
+export function AdminApp({ inicial, usuario, hoje, espera, lojas: first }: AdminProps) {
+  const [lojas, setLojas] = useState(first);
   // The server brings null for a conversation it could not read yet: the same wait as any reading.
   const unread = inicial.data === null && apiPath(inicial.route) !== null;
   const [screen, setScreen] = useState<Screen & { seq: number }>({ ...inicial, data: unread ? undefined : inicial.data, seq: 0 });
@@ -99,8 +105,6 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
           return setScreen({ route, seq: mine, data: body, missing: true });
         }
         if (!res.ok) throw new Error(String(res.status));
-        const only = route.tela === 'lojas' && !route.todos ? (body as StoresDto).unica : null;
-        if (only !== null) return go(`/admin/c/${only}`, 'replace');
         reading.current = false;
         setScreen((now) => ({ route, seq: mine, data: body, aviso: now.seq === mine ? now.aviso : undefined }));
       } catch {
@@ -182,7 +186,11 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
     setScreen((now) => (now.seq === screen.seq ? { ...now, route: { ...route, query: query.toString() } } : now));
   }, [screen]);
 
-  const created = screen.route.tela === 'novo' && screen.data;
+  const created = screen.route.tela === 'novo' && (screen.data as CreatedStore | null | undefined);
+  // A store just created, or the list an answer brought, is what the choice under the logo offers.
+  useEffect(() => {
+    if (created) setLojas((now) => (now.some((l) => l.id === created.loja.id) ? now : [...now, { ...created.loja, ativa: true }]));
+  }, [created]);
   const title = screen.missing ? 'Não encontrado' : created ? 'Cliente criado' : TITLES[screen.route.tela];
   useEffect(() => {
     document.title = `${title} · TraceLead`;
@@ -190,13 +198,17 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
 
   // The same screens that have a menu today: the list, "Novo cliente" and the 404 have none.
   // The options of the reading note are under "Conversas" in the menu.
-  const store = 'id' in screen.route && !screen.missing ? { id: screen.route.id, section: screen.route.tela === 'opcoes' || screen.route.tela === 'conversa' ? ('conversas' as const) : screen.route.tela } : null;
-  const [waiting, setWaiting] = useWaitingCount(espera, store !== null);
+  const store = 'id' in screen.route && screen.route.id !== undefined && !screen.missing ? { id: screen.route.id, section: screen.route.tela === 'opcoes' || screen.route.tela === 'conversa' ? ('conversas' as const) : screen.route.tela } : null;
+  const [waiting, setWaiting] = useWaitingCount(espera, store && screen.route.tela !== 'espera' ? waitingFeed(store.id) : null);
   // "Sem resposta" brings the number with its own list.
-  const total = screen.route.tela === 'espera' ? (screen.data as WaitingDto | undefined)?.total : undefined;
+  const total = screen.route.tela === 'espera' && !screen.missing ? (screen.data as WaitingDto | undefined)?.total : undefined;
   useEffect(() => {
     if (total !== undefined) setWaiting(total);
   }, [total]);
+
+  const section = screen.route.tela;
+  /** The same screen in another store; what belongs to one store alone goes to its list. */
+  const path = section === 'espera' ? '/sem-resposta' : section === 'relatorio' || section === 'novo' ? '' : section === 'conversa' ? '/conversas' : section === 'opcoes' ? '/leituras/opcoes' : `/${section}`;
 
   /** A plain click on a link to a migrated screen stays on this page. */
   function click(e: MouseEvent) {
@@ -255,21 +267,22 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
   function view() {
     if (screen.data === undefined) return <ScreenSkeleton tela={screen.route.tela} title={TITLES[screen.route.tela]} />;
     if (screen.route.tela === 'novo') return <NewStoreView data={screen.data as CreatedStore | null} update={update} />;
-    if (screen.route.tela === 'espera') return <WaitingView data={screen.data as WaitingDto} reread={reread} />;
+    if (screen.route.tela === 'espera' && !screen.missing) return <WaitingView data={screen.data as WaitingDto} reread={reread} />;
     if (!screen.missing) {
       if (screen.route.tela === 'relatorio') return <ReportView data={screen.data as ReportDto} />;
       if (screen.route.tela === 'contatos') return <ContactsView data={screen.data as ContactsDto} reread={reread} />;
       if (screen.route.tela === 'vendas') return <SalesView data={screen.data as SalesDto} update={update} reread={reread} />;
       if (screen.route.tela === 'exportacoes') return <ExportsView data={screen.data as ExportsDto} update={update} reread={reread} />;
-      if (screen.route.tela === 'sistema') return <SystemView data={screen.data as SystemDto} update={update} reread={reread} />;
+      if (screen.route.tela === 'sistema') return <SystemView data={screen.data as SystemDto} update={update} reread={reread} stores={setLojas} />;
       if (screen.route.tela === 'atendimento') return <AttendanceView data={screen.data as AttendanceDto} go={push} />;
       if (screen.route.tela === 'leituras') return <ReadingsView data={screen.data as ReadingsDto} go={push} />;
       if (screen.route.tela === 'opcoes') return <OptionsView data={screen.data as OptionsDto} update={update} reread={reread} />;
       if (screen.route.tela === 'conversas') return <ConversationsView data={screen.data as ConversationsDto} aviso={screen.aviso} loading={!!screen.pending} go={push} />;
       if (screen.route.tela === 'conversa') return <ConversationView data={screen.data as ConversationDto} loading={!!screen.pending} patch={patch} reread={reread} ignored={ignored} />;
     }
-    if (screen.route.tela === 'conversa' && !(screen.data as { lojas?: unknown }).lojas) return <ConversationMissing />;
-    return <StoresView data={screen.data as StoresDto} update={update} reread={reread} />;
+    // A conversation that is not there answers without the list of stores.
+    if (screen.route.tela === 'conversa' && screen.data && !(screen.data as { lojas?: unknown }).lojas) return <ConversationMissing />;
+    return <h1>Cliente não encontrado</h1>;
   }
 
   return (
@@ -279,20 +292,15 @@ export function AdminApp({ inicial, usuario, espera }: AdminProps) {
           <img src="/static/icon.svg" alt="" width={24} height={24} />
           TraceLead
         </a>
+        <StorePicker lojas={lojas} value={store?.id ?? ''} path={path} go={push} />
         {(store || screen.route.tela === 'espera') && <AdminMenu store={store} waiting={total ?? waiting} />}
-        <form method="post" action="/logout" className="logout">
-          <span className="muted">{usuario}</span>
-          <a className="btn-link" href="/senha">
-            Trocar senha
-          </a>
-          <button className="btn-link" type="submit">
-            Sair
-          </button>
-        </form>
       </aside>
-      <main className="container" key={screen.seq}>
-        {view()}
-      </main>
+      <div className="min-w-0">
+        <TopHeader url={store && `/admin/api/lojas/${encodeURIComponent(store.id)}/whatsapp`} nome={usuario} data={hoje} />
+        <main className="container" key={screen.seq}>
+          {view()}
+        </main>
+      </div>
     </div>
   );
 }

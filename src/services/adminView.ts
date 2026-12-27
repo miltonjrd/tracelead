@@ -3,7 +3,7 @@
 import { and, desc, eq, gte } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { clicks, clients, contacts, ORIGENS, type Client, type Contact, type Origem } from '../db/schema.js';
-import { centsToInput, formatMoney, formatPhone, whatsappWebLink } from '../lib/format.js';
+import { centsToInput, formatMoney, formatPhone } from '../lib/format.js';
 import { addDays, DAY_MS, formatDateBr, isIsoDate, localDate, localDateTime, weekStart } from '../lib/time.js';
 import { noAlertReason } from './alertFeed.js';
 import { formatSpan } from '../views/conversations.js';
@@ -225,20 +225,21 @@ export async function salesView(db: Db, client: Client, now = Date.now()): Promi
 
 // ---- leads without an answer ----
 
-/** The stores and, for the ones with any, their overdue leads. */
-export async function waitingStores(db: Db, now = Date.now()) {
-  const stores = await listStores(db);
+/** The stores, or only the one asked for, and, for the ones with any, their overdue leads. */
+export async function waitingStores(db: Db, now = Date.now(), loja?: number) {
+  const all = await listStores(db);
+  const stores = loja === undefined ? all : all.filter((c) => c.id === loja);
   return { stores, groups: await overdueByStore(db, stores, now) };
 }
 
 /** The number beside "Sem resposta" in the admin menu. */
-export async function waitingCount(db: Db, now = Date.now()): Promise<number> {
-  return countLeads((await waitingStores(db, now)).groups);
+export async function waitingCount(db: Db, now = Date.now(), loja?: number): Promise<number> {
+  return countLeads((await waitingStores(db, now, loja)).groups);
 }
 
 export interface WaitingDto {
   total: number;
-  lojas: { id: number; nome: string; total: number; aviso: string | null; leads: { contactId: number; quem: string; telefone: string; whatsapp: string; espera: string }[] }[];
+  lojas: { id: number; nome: string; total: number; aviso: string | null; leads: { contactId: number; quem: string; telefone: string; conversationId: number; espera: string }[] }[];
   /** What the screen says when `lojas` is empty. */
   vazio: string;
   /** "Lojas sem alerta": each links to its "Sistema". */
@@ -246,8 +247,8 @@ export interface WaitingDto {
 }
 
 /** `connected` is asked only about the stores that have someone waiting. */
-export async function waitingView(db: Db, connected: (client: Client) => boolean | Promise<boolean>, now = Date.now()): Promise<WaitingDto> {
-  const { stores, groups } = await waitingStores(db, now);
+export async function waitingView(db: Db, connected: (client: Client) => boolean | Promise<boolean>, now = Date.now(), loja?: number): Promise<WaitingDto> {
+  const { stores, groups } = await waitingStores(db, now, loja);
   return {
     total: countLeads(groups),
     lojas: await Promise.all(
@@ -256,7 +257,7 @@ export async function waitingView(db: Db, connected: (client: Client) => boolean
         nome: client.name,
         total: leads.length,
         aviso: (await connected(client)) ? null : 'WhatsApp desconectado: a lista pode estar desatualizada.',
-        leads: leads.map((l) => ({ contactId: l.contactId, quem: l.name ?? formatPhone(l.phone), telefone: formatPhone(l.phone), whatsapp: whatsappWebLink(l.phone), espera: `espera há ${formatSpan(now - l.startAt)}` })),
+        leads: leads.map((l) => ({ contactId: l.contactId, quem: l.name ?? formatPhone(l.phone), telefone: formatPhone(l.phone), conversationId: l.conversationId, espera: `espera há ${formatSpan(now - l.startAt)}` })),
       })),
     ),
     vazio: 'Nenhum lead sem resposta acima do prazo.',

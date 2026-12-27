@@ -98,10 +98,10 @@ test('NAR-01 AC18: a conversa mostra o menu de hoje com "Conversas" marcado e a 
   await addLead(admin.db, admin.client, [['c', Date.now() - 90 * MIN]], { name: 'Sem Resposta' });
   for (const path of [`${store}/conversas`, c.path]) {
     const page = await screen(path);
-    assert.equal(await page.locator('nav.side-nav a').count(), 10, path);
+    assert.equal(await page.locator('nav.side-nav a').count(), 9, path);
     assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Conversas'], path);
     const nav = page.locator('nav.side-nav');
-    assert.deepEqual([await nav.getAttribute('data-alert-feed'), await nav.getAttribute('data-alert-silent')], ['/admin/sem-resposta/estado', ''], path);
+    assert.deepEqual([await nav.getAttribute('data-alert-feed'), await nav.getAttribute('data-alert-silent')], [`/admin/sem-resposta/estado?loja=${admin.client.id}`, ''], path);
     // The conversation of `talk` waits too, so there are two.
     await until(() => page.locator('#alert-count').textContent(), '2');
     for (const mark of ['[data-alert-controls]', '[data-alert-enable]', '[data-alert-gesture]']) assert.equal(await page.locator(mark).count(), 0, `${path} ${mark}`);
@@ -271,7 +271,7 @@ test('NAR-02 AC5: com o worker fora a conversa fica no skeleton e aparece quando
     await page.goto(`${admin.proxy.url}${c.path}`);
     await page.locator('.skeleton').waitFor();
     assert.equal(await page.getByText(SECRET).count(), 0);
-    assert.equal(await page.locator('nav.side-nav a').count(), 10);
+    assert.equal(await page.locator('nav.side-nav a').count(), 9);
   } finally {
     await admin.startWorker();
   }
@@ -447,7 +447,10 @@ test('NAR-04 AC6: link, menu e voltar com a ficha não salva perguntam; cancelar
   const leaving = [
     () => page.getByRole('link', { name: '← Conversas' }).click(),
     () => page.locator('nav').getByRole('link', { name: 'Leituras' }).click(),
-    () => page.getByRole('link', { name: 'Trocar senha' }).click(),
+    async () => {
+      await page.locator('header summary').click();
+      await page.getByRole('link', { name: 'Trocar senha' }).click();
+    },
     () => page.evaluate('history.back()'),
   ];
   for (const [i, leave] of leaving.entries()) {

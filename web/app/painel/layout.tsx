@@ -8,7 +8,7 @@ import { AlertsProvider, SoundBlockedNote } from '../../lib/alerts/alerts-provid
 import { cssUrl } from '../../lib/assets.js';
 import { db } from '../../lib/db.js';
 import { requireStore } from '../../lib/session.js';
-import { PanelHeader } from './header.js';
+import { TopHeader } from '../../lib/top-header.js';
 import { PanelNav } from './nav.js';
 
 /** Menu, header and stylesheet of every Next screen under /painel; the screens bring their own `main`. */
@@ -33,7 +33,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
           <SoundBlockedNote />
         </aside>
         <div className="min-w-0">
-          <PanelHeader store={client.name} usuario={user?.username ?? ''} data={formatDateBr(localDate(now, client.timezone))} />
+          <TopHeader url="/painel/api/whatsapp" nome={client.name} usuario={user?.username ?? ''} data={formatDateBr(localDate(now, client.timezone))} />
           <div className="container">{children}</div>
         </div>
       </div>

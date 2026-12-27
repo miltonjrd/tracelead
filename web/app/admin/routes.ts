@@ -2,7 +2,6 @@
 // answered by Fastify with a full load.
 
 export type Route =
-  | { tela: 'lojas'; todos: boolean }
   | { tela: 'novo' }
   | { tela: 'relatorio'; id: string; semana: string | null }
   | { tela: 'contatos'; id: string; filtro: string | null }
@@ -16,15 +15,17 @@ export type Route =
   /** `query` is the filters and page of the address, the drawn sample or the draw asked for. */
   | { tela: 'conversas'; id: string; query: string }
   | { tela: 'conversa'; id: string; conversa: string; pagina: string | null }
-  | { tela: 'espera' };
+  /** Without `id`, the leads of every store. */
+  | { tela: 'espera'; id?: string };
 
 /** The parameters of the address a screen reads, in the order given. */
 const pick = (search: URLSearchParams, keys: string[]) => new URLSearchParams(keys.flatMap((k) => (search.has(k) ? [[k, search.get(k)!]] : []))).toString();
 
 export function parseRoute(pathname: string, search: URLSearchParams): Route | null {
-  if (pathname === '/admin') return { tela: 'lojas', todos: !!search.get('todos') };
   if (pathname === '/admin/novo') return { tela: 'novo' };
   if (pathname === '/admin/sem-resposta') return { tela: 'espera' };
+  const waiting = /^\/admin\/c\/([^/]+)\/sem-resposta$/.exec(pathname);
+  if (waiting) return { tela: 'espera', id: waiting[1]! };
   const talk = /^\/admin\/c\/([^/]+)\/conversas\/([^/]+)$/.exec(pathname);
   if (talk) return { tela: 'conversa', id: talk[1]!, conversa: talk[2]!, pagina: search.get('pagina') };
   const store = /^\/admin\/c\/([^/]+)(\/contatos|\/vendas|\/exportacoes|\/sistema|\/atendimento|\/leituras|\/leituras\/opcoes|\/conversas)?$/.exec(pathname);
@@ -46,8 +47,7 @@ export function parseRoute(pathname: string, search: URLSearchParams): Route | n
 /** What `/admin/api/` is asked for the screen; null for a screen that reads nothing. */
 export function apiPath(route: Route): string | null {
   if (route.tela === 'novo') return null;
-  if (route.tela === 'lojas') return 'lojas';
-  if (route.tela === 'espera') return 'sem-resposta';
+  if (route.tela === 'espera') return route.id === undefined ? 'sem-resposta' : `lojas/${encodeURIComponent(route.id)}/sem-resposta`;
   if (route.tela === 'vendas' || route.tela === 'exportacoes' || route.tela === 'sistema') return `lojas/${encodeURIComponent(route.id)}/${route.tela}`;
   if (route.tela === 'atendimento' || route.tela === 'leituras' || route.tela === 'conversas') return `lojas/${encodeURIComponent(route.id)}/${route.tela}${route.query && `?${route.query}`}`;
   if (route.tela === 'opcoes') return `lojas/${encodeURIComponent(route.id)}/leituras/opcoes`;
@@ -57,4 +57,4 @@ export function apiPath(route: Route): string | null {
   return `lojas/${encodeURIComponent(route.id)}/${name}${query}`;
 }
 
-export const TITLES: Record<Route['tela'], string> = { lojas: 'Clientes', novo: 'Novo cliente', relatorio: 'Relatório', contatos: 'Contatos', vendas: 'Vendas', exportacoes: 'Exportações', sistema: 'Sistema', atendimento: 'Atendimento', leituras: 'Leituras', opcoes: 'Opções da ficha', conversas: 'Conversas', conversa: 'Conversa', espera: 'Sem resposta' };
+export const TITLES: Record<Route['tela'], string> = { novo: 'Novo cliente', relatorio: 'Relatório', contatos: 'Contatos', vendas: 'Vendas', exportacoes: 'Exportações', sistema: 'Sistema', atendimento: 'Atendimento', leituras: 'Leituras', opcoes: 'Opções da ficha', conversas: 'Conversas', conversa: 'Conversa', espera: 'Sem resposta' };

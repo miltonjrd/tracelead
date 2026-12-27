@@ -12,10 +12,13 @@ const SECTIONS = [
   ['sistema', 'Sistema', '/sistema'],
 ] as const;
 
-export type Section = (typeof SECTIONS)[number][0];
+export type Section = (typeof SECTIONS)[number][0] | 'espera';
+
+/** Where the number beside "Sem resposta" is asked: the open store's, or every store's. */
+export const waitingFeed = (loja?: string) => `/admin/sem-resposta/estado${loja === undefined ? '' : `?loja=${encodeURIComponent(loja)}`}`;
 
 interface Props {
-  /** The store of the screen and its marked section; null on "Sem resposta", which belongs to no store. */
+  /** The store of the screen and its marked section; null on the "Sem resposta" of every store. */
   store: { id: string; section: Section } | null;
   waiting: number;
 }
@@ -26,10 +29,10 @@ export function AdminMenu({ store, waiting }: Props) {
       {label}
     </a>
   );
+  const onWaiting = !store || store.section === 'espera';
   return (
-    <nav className="side-nav" aria-label="Admin" data-alert-feed="/admin/sem-resposta/estado" data-alert-silent="">
-      {link('/admin?todos=1', 'Clientes', false)}
-      <a className={`side-link${store ? '' : ' active'}`} href="/admin/sem-resposta" aria-current={store ? undefined : 'page'}>
+    <nav className="side-nav" aria-label="Admin" data-alert-feed={waitingFeed(store?.id)} data-alert-silent="">
+      <a className={`side-link${onWaiting ? ' active' : ''}`} href={store ? `/admin/c/${store.id}/sem-resposta` : '/admin/sem-resposta'} aria-current={onWaiting ? 'page' : undefined}>
         Sem resposta
         <span id="alert-count" className="count alert-count" hidden={!waiting}>
           {waiting || ''}

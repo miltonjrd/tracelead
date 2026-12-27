@@ -52,6 +52,14 @@ function offsetMinutes(ts: number, tz: string): number {
   return Math.round((asUtc - Math.floor(ts / 1000) * 1000) / 60000);
 }
 
+/** ISO 8601 of the instant as read on the clock of tz, with that moment's offset: "2026-11-19T18:07:00-03:00". */
+export function isoDateTime(ts: number, tz: string): string {
+  const offset = offsetMinutes(ts, tz);
+  const abs = Math.abs(offset);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${localDateTime(ts, tz).replace(' ', 'T')}${offset < 0 ? '-' : '+'}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
+}
+
 /** Epoch ms of a local wall-clock time ("YYYY-MM-DD" + optional "HH:mm") in tz. */
 export function fromLocal(date: string, tz: string, time = '00:00'): number {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];

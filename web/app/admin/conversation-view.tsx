@@ -114,11 +114,12 @@ export function ConversationView({ data, loading, patch, reread, ignored }: Prop
 
   return (
     <>
-      <div className="page-head">
-        <h1>{data.titulo}</h1>
+      {/* The way back comes right before the name, not across the screen from it. */}
+      <div className="page-head justify-start! items-center!">
         <a className="btn btn-secondary btn-small" href={list}>
           ← Conversas
         </a>
+        <h1>{data.titulo}</h1>
       </div>
       <Flash message={message} />
       {!data.conteudo && (

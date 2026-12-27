@@ -88,7 +88,7 @@ test('NAD-02 AC5: trocar de filtro mostra o skeleton no lugar do conteúdo, com 
   await page.locator('.skeleton').waitFor();
   assert.equal(await page.locator('main table').count(), 0);
   assert.equal(await page.locator('main h1').textContent(), 'Contatos');
-  assert.equal(await page.locator('nav a').count(), 10);
+  assert.equal(await page.locator('nav a').count(), 9);
   await held.release();
   await row(page, 'Alguém').waitFor();
   assert.equal(await page.locator('.skeleton').count(), 0);
@@ -192,11 +192,11 @@ test('NAD-02 AC19: salvar com a sessão vencida manda para /login sem gravar', a
   assert.equal(await origem(added.contactId), 'desconhecida');
 });
 
-test('NAD-01 AC17: contatos de uma loja que não existe respondem 404 com a lista de clientes', async () => {
+test('NAD-01 AC17: contatos de uma loja que não existe respondem 404 com o aviso', async () => {
   const { page } = await admin.window();
   const res = await page.goto(`${admin.proxy.url}/admin/c/999999/contatos`);
   assert.equal(res!.status(), 404);
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
+  await page.locator('h1', { hasText: 'Cliente não encontrado' }).waitFor();
 });
 
 test('NAD-02 AC18: enquanto ignora, o mesmo "Ignorar contato" não envia de novo', async () => {
