@@ -119,6 +119,8 @@ T3 → T4 → T5 → T6
 **Depends on**: T3
 **Requirement**: NLG-02
 
+**Status**: Done
+
 **Done when**:
 
 - [ ] O que está em What funciona e os testes afetados passam no gate `full`

@@ -47,3 +47,15 @@ test('NLG AC14: senha de outra origem responde 403', async () => {
   assert.equal(res.statusCode, 403);
   await login(ctx.app, 'loja', 'loja-pass-123');
 });
+
+test('NLG AC3: a página de erro é mínima', async () => {
+  const ctx = await setup();
+  const cookie = await login(ctx.app, 'admin', 'admin-pass-123');
+  ctx.db.$client.exec('alter table clients rename to clients_gone');
+  const res = await ctx.app.inject({ method: 'GET', url: '/admin/sem-resposta/estado', headers: { cookie } });
+  assert.equal(res.statusCode, 500);
+  assert.match(String(res.headers['content-type']), /^text\/html/);
+  assert.match(String(res.headers['content-security-policy']), /script-src 'self'/);
+  assert.match(res.body, /<h1>Algo deu errado<\/h1><p>Tente de novo\. Se continuar, avise o gestor\.<\/p>/);
+  assert.doesNotMatch(res.body, /<script|<nav|<aside|<form/);
+});

@@ -235,3 +235,14 @@ test('NPC-06 AC9: loja sem alerta não mostra controles nem bloco', async () => 
   assert.equal(await block().count(), 0);
   assert.equal(await page.getByText(STALE).count(), 0);
 });
+
+test('NLG AC4: os alertas continuam na tela do Next, e o foco fica no botão do mesmo lead depois da atualização', async () => {
+  await lead('Ana');
+  await open();
+  const button = waiting().filter({ hasText: 'Ana' }).getByRole('button', { name: 'Não precisa responder' });
+  await button.focus();
+  await lead('Bia');
+  await nextPoll();
+  await waiting().nth(1).waitFor();
+  assert.equal(await button.evaluate((el) => el === document.activeElement), true);
+});

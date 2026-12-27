@@ -1,12 +1,19 @@
 // The alert core of the Next screens (web/lib/alerts/alerts.ts), run with a fake browser.
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { AlertControls } from '../web/lib/alerts/alerts-block.js';
 import { overdueLeads } from '../src/services/waits.js';
 import { alertFeed } from '../src/views/alerts.js';
 import { createAlerts, initialState, type AlertEnv, type AlertState } from '../web/lib/alerts/alerts.js';
-import { browser, openPage, settle } from './alertBrowser.js';
+import { browser, settle } from './alertBrowser.js';
 import { addLead, addMessage, alertStore } from './alertSeed.js';
 import { newClient, newDb, NOW } from './resultsSeed.js';
+
+// React belongs to the Next package: the same copy the components under test load.
+const web = createRequire(new URL('../web/package.json', import.meta.url));
+const { createElement } = web('react') as typeof import('react');
+const { renderToStaticMarkup } = web('react-dom/server') as typeof import('react-dom/server');
 
 const MIN = 60_000;
 const item = (key: string, name = 'Marina') => ({ key, title: 'Lead sem resposta', body: `${name} espera há 40 min` });
@@ -253,17 +260,11 @@ test('NPC-06 AC4: sem service worker a notificação é direta e o clique abre C
   assert.deepEqual(page.state.went, ['/painel']);
 });
 
-test('NPC-06 AC6: as escolhas e as esperas avisadas pelo alerts.js de hoje valem no Next, sem reativar', async () => {
+test('NPC-06 AC6: as escolhas e as esperas avisadas pelo alerts.js antigo valem no Next, sem reativar', async () => {
   const b = browser();
-  const old = openPage(b.env);
-  await old.start();
-  await old.click('[data-alert-enable]');
-  await old.toggle('[data-alert-notify]', false);
-  old.state.next = answer([item('1:10')]) as never;
-  await old.tick();
-  await settle();
-  assert.deepEqual([...b.store.keys()].sort(), ['tl-alertas', 'tl-avisadas']);
-  b.sounds.length = 0;
+  // The two entries exactly as the old script left them in the browser.
+  b.store.set('tl-alertas', JSON.stringify({ sound: true, notify: false }));
+  b.store.set('tl-avisadas', JSON.stringify(['1:10']));
   const page = openNext(b);
   page.state.next = answer([item('1:10')]);
   await page.start();
@@ -271,6 +272,27 @@ test('NPC-06 AC6: as escolhas e as esperas avisadas pelo alerts.js de hoje valem
   assert.equal(b.sounds.length, 0, 'a espera já avisada não toca de novo');
   await page.arrive([item('1:10'), item('2:20')]);
   assert.deepEqual([b.sounds.length, b.shown.length], [1, 0]);
+});
+
+test('ALRT C23: Som e Notificação no Windows valem só neste navegador e sobrevivem a recarregar', async () => {
+  const { b, page } = await activated();
+  await page.choose('notify', false);
+  const reloaded = openNext(b);
+  await reloaded.start();
+  assert.deepEqual(reloaded.view().prefs, { sound: true, notify: false });
+  await reloaded.arrive([item('1:10')]);
+  assert.deepEqual([b.sounds.length, b.shown.length], [1, 0]);
+  const elsewhere = openNext(browser());
+  await elsewhere.start();
+  assert.equal(elsewhere.view().prefs, null);
+});
+
+test('ALRT C20, C22: os controles antes da ativação e o texto de notificações bloqueadas', () => {
+  const served = renderToStaticMarkup(createElement(AlertControls, { state: initialState() }));
+  assert.match(served, /<button[^>]*data-alert-enable="" hidden="">Ativar alertas<\/button>/);
+  assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-sound=""\/> Som<\/label>/);
+  assert.match(served, /<label class="check" data-alert-pref="" hidden=""><input type="checkbox" data-alert-notify=""\/> Notificação no Windows<\/label>/);
+  assert.match(served, /data-alert-blocked[^>]*>Notificações bloqueadas neste navegador\. Libere nas permissões do site para receber no Windows\.</);
 });
 
 test('NPC-06 AC7: som bloqueado fica sinalizado até o toque na tela, e a notificação não é silenciada', async () => {

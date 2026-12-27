@@ -4,7 +4,6 @@ import { createClient } from '../src/services/accounts.js';
 import { waitingView } from '../src/services/adminView.js';
 import { markNotBought } from '../src/services/panel.js';
 import { addLead, addMessage, alertStore, MIN } from './alertSeed.js';
-import { answer, browser, item, openPage, settle } from './alertBrowser.js';
 import { login, setup } from './helpers.js';
 
 const STALE = 'WhatsApp desconectado: a lista pode estar desatualizada.';
@@ -66,18 +65,6 @@ test('ALRT C44: a página lista as lojas ativas sem alerta e o motivo', async ()
 
 // The menu of each admin screen, all of them Next's, is checked in the `web/admin*.test.ts` files; the one of
 // the conversations and what the admin never gets (sound, permission, notification) in `web/adminConversation.test.ts`.
-test('ALRT C45: as páginas do admin com menu têm o acesso com o total, atualizado a cada 30 s', async () => {
-  const page = openPage({}, { 'data-alert-feed': '/admin/sem-resposta/estado', 'data-alert-silent': '' });
-  page.state.next = { count: 2, blockHtml: 'duas' };
-  await page.start();
-  page.state.next = { count: 3, blockHtml: 'tres' };
-  await page.tick();
-  assert.deepEqual(page.state.timers.map((t) => t.ms), [30_000]);
-  assert.deepEqual(page.state.requests, ['/admin/sem-resposta/estado', '/admin/sem-resposta/estado']);
-  assert.equal(page.els['#alert-count']!.textContent, '3');
-  assert.equal(page.els['#sem-resposta']!.innerHTML, 'tres');
-});
-
 test('ALRT C46: sem espera a página mostra "Nenhum lead sem resposta acima do prazo."', async () => {
   const s = await screen();
   const view = await waitingView(s.db, () => true);
@@ -95,19 +82,6 @@ test('ALRT C47: loja com WhatsApp desconectado leva o aviso junto do nome', asyn
   const sections = (await s.feed()).blockHtml.match(/<section class="card waiting">[\s\S]*?<\/section>/g)!;
   assert.match(sections[0]!, /Loja B[\s\S]*WhatsApp desconectado: a lista pode estar desatualizada\./);
   assert.ok(!sections[1]!.includes(STALE));
-});
-
-test('ALRT C48: no admin não há som, pedido de permissão nem notificação', async () => {
-  // Even in a browser that activated the store alerts, the admin menu stays silent.
-  const b = browser({ permission: 'granted' });
-  b.store.set('tl-alertas', JSON.stringify({ sound: true, notify: true }));
-  const page = openPage(b.env, { 'data-alert-silent': '' });
-  page.state.next = answer([item('1:10')]);
-  await page.start();
-  await page.click('[data-alert-enable]');
-  await page.tick();
-  await settle();
-  assert.deepEqual([b.sounds.length, b.shown.length, b.asked.length], [0, 0, 0]);
 });
 
 test('ALRT C49: quem não é admin não acessa a página nem a consulta', async () => {
