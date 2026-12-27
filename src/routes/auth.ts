@@ -14,6 +14,11 @@ export function isHtmx(req: FastifyRequest): boolean {
   return req.headers['hx-request'] === 'true';
 }
 
+/** Next's screens ask for JSON; the Fastify forms do not. */
+function wantsJson(req: FastifyRequest): boolean {
+  return /application\/json/.test(String(req.headers.accept ?? ''));
+}
+
 function homeFor(user: FastifyRequest['user']): string {
   if (!user) return '/login';
   return user.role === 'admin' ? '/admin' : '/painel';
@@ -108,9 +113,13 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db; config: C
         typeof username === 'string' && typeof password === 'string' && username && password
           ? await authenticate(db, username, password)
           : null;
-      if (!user) return reply.code(401).type('text/html').send(loginPage('Usuário ou senha incorretos.'));
+      if (!user) {
+        const erro = 'Usuário ou senha incorretos.';
+        return wantsJson(req) ? reply.code(401).send({ erro }) : reply.code(401).type('text/html').send(loginPage(erro));
+      }
       setSessionCookie(reply, await createSession(db, user.id), config);
-      return reply.redirect(user.mustChangePassword ? '/senha' : user.role === 'admin' ? '/admin' : '/painel', 303);
+      const destino = user.mustChangePassword ? '/senha' : homeFor(user);
+      return wantsJson(req) ? { destino } : reply.redirect(destino, 303);
     },
   );
 
@@ -124,7 +133,7 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db; config: C
     { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
     async (req, reply) => {
       const user = req.user;
-      if (!user) return reply.redirect('/login', 303);
+      if (!user) return wantsJson(req) ? reply.code(401).send({ destino: '/login' }) : reply.redirect('/login', 303);
       const origin = req.headers.origin;
       if (origin && origin !== 'null') {
         let host: string | null = null;
@@ -134,7 +143,7 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db; config: C
         if (host !== req.headers.host) return reply.code(403).send('Origem não permitida');
       }
       const { current, next, confirm } = req.body ?? {};
-      const fail = (m: string) => reply.code(400).type('text/html').send(passwordPage(user, m));
+      const fail = (erro: string) => (wantsJson(req) ? reply.code(400).send({ erro }) : reply.code(400).type('text/html').send(passwordPage(user, erro)));
       if (typeof current !== 'string' || typeof next !== 'string') return fail('Preencha todos os campos.');
       if (next !== confirm) return fail('A confirmação não confere com a nova senha.');
       try {
@@ -142,7 +151,7 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db; config: C
       } catch (err) {
         return fail((err as Error).message);
       }
-      return reply.redirect(homeFor(user), 303);
+      return wantsJson(req) ? { destino: homeFor(user) } : reply.redirect(homeFor(user), 303);
     },
   );
 
