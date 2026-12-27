@@ -14,3 +14,9 @@ export function adminRedirect(user: SessionUser | null): '/login' | '/senha' | '
   if (user.mustChangePassword) return '/senha';
   return user.role === 'admin' ? null : '/painel';
 }
+
+/** The login is only for who has no session. */
+export function loginRedirect(user: SessionUser | null): '/admin' | '/painel' | null {
+  if (!user) return null;
+  return user.role === 'admin' ? '/admin' : '/painel';
+}

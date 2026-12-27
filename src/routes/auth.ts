@@ -99,11 +99,6 @@ export async function authRoutes(app: FastifyInstance, opts: { db: Db; config: C
 
   app.get('/', async (req, reply) => reply.redirect(homeFor(req.user), 303));
 
-  app.get('/login', async (req, reply) => {
-    if (req.user) return reply.redirect(homeFor(req.user), 303);
-    return reply.type('text/html').send(loginPage());
-  });
-
   app.post<{ Body: { username?: string; password?: string } }>(
     '/login',
     { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },

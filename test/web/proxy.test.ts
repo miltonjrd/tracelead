@@ -40,7 +40,7 @@ test('NPC-07 AC7: o proxy do harness leva /painel, /painel/api/ e /painel/whatsa
 });
 
 test('NPC-07 AC7: o proxy do harness leva os demais caminhos ao Fastify, diferenciando maiúsculas', async () => {
-  for (const path of ['/painel/sem-resposta', '/painel/', '/painel/apix', '/painel/whatsapp/estado', '/login', '/static/app.css', '/health']) {
+  for (const path of ['/painel/sem-resposta', '/painel/', '/painel/apix', '/painel/whatsapp/estado', '/static/app.css', '/health']) {
     assert.ok(!(await call(path)).fromNext, path);
   }
   for (const path of ['/PAINEL', '/Painel?q=1', '/PAINEL/WHATSAPP', '/painel/Whatsapp', '/painel/Resultados', '/painel/Funil', '/painel/API/contatos', '/_NEXT/x']) {

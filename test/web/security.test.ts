@@ -8,6 +8,7 @@ import { createSession } from '../../src/services/auth.js';
 import { createStage } from '../../src/services/funnel.js';
 import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { login } from '../helpers.js';
+import { contentSecurityPolicy } from '../../src/lib/csp.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
 
 let ctx: Awaited<ReturnType<typeof seed>>;
@@ -39,7 +40,8 @@ const get = async (path = '/painel/whatsapp') => {
 const nonceOf = (csp: string) => csp.match(/'nonce-([^']+)'/)?.[1];
 
 test('C28: a CSP traz as diretivas do Fastify com nonce só no script-src', async () => {
-  const fastify = String((await ctx.app.inject({ method: 'GET', url: '/login' })).headers['content-security-policy']);
+  // The policy of Fastify's pages.
+  const fastify = contentSecurityPolicy();
   // Paths that merely start like the static folder are pages too.
   for (const path of ['/painel/whatsapp', '/pagina-que-nao-existe', '/_next/staticx', '/_next/static']) {
     const { csp, body } = await get(path);
@@ -74,7 +76,8 @@ test('C31: o HTML vem com nosniff, Referrer-Policy e no-store', async () => {
 });
 
 test('NPC-07 AC5: /painel leva a CSP do Fastify com nonce novo por resposta, sem violação no navegador', async () => {
-  const fastify = String((await ctx.app.inject({ method: 'GET', url: '/login' })).headers['content-security-policy']);
+  // The policy of Fastify's pages.
+  const fastify = contentSecurityPolicy();
   const nonces: string[] = [];
   for (let i = 0; i < 2; i++) {
     const { res, csp, body } = await get('/painel?q=');
@@ -165,7 +168,8 @@ test('NPS-06 AC1: Resultados, Funil e WhatsApp sem sessão de loja redirecionam 
 test('NPS-06 AC5: as três telas levam a CSP atual com nonce novo por resposta, e o navegador usa cada uma sem violação', async () => {
   await alertStore(ctx.db, ctx.client);
   await ctx.sessions.disconnect(ctx.client.id);
-  const fastify = String((await ctx.app.inject({ method: 'GET', url: '/login' })).headers['content-security-policy']);
+  // The policy of Fastify's pages.
+  const fastify = contentSecurityPolicy();
   for (const [path] of STORE_SCREENS) {
     const nonces: string[] = [];
     for (let i = 0; i < 2; i++) {
