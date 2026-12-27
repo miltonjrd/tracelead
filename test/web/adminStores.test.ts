@@ -197,11 +197,12 @@ test('NAD-02 AC5 AC6: a leitura mostra o skeleton, repete a cada 5 s sem mensage
   });
   await visit(page, '/admin?todos=1');
   await page.locator('.skeleton').waitFor();
-  assert.equal(await page.locator('h1').count(), 0);
+  assert.equal(await page.locator('h1').textContent(), 'Clientes');
+  assert.equal(await page.getByText('Loja Teste').count(), 0);
   assert.equal(await page.getByRole('link', { name: 'TraceLead' }).isVisible(), true);
   await page.waitForTimeout(1_000);
   assert.equal(await page.locator('.flash').count(), 0);
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor({ timeout: 20_000 });
+  await page.locator('.skeleton').waitFor({ state: 'detached', timeout: 20_000 });
   assert.equal(asked.length, 3);
   for (const gap of [asked[1]! - asked[0]!, asked[2]! - asked[1]!]) assert.ok(gap >= 4_900 && gap < 7_000, `${asked[1]! - asked[0]!} ${asked[2]! - asked[1]!}`);
   assert.equal(address(page), '/admin?todos=1');

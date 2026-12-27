@@ -111,7 +111,8 @@ test('NAD-02 AC5 AC7: o skeleton fica no lugar do conteúdo com o menu usável, 
   const held = await hold(page, '**/admin/api/lojas/*/relatorio?**');
   await page.getByRole('link', { name: '← Anterior' }).click();
   await page.locator('.skeleton').waitFor();
-  assert.equal(await h1(page).count(), 0);
+  assert.equal(await h1(page).textContent(), 'Relatório');
+  assert.equal(await page.getByRole('link', { name: '← Anterior' }).count(), 0);
   assert.deepEqual(await marked(page), ['Relatório']);
   await page.getByRole('link', { name: 'Clientes' }).click();
   await shows(page, 'Clientes');

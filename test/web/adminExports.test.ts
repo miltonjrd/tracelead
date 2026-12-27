@@ -163,7 +163,9 @@ test('NAR-02 AC4: enquanto a leitura não chega há um skeleton, e o menu contin
   const held = await hold(page, '**/admin/api/lojas/*/exportacoes');
   await link(page, 'Exportações').click();
   await page.locator('main .skeleton').waitFor();
-  assert.equal(await page.locator('main h1').count(), 0);
+  // The skeleton brings the title, known from the address, and nothing read.
+  assert.equal(await page.locator('main h1').textContent(), 'Exportações');
+  assert.equal(await page.getByRole('button', { name: 'Gerar arquivo' }).count(), 0);
   await link(page, 'Contatos').click();
   await h1(page, 'Contatos');
   await held.release();
@@ -183,7 +185,7 @@ test('NAR-02 AC5: leitura que falha por rede ou 500 mantém o skeleton e repete 
   await page.waitForTimeout(1_000);
   assert.equal(await page.locator('main .skeleton').count(), 1);
   assert.equal(await page.locator('.flash').count(), 0);
-  await page.locator('main h1').waitFor({ timeout: 15_000 });
+  await page.locator('main .skeleton').waitFor({ state: 'detached', timeout: 15_000 });
   assert.equal(asked.length, 3);
   for (const gap of [asked[1]! - asked[0]!, asked[2]! - asked[1]!]) assert.ok(gap >= 4_900 && gap < 7_000, `${gap} ms`);
   await inPlace(page);
