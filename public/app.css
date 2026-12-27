@@ -482,12 +482,6 @@ details.sale[open]>summary {
   text-decoration: underline;
 }
 
-.htmx-request .btn,
-.htmx-request.btn {
-  opacity: 0.6;
-  pointer-events: none;
-}
-
 input,
 select {
   font: inherit;

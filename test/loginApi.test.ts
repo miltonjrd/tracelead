@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { createUser } from '../src/services/accounts.js';
 import { form, login, setup } from './helpers.js';
@@ -58,4 +59,12 @@ test('NLG AC3: a página de erro é mínima', async () => {
   assert.match(String(res.headers['content-security-policy']), /script-src 'self'/);
   assert.match(res.body, /<h1>Algo deu errado<\/h1><p>Tente de novo\. Se continuar, avise o gestor\.<\/p>/);
   assert.doesNotMatch(res.body, /<script|<nav|<aside|<form/);
+});
+
+test('NLG AC1: o HTML e o HTMX antigos não existem mais', () => {
+  const file = (path: string) => new URL(`../${path}`, import.meta.url);
+  for (const path of ['src/views/layout.ts', 'src/views/alerts.ts', 'public/app.js', 'public/alerts.js']) assert.ok(!existsSync(file(path)), path);
+  assert.doesNotMatch(readFileSync(file('package.json'), 'utf8') + readFileSync(file('package-lock.json'), 'utf8'), /htmx/);
+  const sources = ['src', 'public', 'web/app', 'web/lib'].flatMap((dir) => readdirSync(file(dir), { recursive: true, encoding: 'utf8' }).filter((f) => /\.(tsx?|js|css)$/.test(f)).map((f) => `${dir}/${f}`));
+  for (const path of sources) assert.doesNotMatch(readFileSync(file(path), 'utf8'), /htmx|hx-(get|post|target|swap)/, path);
 });
