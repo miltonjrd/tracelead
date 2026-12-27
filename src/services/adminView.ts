@@ -5,7 +5,7 @@ import type { Db } from '../db/client.js';
 import { clicks, clients, contacts, ORIGENS, type Client, type Contact, type Origem } from '../db/schema.js';
 import { centsToInput, formatMoney, formatPhone, whatsappWebLink } from '../lib/format.js';
 import { addDays, DAY_MS, formatDateBr, isIsoDate, localDate, localDateTime, weekStart } from '../lib/time.js';
-import { noAlertReason } from '../views/alerts.js';
+import { noAlertReason } from './alertFeed.js';
 import { formatSpan } from '../views/conversations.js';
 import { ORIGEM_LABEL, STATUS_LABEL } from '../views/labels.js';
 import { lastSpendDate, weeklyReport } from './report.js';

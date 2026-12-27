@@ -17,16 +17,9 @@ async function screen() {
   ctx.sessions.status = (id: number) => (disconnected.has(id) ? { state: 'desconectado' } : { state: 'conectado', phone: '5511999990000' }) as never;
   const admin = await login(ctx.app, 'admin', 'admin-pass-123');
   const get = (url: string, cookie = admin) => ctx.app.inject({ method: 'GET', url, headers: cookie ? { cookie } : {} });
-  const feed = async () => (await get('/admin/sem-resposta/estado')).json() as { count: number; blockHtml: string };
+  const feed = async () => (await get('/admin/sem-resposta/estado')).json() as { count: number };
   return { ...ctx, a, b, disconnected, get, feed };
 }
-
-/** The "Sem resposta" container as [store, names]. */
-const groups = (page: string) =>
-  [...page.matchAll(/<section class="card waiting">([\s\S]*?)<\/section>/g)].map((m) => [
-    m[1]!.match(/<h2 class="section-title">([^<]*?) <span/)![1],
-    [...m[1]!.matchAll(/<strong>([^<]*)<\/strong>/g)].map((x) => x[1]),
-  ]);
 
 test('ALRT C43: a página Sem resposta agrupa por loja as esperas pelas regras do bloco da loja', async () => {
   const s = await screen();
@@ -41,15 +34,11 @@ test('ALRT C43: a página Sem resposta agrupa por loja as esperas pelas regras d
   const view = await waitingView(s.db, () => true);
   assert.deepEqual(view.lojas.map((l) => [l.nome, l.leads.map((x) => x.quem)]), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
   assert.equal(view.lojas[1]!.leads[0]!.espera, 'espera há 1 h 30 min');
-  const block = (await s.feed()).blockHtml;
-  assert.deepEqual(groups(block), [['Loja B', ['Marina B']], ['Loja Teste', ['Antiga A', 'Nova A']]]);
-  assert.match(block, /<strong>Antiga A<\/strong> <span class="phone">\(11\) [\d-]+<\/span> <span class="muted">espera há 1 h 30 min<\/span>/);
-  assert.match(block, /<a class="btn btn-secondary btn-small" href="https:\/\/web\.whatsapp\.com\/send\?phone=55\d+" target="whatsapp-web">Abrir no WhatsApp<\/a>/);
-  assert.doesNotMatch(block, /dispensar|Não precisa responder/);
+  assert.equal((await s.feed()).count, 3);
   await addMessage(s.db, s.b, answered.conversationId, ['l', Date.now()]);
-  const after = await s.feed();
-  assert.equal(after.count, 2);
-  assert.deepEqual(groups(after.blockHtml), [['Loja Teste', ['Antiga A', 'Nova A']]]);
+  assert.equal((await s.feed()).count, 2);
+  const after = await waitingView(s.db, () => true);
+  assert.deepEqual(after.lojas.map((l) => [l.nome, l.leads.map((x) => x.quem)]), [['Loja Teste', ['Antiga A', 'Nova A']]]);
 });
 
 test('ALRT C44: a página lista as lojas ativas sem alerta e o motivo', async () => {
@@ -69,7 +58,7 @@ test('ALRT C46: sem espera a página mostra "Nenhum lead sem resposta acima do p
   const s = await screen();
   const view = await waitingView(s.db, () => true);
   assert.deepEqual([view.total, view.lojas, view.vazio], [0, [], EMPTY]);
-  assert.ok((await s.feed()).blockHtml.includes(EMPTY));
+  assert.equal((await s.feed()).count, 0);
 });
 
 test('ALRT C47: loja com WhatsApp desconectado leva o aviso junto do nome', async () => {
@@ -79,9 +68,6 @@ test('ALRT C47: loja com WhatsApp desconectado leva o aviso junto do nome', asyn
   s.disconnected.add(s.b.id);
   const view = await waitingView(s.db, (c) => !s.disconnected.has(c.id));
   assert.deepEqual(view.lojas.map((l) => [l.nome, l.aviso]), [['Loja B', STALE], ['Loja Teste', null]]);
-  const sections = (await s.feed()).blockHtml.match(/<section class="card waiting">[\s\S]*?<\/section>/g)!;
-  assert.match(sections[0]!, /Loja B[\s\S]*WhatsApp desconectado: a lista pode estar desatualizada\./);
-  assert.ok(!sections[1]!.includes(STALE));
 });
 
 test('ALRT C49: quem não é admin não acessa a página nem a consulta', async () => {

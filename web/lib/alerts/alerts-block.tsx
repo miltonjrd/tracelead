@@ -5,7 +5,7 @@ import type { AlertState, Prefs } from './alerts.js';
 import { useAlerts } from './alerts-provider.js';
 import { LeadLine } from './lead-line.js';
 
-// The classes and texts of the Fastify alert (`src/views/alerts.ts`), so app.css styles both.
+// The classes are the ones app.css styles.
 
 interface ControlsProps {
   state: AlertState;

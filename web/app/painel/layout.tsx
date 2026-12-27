@@ -2,7 +2,7 @@ import { cookies } from 'next/headers.js';
 import type { ReactNode } from 'react';
 import { resolveSession, SESSION_COOKIE } from '../../../src/services/auth.js';
 import { hasAlert, overdueLeads } from '../../../src/services/waits.js';
-import { alertFeed } from '../../../src/views/alerts.js';
+import { alertFeed } from '../../../src/services/alertFeed.js';
 import { AlertsProvider, SoundBlockedNote } from '../../lib/alerts/alerts-provider.js';
 import { cssUrl } from '../../lib/assets.js';
 import { db } from '../../lib/db.js';

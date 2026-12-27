@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { AlertControls } from '../web/lib/alerts/alerts-block.js';
 import { overdueLeads } from '../src/services/waits.js';
-import { alertFeed } from '../src/views/alerts.js';
+import { alertFeed } from '../src/services/alertFeed.js';
 import { createAlerts, initialState, type AlertEnv, type AlertState } from '../web/lib/alerts/alerts.js';
 import { browser, settle } from './alertBrowser.js';
 import { addLead, addMessage, alertStore } from './alertSeed.js';

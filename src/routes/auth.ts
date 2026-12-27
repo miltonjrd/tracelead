@@ -8,11 +8,6 @@ export function setSessionCookie(reply: FastifyReply, token: string, config: Con
   reply.setCookie(SESSION_COOKIE, token, sessionCookieOptions(config.baseUrl));
 }
 
-export function isHtmx(req: FastifyRequest): boolean {
-  return req.headers['hx-request'] === 'true';
-}
-
-/** Next's screens ask for JSON; the Fastify forms do not. */
 function wantsJson(req: FastifyRequest): boolean {
   return /application\/json/.test(String(req.headers.accept ?? ''));
 }
@@ -26,7 +21,6 @@ function homeFor(user: FastifyRequest['user']): string {
 export function requireRole(role: 'admin' | 'client') {
   return async (req: FastifyRequest, reply: FastifyReply) => {
     if (!req.user) {
-      if (isHtmx(req)) return reply.header('HX-Redirect', '/login').code(401).send();
       return reply.redirect('/login', 303);
     }
     if (req.user.role !== role) return reply.redirect(homeFor(req.user), 303);
@@ -56,7 +50,6 @@ export function sessionHook(db: Db, config: Config) {
     if (session.renewed) setSessionCookie(reply, token, config);
     // First access: the app areas stay closed until the password set by the admin is replaced.
     if (session.user.mustChangePassword && /^\/(painel|admin)(\/|$|\?)/.test(req.url)) {
-      if (isHtmx(req)) return reply.header('HX-Redirect', '/senha').code(401).send();
       return reply.redirect('/senha', 303);
     }
   };

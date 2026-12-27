@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { eq } from 'drizzle-orm';
-import { contacts, leadWaitDismissals } from '../src/db/schema.js';
+import { leadWaitDismissals } from '../src/db/schema.js';
 import { formatPhone } from '../src/lib/format.js';
 import { overdueLeads } from '../src/services/waits.js';
-import { alertFeed } from '../src/views/alerts.js';
+import { alertFeed } from '../src/services/alertFeed.js';
 import { addLead, alertStore, MIN } from './alertSeed.js';
 import { form, login, setup } from './helpers.js';
 import { newClient, newDb } from './resultsSeed.js';
@@ -21,7 +20,7 @@ async function screen() {
   return { ...ctx, client, cookie, get, dismiss };
 }
 
-test('NPC-06 AC12: the feed gains "leads" with contactId, quem, telefone, whatsapp, espera and ate, and keeps the old fields', async () => {
+test('NPC-06 AC12: the feed gains "leads" with contactId, quem, telefone, whatsapp, espera and ate, beside the other fields', async () => {
   const db = newDb();
   const client = await alertStore(db, await newClient(db));
   const now = Date.now();
@@ -29,7 +28,7 @@ test('NPC-06 AC12: the feed gains "leads" with contactId, quem, telefone, whatsa
   const named = await addLead(db, client, [['c', at - 30 * MIN], ['c', at]], { name: 'Maria' });
   const anon = await addLead(db, client, [['c', now - 60 * MIN]], { name: null });
   const feed = alertFeed(await overdueLeads(db, client, now), true, now);
-  assert.deepEqual(Object.keys(feed).sort(), ['blockHtml', 'connected', 'count', 'items', 'leads', 'summaryTitle']);
+  assert.deepEqual(Object.keys(feed).sort(), ['connected', 'count', 'items', 'leads', 'summaryTitle']);
   assert.equal(feed.count, 2);
   assert.equal(feed.leads.length, 2);
   const maria = feed.leads.find((l) => l.contactId === named.contactId)!;
@@ -40,7 +39,6 @@ test('NPC-06 AC12: the feed gains "leads" with contactId, quem, telefone, whatsa
   const phone = feed.leads.find((l) => l.contactId === anon.contactId)!;
   assert.match(phone.quem, /^\+?\(?\d/);
   assert.equal(phone.espera, '1 h 00 min');
-  assert.match(feed.blockHtml, /Maria/);
   assert.deepEqual(feed.items.map((i) => i.body).sort(), [`${phone.quem} espera há 1 h 00 min`, 'Maria espera há 2 h 00 min']);
 });
 
@@ -52,12 +50,12 @@ test('NPC-06 AC12: the feed says no leads as an empty list', async () => {
   assert.equal(feed.count, 0);
 });
 
-test('NPC-06 AC12: GET /painel/sem-resposta carries "leads" and keeps the fields it had', async () => {
+test('NPC-06 AC12: GET /painel/sem-resposta carries "leads" beside the other fields', async () => {
   const s = await screen();
   const at = Date.now() - 60 * MIN;
   const lead = await addLead(s.db, s.client, [['c', at]], { name: 'Ana' });
   const feed = (await s.get('/painel/sem-resposta')).json();
-  assert.deepEqual(Object.keys(feed).sort(), ['blockHtml', 'connected', 'count', 'items', 'leads', 'summaryTitle']);
+  assert.deepEqual(Object.keys(feed).sort(), ['connected', 'count', 'items', 'leads', 'summaryTitle']);
   assert.deepEqual(feed.leads, [{ contactId: lead.contactId, quem: 'Ana', telefone: formatPhone(lead.phone), whatsapp: `https://web.whatsapp.com/send?phone=${lead.phone.slice(1)}`, espera: '1 h 00 min', ate: at }]);
   assert.deepEqual(Object.keys(feed.items[0]).sort(), ['body', 'key', 'title']);
 });
@@ -73,8 +71,7 @@ test('NPC-06 AC12: dismissing with Accept application/json answers the feed in J
   const feed = res.json();
   assert.equal(feed.count, 1);
   assert.deepEqual(feed.leads.map((l: { contactId: number }) => l.contactId), [stays.contactId]);
-  assert.deepEqual(Object.keys(feed).sort(), ['blockHtml', 'connected', 'count', 'items', 'leads', 'summaryTitle']);
-  assert.doesNotMatch(feed.blockHtml, /Dispensada/);
+  assert.deepEqual(Object.keys(feed).sort(), ['connected', 'count', 'items', 'leads', 'summaryTitle']);
   assert.equal((await s.db.select().from(leadWaitDismissals)).length, 1);
 });
 
@@ -86,30 +83,17 @@ test('NPC-06 AC12: dismissing as JSON keeps the 404 for a contact of another sto
   assert.deepEqual(await s.db.select().from(leadWaitDismissals), []);
 });
 
-test('NPC-06 AC12: without the JSON header the dismissal answers as before (HTML for HTMX, redirect otherwise)', async () => {
+test('NLG AC2: os alertas respondem os dados de hoje', async () => {
   const s = await screen();
   const at = Date.now() - 60 * MIN;
   const a = await addLead(s.db, s.client, [['c', at]], { name: 'Primeira' });
-  await addLead(s.db, s.client, [['c', at]], { name: 'Segunda' });
-  const htmx = await s.dismiss(a.contactId, at, { 'hx-request': 'true' });
-  assert.equal(htmx.statusCode, 200);
-  assert.match(String(htmx.headers['content-type']), /text\/html/);
-  assert.match(htmx.body, /Segunda/);
-  assert.match(htmx.body, /id="alert-count"[^>]*hx-swap-oob="true"/);
-  const [row] = await s.db.select().from(contacts).where(eq(contacts.id, a.contactId));
-  assert.ok(row);
-  const plain = await s.dismiss(a.contactId, at);
-  assert.equal(plain.statusCode, 303);
-  assert.equal(plain.headers.location, '/painel');
-});
-
-test('NPC-06 AC12: an HTMX request that also accepts JSON keeps getting HTML', async () => {
-  const s = await screen();
-  const at = Date.now() - 60 * MIN;
-  const a = await addLead(s.db, s.client, [['c', at]], { name: 'Primeira' });
-  await addLead(s.db, s.client, [['c', at]], { name: 'Segunda' });
-  const res = await s.dismiss(a.contactId, at, { 'hx-request': 'true', accept: '*/*' });
-  assert.match(String(res.headers['content-type']), /text\/html/);
+  const b = await addLead(s.db, s.client, [['c', at]], { name: 'Segunda' });
+  const row = (lead: typeof a, quem: string) => ({ contactId: lead.contactId, quem, telefone: formatPhone(lead.phone), whatsapp: `https://web.whatsapp.com/send?phone=${lead.phone.slice(1)}`, espera: '1 h 00 min', ate: at });
+  const read = (await s.get('/painel/sem-resposta')).json();
+  assert.deepEqual([read.connected, read.count, read.summaryTitle], [true, 2, '{n} leads sem resposta']);
+  assert.deepEqual(read.leads, [row(a, 'Primeira'), row(b, 'Segunda')]);
+  const left = (await s.dismiss(a.contactId, at, { accept: 'application/json' })).json();
+  assert.deepEqual([left.count, left.leads], [1, [row(b, 'Segunda')]]);
 });
 
 test('NPC-06 AC12: /sw.js and /manifest.webmanifest are served as before', async () => {
