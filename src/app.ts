@@ -5,7 +5,6 @@ import Fastify, { type FastifyServerOptions } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { contentSecurityPolicy } from './lib/csp.js';
-import { html } from './lib/html.js';
 import { adminRoutes } from './routes/admin.js';
 import { conversationRoutes } from './routes/conversations.js';
 import { authRoutes, sessionHook } from './routes/auth.js';
@@ -15,7 +14,6 @@ import { trackingRoutes } from './routes/tracking.js';
 import type { SessionUser } from './services/auth.js';
 import type { ContentStore } from './services/conversations/contentStore.js';
 import type { WhatsAppSessions } from './services/whatsappSessions.js';
-import { page } from './views/layout.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -24,6 +22,11 @@ declare module 'fastify' {
 }
 
 const CSP = contentSecurityPolicy();
+
+/** The only page Fastify still draws: every screen is Next's. */
+const ERROR_PAGE =
+  '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Erro · TraceLead</title></head>' +
+  '<body><h1>Algo deu errado</h1><p>Tente de novo. Se continuar, avise o gestor.</p></body></html>';
 
 export interface AppDeps {
   config: Config;
@@ -55,10 +58,7 @@ export async function buildApp({ config, db, sessions, contentStore = null, logg
     const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
     if (status >= 500) req.log.error(err);
     if (req.url.startsWith('/painel') || req.url.startsWith('/admin')) {
-      return reply
-        .code(status)
-        .type('text/html')
-        .send(page({ title: 'Erro', user: req.user, body: html`<h1>Algo deu errado</h1><p>Tente de novo. Se continuar, avise o gestor.</p>` }));
+      return reply.code(status).type('text/html').send(ERROR_PAGE);
     }
     return reply.code(status).send({ error: status >= 500 ? 'erro interno' : err.message });
   });
@@ -67,7 +67,7 @@ export async function buildApp({ config, db, sessions, contentStore = null, logg
   await app.register(trackingRoutes, { db, config });
   await app.register(authRoutes, { db, config });
   await app.register(panelRoutes, { db, sessions });
-  await app.register(adminRoutes, { db, config, sessions });
+  await app.register(adminRoutes, { db, config });
   await app.register(conversationRoutes, { db, contentStore });
 
   return app;

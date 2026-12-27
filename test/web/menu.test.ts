@@ -200,6 +200,7 @@ test('NPC-05 AC4: "Trocar senha" abre /senha', async () => {
   const context = await browser.newContext();
   try {
     const { page } = await openWhatsapp(context);
+    await page.locator('.store-menu summary').click();
     await page.getByRole('link', { name: 'Trocar senha' }).click();
     await page.waitForURL('**/senha');
     assert.equal(new URL(page.url()).pathname, '/senha');
@@ -212,6 +213,7 @@ test('NPC-05 AC5: "Sair" numa tela do Next encerra a sessão e leva a /login', a
   const context = await browser.newContext();
   try {
     const { page } = await openWhatsapp(context);
+    await page.locator('.store-menu summary').click();
     await page.getByRole('button', { name: 'Sair' }).click();
     await page.waitForURL('**/login');
     assert.equal(new URL(page.url()).pathname, '/login');
@@ -222,11 +224,40 @@ test('NPC-05 AC5: "Sair" numa tela do Next encerra a sessão e leva a /login', a
   }
 });
 
-test('NPC-07 AC6: o estilo vem só de arquivo do próprio domínio, o do Fastify, e nada é em linha', async () => {
+test('a header traz a loja com o menu, a data e a conexão nas quatro telas, e o menu fecha com Esc e com clique fora', async () => {
+  const context = await browser.newContext();
+  try {
+    const { page, problems } = await openWhatsapp(context);
+    const option = page.getByRole('link', { name: 'Trocar senha' });
+    for (const [path] of SCREENS) {
+      await page.goto(`${proxy.url}${path}`);
+      assert.equal(await page.locator('header .store-name').textContent(), ctx.client.name, path);
+      assert.match((await page.locator('.topbar-date').textContent())!, /^\d{2}\/\d{2}\/\d{4}$/, path);
+      // No worker runs here, so the chip says it could not ask.
+      await page.locator('header .chip', { hasText: 'Não foi possível consultar o WhatsApp' }).waitFor();
+      assert.equal(await option.isVisible(), false, path);
+    }
+    await page.locator('.store-menu summary').click();
+    await option.waitFor();
+    await page.keyboard.press('Escape');
+    await option.waitFor({ state: 'hidden' });
+    await page.locator('.store-menu summary').click();
+    await page.locator('h1').click();
+    await option.waitFor({ state: 'hidden' });
+    assert.deepEqual(problems, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('NPC-07 AC6: o estilo vem só de arquivos do próprio domínio, o do Fastify e o do Tailwind, e nada é em linha', async () => {
   const html = await whatsapp();
   assert.doesNotMatch(html, /<style\b|\sstyle="/);
   const sheets = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)].map((m) => m[0].match(/href="([^"]*)"/)![1]);
-  assert.deepEqual(sheets, [assetUrl('app.css')]);
+  // Fastify's sheet and the one Next builds for Tailwind, both of this domain.
+  assert.equal(sheets.length, 2, sheets.join());
+  assert.ok(sheets.includes(assetUrl('app.css')), sheets.join());
+  assert.ok(sheets.some((href) => /^\/_next\/static\/[^"]+\.css$/.test(href!)), sheets.join());
   const context = await browser.newContext();
   try {
     const sid = await login(ctx.app, 'loja', 'loja-pass-123');

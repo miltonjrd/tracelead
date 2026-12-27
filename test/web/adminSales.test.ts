@@ -52,7 +52,7 @@ test('NAD-01 AC15 NAD-02 AC1: "Vendas" no menu abre a tela sem recarregar, com o
   assert.equal(address(page), base);
   assert.equal(await page.title(), 'Vendas · TraceLead');
   assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Vendas']);
-  assert.equal(await page.locator('nav a').count(), 10);
+  assert.equal(await page.locator('nav a').count(), 9);
   assert.equal(await page.locator('.badge').count(), 0);
   await inPlace(page);
 });
@@ -175,11 +175,11 @@ test('NAD-02 AC19: salvar com a sessão vencida manda para /login sem gravar', a
   assert.equal((await stored(a.id))!.valorCentavos, 10_000);
 });
 
-test('NAD-01 AC17: vendas de uma loja que não existe respondem 404 com a lista de clientes', async () => {
+test('NAD-01 AC17: vendas de uma loja que não existe respondem 404 com o aviso', async () => {
   const { page } = await admin.window();
   const res = await page.goto(`${admin.proxy.url}/admin/c/999999/vendas`);
   assert.equal(res!.status(), 404);
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
+  await page.locator('h1', { hasText: 'Cliente não encontrado' }).waitFor();
 });
 
 test('NAD-02 AC18: enquanto exclui, o mesmo "Excluir" não envia de novo', async () => {

@@ -5,7 +5,6 @@ type Shape = "list" | "report" | "table" | "cards" | "form" | "conversation";
 
 /** Each screen waits with the shape of what it will show. */
 const SHAPES: Record<Route["tela"], Shape> = {
-  lojas: "list",
   novo: "form",
   relatorio: "report",
   atendimento: "report",
@@ -121,11 +120,16 @@ export function ScreenSkeleton({
       <>
         {head}
         {tela === "conversas" && (
-          <div className="sk-card sk-filters" aria-hidden="true">
-            {N(7).map((n) => (
-              <Bar key={n} />
-            ))}
-          </div>
+          <>
+            <div className="search" aria-hidden="true">
+              <Bar />
+            </div>
+            <div className="sk-card sk-filters" aria-hidden="true">
+              {N(4).map((n) => (
+                <Bar key={n} />
+              ))}
+            </div>
+          </>
         )}
         <TableSkeleton columns={tela === "conversas" ? 7 : 4} />
       </>

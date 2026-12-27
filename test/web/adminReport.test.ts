@@ -49,13 +49,12 @@ test('NAD-01 AC15: o menu do relatório tem os itens, a ordem, os destinos e a c
     await open(admin, page, base);
     const mine = await menu(page);
     const today = [
-      ['/admin?todos=1', 'Clientes'],
-      ['/admin/sem-resposta', 'Sem resposta'],
+      [`${base}/sem-resposta`, 'Sem resposta'],
       ...[['', 'Relatório'], ['/atendimento', 'Atendimento'], ['/conversas', 'Conversas'], ['/leituras', 'Leituras'], ['/contatos', 'Contatos'], ['/vendas', 'Vendas'], ['/exportacoes', 'Exportações'], ['/sistema', 'Sistema']].map(([path, label]) => [`${base}${path}`, label]),
     ];
     const marking = today.map(([href, label]) => [href, label, `side-link${href === base ? ' active' : ''}`, href === base ? 'page' : null]);
     assert.deepEqual(mine, { label: 'Admin', items: marking, count: leads ? ['2', false] : ['', true] });
-    assert.equal(mine.items.length, 10);
+    assert.equal(mine.items.length, 9);
     assert.deepEqual(mine.count, leads ? ['2', false] : ['', true]);
   }
 });
@@ -63,16 +62,12 @@ test('NAD-01 AC15: o menu do relatório tem os itens, a ordem, os destinos e a c
 test('NAD-02 AC1: um link entre telas migradas troca a tela, o endereço e o item marcado sem recarregar', async () => {
   await createClient(admin.db, { name: 'Aurora' });
   const { page } = await admin.window();
-  await open(admin, page, '/admin?todos=1');
-  await page.getByRole('link', { name: 'Loja Teste' }).click();
+  await open(admin, page, `${base}/vendas`);
+  await page.getByRole('link', { name: 'Relatório', exact: true }).click();
   await shows(page, await title(week));
   assert.equal(address(page), base);
   assert.equal(await page.title(), 'Relatório · TraceLead');
   assert.deepEqual(await marked(page), ['Relatório']);
-  await page.getByRole('link', { name: 'Clientes' }).click();
-  await shows(page, 'Clientes');
-  assert.equal(address(page), '/admin?todos=1');
-  assert.equal(await page.locator('nav').count(), 0);
   await inPlace(page);
 });
 
@@ -111,23 +106,24 @@ test('NAD-02 AC5 AC7: o skeleton fica no lugar do conteúdo com o menu usável, 
   const held = await hold(page, '**/admin/api/lojas/*/relatorio?**');
   await page.getByRole('link', { name: '← Anterior' }).click();
   await page.locator('.skeleton').waitFor();
-  assert.equal(await h1(page).count(), 0);
+  assert.equal(await h1(page).textContent(), 'Relatório');
+  assert.equal(await page.getByRole('link', { name: '← Anterior' }).count(), 0);
   assert.deepEqual(await marked(page), ['Relatório']);
-  await page.getByRole('link', { name: 'Clientes' }).click();
-  await shows(page, 'Clientes');
+  await page.getByRole('link', { name: 'Vendas', exact: true }).click();
+  await shows(page, 'Vendas (60 dias)');
   await held.release();
   await page.waitForTimeout(500);
-  assert.equal(await h1(page).textContent(), 'Clientes');
-  assert.equal(address(page), '/admin?todos=1');
+  assert.equal(await h1(page).textContent(), 'Vendas (60 dias)');
+  assert.equal(address(page), `${base}/vendas`);
   assert.equal(held.seen.length, 1);
   await inPlace(page);
 });
 
-test('NAD-01 AC17: a leitura de uma loja que não existe mostra a lista de clientes, sem menu', async () => {
+test('NAD-01 AC17: a leitura de uma loja que não existe mostra o aviso, sem menu', async () => {
   const { page } = await admin.window();
   await open(admin, page, base);
   await visit(page, '/admin/c/999999');
-  await shows(page, 'Clientes');
+  await shows(page, 'Cliente não encontrado');
   assert.equal(await page.title(), 'Não encontrado · TraceLead');
   assert.equal(await page.locator('nav').count(), 0);
 });
@@ -143,7 +139,7 @@ test('NAD-02 AC19: ler outra semana com a sessão vencida manda para /login', as
 test('NAD-02 AC20: com o menu aberto a contagem se atualiza a cada 30 s, sem som nem permissão', async () => {
   const { page } = await admin.window();
   const asked: string[] = [];
-  page.on('request', (r) => void (r.url().endsWith('/admin/sem-resposta/estado') && asked.push(r.url())));
+  page.on('request', (r) => void (r.url().includes('/admin/sem-resposta/estado') && asked.push(r.url())));
   await page.addInitScript(`window.__sons = 0; window.AudioContext = class { constructor() { window.__sons++; } };
     if (window.Notification) window.Notification.requestPermission = () => { window.__sons++; return Promise.resolve('denied'); };
     localStorage.setItem('tl-alertas', JSON.stringify({ sound: true, notify: true }));`);

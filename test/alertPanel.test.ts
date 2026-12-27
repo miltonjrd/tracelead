@@ -20,7 +20,6 @@ import { form, login, setup } from './helpers.js';
 import { newClient, newDb, TZ } from './resultsSeed.js';
 
 const DAY = 24 * 60 * MIN;
-const STALE = 'WhatsApp desconectado: a lista de leads sem resposta pode estar desatualizada.';
 
 async function screen(contentStore: ContentStore | null = null) {
   const ctx = await setup({ contentStore });
@@ -29,13 +28,12 @@ async function screen(contentStore: ContentStore | null = null) {
   ctx.sessions.status = () => (state === 'conectado' ? { state, phone: '5511999990000' } : { state }) as never;
   const cookie = await login(ctx.app, 'loja', 'loja-pass-123');
   const get = async (url: string, as = cookie) => ctx.app.inject({ method: 'GET', url, headers: { cookie: as } });
-  const feed = async (as = cookie) => (await get('/painel/sem-resposta', as)).json() as { connected: boolean; count: number; blockHtml: string; items: { key: string; title: string; body: string }[] };
+  const feed = async (as = cookie) => (await get('/painel/sem-resposta', as)).json() as { connected: boolean; count: number; leads: { contactId: number; quem: string; telefone: string; whatsapp: string; espera: string; ate: number }[]; items: { key: string; title: string; body: string }[] };
   const dismiss = (id: number, ate: number, as = cookie) =>
-    ctx.app.inject({ method: 'POST', url: `/painel/sem-resposta/${id}/dispensar`, ...form(as, { ate: String(ate) }, { 'hx-request': 'true' }) });
-  return { ...ctx, client, cookie, get, feed, dismiss, setState: (s: typeof state) => (state = s) };
+    ctx.app.inject({ method: 'POST', url: `/painel/sem-resposta/${id}/dispensar`, ...form(as, { ate: String(ate) }, { accept: 'application/json' }) });
+  const names = async (as = cookie) => (await feed(as)).leads.map((l) => l.quem);
+  return { ...ctx, client, cookie, get, feed, names, dismiss, setState: (s: typeof state) => (state = s) };
 }
-
-const badge = (page: string) => page.match(/<span id="alert-count"[^>]*>(\d*)<\/span>/)?.[1] ?? null;
 
 async function store(set: Parameters<typeof alertStore>[2] = {}) {
   const db = newDb();
@@ -47,25 +45,25 @@ test('ALRT C1: o bloco mostra o lead em aberto com espera estourada, com nome ou
   const now = Date.now();
   const named = await addLead(s.db, s.client, [['c', now - 45 * MIN]], { name: 'Marina Souza' });
   const anon = await addLead(s.db, s.client, [['c', now - 125 * MIN]], { name: null });
-  const html = (await s.feed()).blockHtml;
-  assert.ok(html.includes(`<strong>Marina Souza</strong> <span class="phone">${formatPhone(named.phone)}</span> <span class="muted">espera há 45 min</span>`));
-  assert.ok(html.includes(`<strong>${formatPhone(anon.phone)}</strong> <span class="muted">espera há 2 h 05 min</span>`));
-  assert.match(html, /Sem resposta <span class="count">2<\/span>/);
+  const feed = await s.feed();
+  assert.equal(feed.count, 2);
+  assert.deepEqual(feed.leads.map((l) => [l.quem, l.telefone, l.espera]), [
+    [formatPhone(anon.phone), formatPhone(anon.phone), '2 h 05 min'],
+    ['Marina Souza', formatPhone(named.phone), '45 min'],
+  ]);
 });
 
-test('o bloco leva cada lead para a conversa no WhatsApp Web, sempre na mesma aba', async () => {
+test('cada lead leva a conversa no WhatsApp Web', async () => {
   const s = await screen();
   const lead = await addLead(s.db, s.client, [['c', Date.now() - 45 * MIN]], { name: 'Marina Souza' });
-  const feed = (await s.feed()) as Awaited<ReturnType<typeof s.feed>> & { leads: { telefone: string; whatsapp: string }[] };
   const url = `https://web.whatsapp.com/send?phone=${lead.phone.slice(1)}`;
-  assert.ok(feed.blockHtml.includes(`<a class="btn btn-secondary btn-small" href="${url}" target="whatsapp-web">Abrir no WhatsApp</a>`));
-  assert.deepEqual(feed.leads.map((l) => [l.telefone, l.whatsapp]), [[formatPhone(lead.phone), url]]);
+  assert.deepEqual((await s.feed()).leads.map((l) => [l.telefone, l.whatsapp]), [[formatPhone(lead.phone), url]]);
 });
 
 test('ALRT C2: com menos minutos úteis que o prazo o lead fica fora', async () => {
   const s = await screen();
   await addLead(s.db, s.client, [['c', Date.now() - 25 * MIN]], { name: 'Cedo Demais' });
-  assert.doesNotMatch((await s.feed()).blockHtml, /Cedo Demais|Sem resposta/);
+  assert.deepEqual(await s.names(), []);
   assert.equal((await s.feed()).count, 0);
 });
 
@@ -89,10 +87,10 @@ test('ALRT C4: mensagens seguidas do lead mantêm o começo da espera na primeir
 test('ALRT C5: a resposta da loja tira o lead do bloco', async () => {
   const s = await screen();
   const lead = await addLead(s.db, s.client, [['c', Date.now() - 60 * MIN]], { name: 'Respondido' });
-  assert.match((await s.feed()).blockHtml, /Respondido/);
+  assert.deepEqual(await s.names(), ['Respondido']);
   await addMessage(s.db, s.client, lead.conversationId, ['l', Date.now()]);
   assert.equal((await s.feed()).count, 0);
-  assert.doesNotMatch((await s.feed()).blockHtml, /Respondido/);
+  assert.deepEqual(await s.names(), []);
 });
 
 test('ALRT C6: marcar Vendeu ou Não comprou tira o lead do bloco', async () => {
@@ -112,7 +110,7 @@ test('ALRT C7: reabrir um contato com espera estourada sem resposta o traz de vo
   await markNotBought(s.db, s.client.id, lead.contactId);
   assert.equal((await s.feed()).count, 0);
   await reopen(s.db, s.client.id, lead.contactId);
-  assert.match((await s.feed()).blockHtml, /Volta/);
+  assert.deepEqual(await s.names(), ['Volta']);
 });
 
 test('ALRT C8: 7 dias depois da última mensagem do lead ele sai', async () => {
@@ -144,7 +142,7 @@ test('ALRT C10: loja Desligado, Cloud API ou inativa não tem bloco, contador ne
     const [now] = await s.db.select().from(clients).where(eq(clients.id, s.client.id));
     assert.equal(hasAlert(now!), false, JSON.stringify(off));
     const feed = await s.feed();
-    assert.deepEqual([feed.count, feed.blockHtml, feed.items], [0, '', []]);
+    assert.deepEqual([feed.count, feed.leads, feed.items], [0, [], []]);
   }
   // A deactivated store cannot open the panel at all, and nothing of it counts as waiting.
   const s = await screen();
@@ -159,24 +157,22 @@ test('ALRT C11: o bloco vai da espera mais antiga para a mais nova', async () =>
   for (const [name, ago] of [['Meio', 90], ['Nova', 40], ['Antiga', 300]] as const) {
     await addLead(s.db, s.client, [['c', Date.now() - ago * MIN]], { name });
   }
-  const html = (await s.feed()).blockHtml;
-  assert.deepEqual([...html.matchAll(/<strong>([^<]*)<\/strong>/g)].map((m) => m[1]), ['Antiga', 'Meio', 'Nova']);
+  assert.deepEqual(await s.names(), ['Antiga', 'Meio', 'Nova']);
 });
 
 test('ALRT C12: sem espera estourada não há bloco nem contador', async () => {
   const s = await screen();
   // The hidden count on the screens is in `web/menu.test.ts`.
   assert.equal((await s.feed()).count, 0);
-  assert.equal((await s.feed()).blockHtml.trim(), '');
+  assert.deepEqual(await s.names(), []);
 });
 
-test('ALRT C17: WhatsApp não conectado mostra o aviso de lista desatualizada', async () => {
+test('ALRT C17: WhatsApp não conectado marca a lista como desatualizada', async () => {
   const s = await screen();
-  assert.ok(!(await s.feed()).blockHtml.includes(STALE));
+  assert.equal((await s.feed()).connected, true);
   s.setState('desconectado');
-  const feed = await s.feed();
-  assert.equal(feed.connected, false);
-  assert.ok(feed.blockHtml.includes(STALE));
+  // The warning itself is drawn by Next (`web/alerts.test.ts`).
+  assert.equal((await s.feed()).connected, false);
 });
 
 async function secondStore(s: Awaited<ReturnType<typeof screen>>) {
@@ -194,7 +190,7 @@ test('ALRT C18: cada loja vê só as próprias esperas', async () => {
   const fromB = await s.feed(b.cookie);
   assert.deepEqual(a.items.map((i) => i.body), ['Da Loja A espera há 1 h 00 min']);
   assert.deepEqual(fromB.items.map((i) => i.body), ['Da Loja B espera há 1 h 00 min']);
-  assert.doesNotMatch(fromB.blockHtml, /Da Loja A/);
+  assert.deepEqual(fromB.leads.map((l) => l.quem), ['Da Loja B']);
 });
 
 test('ALRT C19: bloco e consulta não trazem texto nem áudio de conversa', async () => {
@@ -220,14 +216,12 @@ test('ALRT C33: Não precisa responder tira o lead e atualiza o contador sem mud
   await s.db.update(contacts).set({ stageId: stage!.id }).where(eq(contacts.id, lead.contactId));
   const snapshot = async () => [await s.db.select().from(contacts), await s.db.select().from(sales), await s.db.select().from(exportRows)];
   const before = await snapshot();
-  assert.match((await s.feed()).blockHtml, new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="${at}">\\s*<button[^>]*>Não precisa responder</button>`));
-  const shown = (await s.feed()).blockHtml.match(new RegExp(`action="/painel/sem-resposta/${lead.contactId}/dispensar"[^>]*>\\s*<input type="hidden" name="ate" value="(\\d+)"`))![1]!;
-  const res = await s.dismiss(lead.contactId, Number(shown));
+  const shown = (await s.feed()).leads.find((l) => l.contactId === lead.contactId)!;
+  assert.equal(shown.ate, at);
+  const res = await s.dismiss(lead.contactId, shown.ate);
   assert.equal(res.statusCode, 200);
-  assert.doesNotMatch(res.body, /Dispensada/);
-  assert.match(res.body, /Continua/);
-  assert.equal(badge(res.body), '1');
-  assert.match(res.body, /id="alert-count"[^>]*hx-swap-oob="true"/);
+  assert.equal(res.json().count, 1);
+  assert.deepEqual(res.json().leads.map((l: { quem: string }) => l.quem), ['Continua']);
   assert.equal((await s.feed()).count, 1);
   assert.deepEqual(await snapshot(), before);
 });

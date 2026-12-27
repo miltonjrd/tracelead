@@ -1,6 +1,8 @@
 // @jsxRuntime automatic
+import { Pencil1Icon } from '@radix-ui/react-icons';
 import type { FormEvent, ReactNode } from 'react';
 import type { PanelDto, RowDto } from '../../../src/services/panelView.js';
+import { Select } from '../../lib/select.js';
 
 // The classes and structure of the contact and ledger rows of the removed Fastify screen, so app.css
 // styles them unchanged. The rows only draw what the DTO says.
@@ -39,20 +41,30 @@ export function ContactRow({ row, etapas, busy, error, moved, onSell, saleWindow
       <td data-label="Contato">
         <strong>{row.titulo}</strong>
         {row.telefone && (
-          <a className="muted phone" href={row.linkWhatsApp}>
+          <a className="muted phone text-xs! whitespace-nowrap" href={row.linkWhatsApp}>
             {row.telefone}
           </a>
         )}
       </td>
       <td data-label="Origem">
-        <span className={`badge badge-${row.origem.valor}`}>{row.origem.rotulo}</span>
-        {row.origem.editavel && (
+        {row.origem.editavel ? (
           <>
-            <button className="btn-link origem-open" type="button" disabled={busy} onClick={onOrigin}>
-              Alterar origem
+            {/* The badge is the button: the pencil says the origin can be changed. */}
+            <button
+              className={`badge badge-${row.origem.valor} inline-flex! cursor-pointer items-center gap-1.5 border-0 [font-family:inherit] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50`}
+              type="button"
+              disabled={busy}
+              onClick={onOrigin}
+              aria-label={`Alterar origem: ${row.origem.rotulo}`}
+              title="Alterar origem"
+            >
+              {row.origem.rotulo}
+              <Pencil1Icon aria-hidden />
             </button>
             {originWindow}
           </>
+        ) : (
+          <span className={`badge badge-${row.origem.valor}`}>{row.origem.rotulo}</span>
         )}
       </td>
       {etapas.length > 0 && (
@@ -61,14 +73,16 @@ export function ContactRow({ row, etapas, busy, error, moved, onSell, saleWindow
             <label className="sr-only" htmlFor={`etapa-${row.id}`}>
               Etapa do funil de {row.titulo}
             </label>
-            <select id={`etapa-${row.id}`} name="etapa" value={row.etapaId ?? ''} disabled={busy} onChange={(e) => onStage?.(e.target.value)}>
-              <option value="">Sem etapa</option>
-              {etapas.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.nome}
-                </option>
-              ))}
-            </select>
+            <Select
+              id={`etapa-${row.id}`}
+              name="etapa"
+              compact
+              className="max-w-36 text-sm!"
+              value={row.etapaId ?? ''}
+              disabled={busy}
+              onChange={(etapa) => onStage?.(etapa)}
+              options={[{ value: '', label: 'Sem etapa' }, ...etapas.map((st) => ({ value: st.id, label: st.nome }))]}
+            />
           </form>
         </td>
       )}
@@ -88,7 +102,7 @@ export function ContactRow({ row, etapas, busy, error, moved, onSell, saleWindow
           </button>
           {saleWindow}
           <form onSubmit={send(onNotBought)}>
-            <button className="btn btn-secondary" type="submit" disabled={busy}>
+            <button className="btn btn-secondary whitespace-nowrap" type="submit" disabled={busy}>
               Não comprou
             </button>
           </form>

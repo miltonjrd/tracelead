@@ -1,5 +1,5 @@
 // The readings of the admin screens, by the same services for the first paint and for the api.
-import { contactsView, findStore, reportView, salesView, storesView, waitingView } from '../../src/services/adminView.js';
+import { contactsView, findStore, reportView, salesView, waitingView } from '../../src/services/adminView.js';
 import type { Client } from '../../src/db/schema.js';
 import type { Route } from '../app/admin/routes.js';
 import { attendanceData, conversationAnswer, conversationsData, optionsData, readingsData } from './adminAnalysis.js';
@@ -23,10 +23,10 @@ async function conversation(client: Client, route: Extract<Route, { tela: 'conve
 /** Undefined when the address names a store or a conversation that does not exist. */
 export async function readScreen(route: Route): Promise<unknown> {
   if (route.tela === 'novo') return null;
-  if (route.tela === 'lojas') return storesView(db());
-  if (route.tela === 'espera') return waitingView(db(), connected);
-  const client = await findStore(db(), route.id);
+  if (route.tela === 'espera' && route.id === undefined) return waitingView(db(), connected);
+  const client = await findStore(db(), route.id!);
   if (!client) return undefined;
+  if (route.tela === 'espera') return waitingView(db(), connected, undefined, client.id);
   if (route.tela === 'contatos') return contactsView(db(), client, route.filtro);
   if (route.tela === 'vendas') return salesView(db(), client);
   if (route.tela === 'exportacoes') return exportsData(client);

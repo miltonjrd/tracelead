@@ -1,7 +1,8 @@
 import { notFound, redirect } from 'next/navigation.js';
-import { waitingCount, type StoresDto } from '../../../../src/services/adminView.js';
+import { storesView, waitingCount } from '../../../../src/services/adminView.js';
 import { readScreen } from '../../../lib/admin.js';
-import { db } from '../../../lib/db.js';
+import { today } from '../../../lib/connection.js';
+import { config, db } from '../../../lib/db.js';
 import { requireAdmin } from '../../../lib/session.js';
 import { AdminApp } from '../app.js';
 import { parseRoute, TITLES, type Route } from '../routes.js';
@@ -26,11 +27,15 @@ export async function generateMetadata(props: Props) {
 /** The first reading of a screen; from there on the app reads from `/admin/api/`. */
 export default async function AdminPage(props: Props) {
   const admin = await requireAdmin();
+  const { lojas } = await storesView(db());
+  // `/admin` itself is no screen: it opens a store, or the form of the first one.
+  if (!(await props.params).tela) {
+    const first = lojas.find((l) => l.ativa) ?? lojas[0];
+    redirect(first ? `/admin/c/${first.id}` : '/admin/novo');
+  }
   const route = await routeOf(props);
   if (!route) notFound();
   const data = await readScreen(route);
   if (data === undefined) notFound();
-  const only = route.tela === 'lojas' && !route.todos ? (data as StoresDto).unica : null;
-  if (only !== null) redirect(`/admin/c/${only}`);
-  return <AdminApp usuario={admin.username} espera={await waitingCount(db())} inicial={{ route, data }} />;
+  return <AdminApp lojas={lojas} usuario={admin.username} hoje={today(config().jobsTimezone)} espera={await waitingCount(db(), undefined, 'id' in route && route.id !== undefined ? Number(route.id) : undefined)} inicial={{ route, data }} />;
 }

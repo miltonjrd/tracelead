@@ -23,25 +23,28 @@ after(async () => {
 
 const h1 = (page: Page, text: string | RegExp) => page.locator('main h1', { hasText: text }).waitFor();
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
+const pick = async (page: Page, name: string) => {
+  await page.locator('[data-select="cliente"]').click();
+  await page.getByRole('option', { name, exact: true }).click();
+};
 const marked = (page: Page) => page.locator('nav a[aria-current="page"]').allTextContents();
 /** The menu's "Sem resposta" carries the count in its name. */
-const waiting = (page: Page) => page.locator('nav a[href="/admin/sem-resposta"]');
+const waiting = (page: Page) => page.locator('nav a[href$="/sem-resposta"]');
 
 test('NAD-02 AC1 AC4: percorrer as telas, agir, voltar e avançar não dispara nenhum evento load', async () => {
   const base = `/admin/c/${admin.client.id}`;
   const { page } = await admin.window();
-  await open(admin, page, '/admin?todos=1');
+  await open(admin, page, `${base}/atendimento`);
   let loads = 0;
   page.on('load', () => loads++);
 
   /** Each step: the gesture, the address it leaves, the heading and the marked menu item. */
   const steps: [() => Promise<unknown>, string, string | RegExp, string[]][] = [
-    [() => link(page, 'Loja Teste').click(), base, /^Semana de /, ['Relatório']],
+    [() => link(page, 'Relatório').click(), base, /^Semana de /, ['Relatório']],
     [() => link(page, 'Contatos').click(), `${base}/contatos`, 'Contatos', ['Contatos']],
     [() => link(page, 'Vendas').click(), `${base}/vendas`, 'Vendas (60 dias)', ['Vendas']],
-    [() => waiting(page).click(), '/admin/sem-resposta', 'Sem resposta', ['Sem resposta1']],
-    [() => link(page, 'Clientes').click(), '/admin?todos=1', 'Clientes', []],
-    [() => link(page, 'Novo cliente').click(), '/admin/novo', 'Novo cliente', []],
+    [() => waiting(page).click(), `${base}/sem-resposta`, 'Sem resposta', ['Sem resposta1']],
+    [() => pick(page, '+ Novo cliente'), '/admin/novo', 'Novo cliente', []],
   ];
   const check = async (to: string, title: string | RegExp, menu: string[]) => {
     await h1(page, title);
@@ -52,7 +55,7 @@ test('NAD-02 AC1 AC4: percorrer as telas, agir, voltar e avançar não dispara n
     await gesture();
     await check(to, title, menu);
   }
-  const visited: [string, string | RegExp, string[]][] = [['/admin?todos=1', 'Clientes', []], ...steps.map(([, to, title, menu]) => [to, title, menu] as [string, string | RegExp, string[]])];
+  const visited: [string, string | RegExp, string[]][] = [[`${base}/atendimento`, 'Atendimento', ['Atendimento']], ...steps.map(([, to, title, menu]) => [to, title, menu] as [string, string | RegExp, string[]])];
   for (let i = visited.length - 2; i >= 0; i--) {
     await page.goBack();
     await check(...visited[i]!);
@@ -61,10 +64,11 @@ test('NAD-02 AC1 AC4: percorrer as telas, agir, voltar e avançar não dispara n
     await page.goForward();
     await check(...visited[i]!);
   }
-  await link(page, 'Cancelar').click();
-  await page.locator('ul.list li', { hasText: 'Loja Vizinha' }).getByRole('button', { name: 'Desativar' }).click();
-  await page.locator('ul.list li', { hasText: 'Loja Vizinha' }).getByRole('button', { name: 'Reativar' }).waitFor();
-  await link(page, 'Loja Teste').click();
+  await pick(page, 'Loja Teste');
+  await link(page, 'Sistema').click();
+  await page.getByRole('button', { name: 'Desativar', exact: true }).click();
+  await page.getByRole('button', { name: 'Reativar', exact: true }).click();
+  await page.getByRole('button', { name: 'Desativar', exact: true }).waitFor();
   await link(page, 'Vendas').click();
   await page.getByRole('button', { name: 'Salvar' }).click();
   await page.locator('.flash', { hasText: 'Venda atualizada.' }).waitFor();
@@ -104,8 +108,8 @@ test('NAD-02 AC19: com a sessão vencida, trocar de tela manda para /login', asy
 test('NAD-02 AC7: ir para "Novo cliente", que não lê nada, abandona a leitura pendente', async () => {
   const { page } = await admin.window();
   await open(admin, page, `/admin/c/${admin.client.id}`);
-  const held = await hold(page, '**/admin/api/lojas');
-  await visit(page, '/admin?todos=1');
+  const held = await hold(page, '**/admin/api/lojas/*/vendas');
+  await link(page, 'Vendas').click();
   await page.locator('.skeleton').waitFor();
   await visit(page, '/admin/novo');
   await h1(page, 'Novo cliente');

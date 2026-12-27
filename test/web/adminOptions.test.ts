@@ -53,7 +53,7 @@ async function useSecondReason() {
 test('NAR-01 AC18: Opções da ficha mostra o menu de hoje com "Conversas" marcado, as três listas e "← Conversas"', async () => {
   const page = await screen();
   assert.equal(await page.title(), 'Opções da ficha · TraceLead');
-  assert.equal(await page.locator('nav.side-nav a').count(), 10);
+  assert.equal(await page.locator('nav.side-nav a').count(), 9);
   assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Conversas']);
   assert.deepEqual(await page.locator('main h3').allTextContents(), ['Motivos de perda', 'Objeções', 'Critérios de atendimento']);
   assert.equal(await page.getByRole('button', { name: 'Adicionar' }).count(), 2, 'critérios não têm adicionar');

@@ -33,8 +33,7 @@ after(async () => {
 
 test('NAR-01 AC18: as sete telas trazem o mesmo menu, com os itens, a ordem, os destinos, o item marcado e a contagem', async () => {
   const items = [
-    ['/admin?todos=1', 'Clientes'],
-    ['/admin/sem-resposta', 'Sem resposta'],
+    [`${base}/sem-resposta`, 'Sem resposta'],
     ...[['', 'Relatório'], ['/atendimento', 'Atendimento'], ['/conversas', 'Conversas'], ['/leituras', 'Leituras'], ['/contatos', 'Contatos'], ['/vendas', 'Vendas'], ['/exportacoes', 'Exportações'], ['/sistema', 'Sistema']].map(([path, label]) => [`${base}${path}`, label]),
   ];
   const { page } = await admin.window();

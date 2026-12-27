@@ -81,7 +81,8 @@ test('NAR-01 AC15: a 390 px, Sistema, Conversas, ficha, Novo cliente e Vendas fi
 });
 
 test('NAR-01 AC16: a 390 px, uma tabela mais larga que a tela rola dentro do próprio quadro', async () => {
-  for (const path of [`${base}/conversas`, `${base}/sistema`]) {
+  // Conversas is not here: on a phone each of its lines is a block, as in the panel's contacts.
+  for (const path of [`${base}/sistema`]) {
     const page = await screen(path, 390);
     const frames = await page.locator('main .table-wrap').evaluateAll((all) =>
       all.map((el) => {

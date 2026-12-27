@@ -53,7 +53,7 @@ test('NAR-01 AC18: Atendimento aparece no menu de hoje, marcado, e abre com os Ã
   await conv(45, 1);
   const page = await screen();
   assert.equal(await page.title(), 'Atendimento Â· TraceLead');
-  assert.equal(await page.locator('nav.side-nav a').count(), 10);
+  assert.equal(await page.locator('nav.side-nav a').count(), 9);
   assert.deepEqual(await page.locator('nav a[aria-current="page"]').allTextContents(), ['Atendimento']);
   assert.deepEqual(await dates(page), [addDays(today, -29), today]);
   assert.deepEqual(await active(page), ['30 dias']);

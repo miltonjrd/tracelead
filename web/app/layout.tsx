@@ -1,5 +1,6 @@
 import { connection } from 'next/server.js';
 import type { ReactNode } from 'react';
+import './tailwind.css';
 
 export const metadata = { title: 'WhatsApp · TraceLead' };
 

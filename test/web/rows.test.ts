@@ -81,13 +81,12 @@ test('NPC-01 AC4: sem JavaScript o formulário envia por GET todos os campos, va
   try {
     const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
     for (const [data, expected] of [
-      [listData(), '?q=ana&origem=maps&etapa=&por=&de=&ate='],
-      [listData({ stages: [], size: 50 }), '?q=ana&origem=maps&etapa=&por=50&de=&ate='],
+      [listData(), '?q=ana&origem=&etapa=&por=&de=&ate='],
+      [listData({ stages: [], size: 50 }), '?q=ana&origem=&etapa=&por=50&de=&ate='],
     ] as const) {
       await page.route('http://loja.test/**', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8">${bar(data)}` }));
       await page.goto('http://loja.test/painel');
       await page.getByLabel('Pesquisar contatos').fill('ana');
-      await page.getByLabel('Filtrar por origem').selectOption('maps');
       await page.getByRole('button', { name: 'Pesquisar' }).click();
       await page.waitForURL('**/painel?**');
       assert.equal(new URL(page.url()).search, expected);
@@ -109,7 +108,7 @@ test('NPC-01 AC6: os botões de página e "Por página" têm a estrutura de hoje
   assert.deepEqual(pagerHrefs(html), [`/painel?${kept}&por=30`, `/painel?${kept}&por=30`, `/painel?${kept}&pagina=3&por=30`, `/painel?${kept}&pagina=3&por=30`]);
   assert.match(html, />31–60 de 70</);
   for (const field of ['name="q" value="ana"', 'name="origem" value="site"', 'name="etapa" value="3"', 'name="de" value="2026-11-01"', 'name="ate" value="2026-11-05"']) assert.ok(html.includes(field), field);
-  assert.match(html, /<option value="30" selected="">30<\/option>/);
+  assert.match(html, /<input type="hidden" name="por" value="30"\/>/);
 });
 
 test('NPC-01 AC6: nas pontas os botões ficam desativados, sem filtro a página 1 não reabre os lembrados, e até 15 não há paginação', () => {

@@ -4,11 +4,12 @@ import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { conversations, LEAD_QUALITIES, ORIGENS, type Client, type LeadQuality, type Rating, type ReadingOption } from '../db/schema.js';
 import { formatPhone } from '../lib/format.js';
-import { addDays, fromLocal, isIsoDate } from '../lib/time.js';
+import { addDays, fromLocal, isIsoDate, localDate } from '../lib/time.js';
 import { ORIGEM_LABEL, QUALITY_LABEL, RATING_LABEL, SITUATION_LABEL, STATUS_LABEL } from '../views/labels.js';
 import { dateTime, type LojaDto } from './adminView.js';
 import { conversationsByIds, drawConversations, listConversations, SITUATIONS, SORT_KEYS, type ConversationFilters, type ConversationRow, type Situation, type Sort, type SortKey } from './conversationList.js';
 import { conversationHasSale, listOptions, loadNote, OBSERVATION_MAX, saveNote, type NoteInput } from './readingNotes.js';
+import { periodShortcuts, type Shortcut } from './panelView.js';
 import { formatScore } from './readingScore.js';
 
 const loja = (c: Client): LojaDto => ({ id: c.id, nome: c.name });
@@ -20,6 +21,9 @@ export const NOTE_MESSAGES = {
 } as const;
 
 // ---- list and sample ----
+
+/** The panel's shortcuts, with the dates of "Hoje": there no date means today, here it means every day. */
+const shortcuts = (today: string) => periodShortcuts(today).map((s) => (s.de ? s : { ...s, de: today, ate: today }));
 
 /** The parameters of the list's address. `amostra` is the ids of a drawn sample, comma separated. */
 export interface ListQuery {
@@ -92,6 +96,8 @@ export interface ConversationsDto {
   /** False: the screen warns that the store is not in "Conteúdo". */
   conteudo: boolean;
   form: ListForm;
+  /** Today, yesterday, 7 and 30 days, counted from the store's today. */
+  atalhos: Shortcut[];
   /** The ids on screen when this is a drawn sample, to keep in the address as `amostra`; null in the list. */
   amostra: string | null;
   /** The column the address asks to order by; null is the order of the list or of the draw. */
@@ -157,6 +163,7 @@ export async function conversationsView(db: Db, client: Client, query: ListQuery
     loja: loja(client),
     conteudo: client.conversationMode === 'content',
     form,
+    atalhos: shortcuts(localDate(now, client.timezone)),
     amostra: !sample ? null : draw ? rows.map((r) => r.id).join(',') : sampleIds(query.amostra!).filter((id) => rows.some((r) => r.id === id)).join(','),
     ordem: sort ?? null,
     titulo: sample ? `${total} conversa${s} sorteada${s} sem ficha` : sort ? `${total} conversa${s}, por ${SORT_TITLE[sort.key]} (${sort.dir === 'asc' ? 'crescente' : 'decrescente'}).` : `${total} conversa${s}, da mais recente para a mais antiga.`,

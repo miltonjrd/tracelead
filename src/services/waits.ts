@@ -81,6 +81,7 @@ async function blockedPhones(db: Db, clientId: number): Promise<Set<string>> {
 
 export interface OverdueLead {
   contactId: number;
+  conversationId: number;
   name: string | null;
   phone: string;
   startAt: number;
@@ -112,7 +113,7 @@ export async function overdueLeads(db: Db, client: Client, now = Date.now()): Pr
     if (!wait || wait.endedAt !== null || wait.dismissed) continue;
     const due = deadlineAt(wait.startAt, client.alertMinutes, client.timezone, hours);
     if (due === null || due > now) continue;
-    out.push({ contactId: c.contactId, name: c.name, phone: c.phone, startAt: wait.startAt, lastClientAt: wait.lastClientAt });
+    out.push({ contactId: c.contactId, conversationId: c.id, name: c.name, phone: c.phone, startAt: wait.startAt, lastClientAt: wait.lastClientAt });
   }
   return out.sort((a, b) => a.startAt - b.startAt);
 }

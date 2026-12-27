@@ -149,8 +149,14 @@ test('NPC-06 AC1: o bloco "Sem resposta" traz os leads já na primeira leitura e
   const html = await (await page.request.get(`${proxy.url}/painel?q=`)).text();
   assert.match(html, /<strong>Ana<\/strong>/);
   await open();
-  const feed = (await (await page.request.get(`${proxy.url}/painel/sem-resposta`)).json()) as { blockHtml: string };
-  assert.deepEqual(outline(await block().innerHTML()), outline(feed.blockHtml));
+  const [only] = ((await (await page.request.get(`${proxy.url}/painel/sem-resposta`)).json()) as { leads: { telefone: string; espera: string }[] }).leads;
+  // The markup the stylesheet was written for.
+  assert.deepEqual(outline(await block().innerHTML()), [
+    'section.card.waiting', 'h2.section-title', '"Sem resposta"', 'span.count', '"1"', '/span', '/h2', 'ul.waiting-list', 'li',
+    'span', 'strong', '"Ana"', '/strong', 'span.phone', `"${only!.telefone}"`, '/span', 'span.muted', `"espera há ${only!.espera}"`, '/span', '/span',
+    'a.btn.btn-secondary.btn-small', '"Abrir no WhatsApp"', '/a', 'form', 'button.btn.btn-secondary.btn-small', '"Não precisa responder"', '/button', '/form',
+    '/li', '/ul', '/section',
+  ]);
   await lead('Bia');
   await nextPoll();
   await waiting().nth(1).waitFor();
@@ -234,4 +240,15 @@ test('NPC-06 AC9: loja sem alerta não mostra controles nem bloco', async () => 
   assert.equal(await page.locator('[data-alert-controls]').count(), 0);
   assert.equal(await block().count(), 0);
   assert.equal(await page.getByText(STALE).count(), 0);
+});
+
+test('NLG AC4: os alertas continuam na tela do Next, e o foco fica no botão do mesmo lead depois da atualização', async () => {
+  await lead('Ana');
+  await open();
+  const button = waiting().filter({ hasText: 'Ana' }).getByRole('button', { name: 'Não precisa responder' });
+  await button.focus();
+  await lead('Bia');
+  await nextPoll();
+  await waiting().nth(1).waitFor();
+  assert.equal(await button.evaluate((el) => el === document.activeElement), true);
 });

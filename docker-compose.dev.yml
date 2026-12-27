@@ -1,0 +1,70 @@
+# Development with reload: Fastify, Next and Caddy on http://localhost:3000. It reads no .env.
+#   docker compose -f docker-compose.dev.yml up -d --build
+# The dependencies live in named volumes, filled from the image only when they are first created. After
+# changing them, install inside the running container and restart who uses them (app for the root ones):
+#   docker compose -f docker-compose.dev.yml exec web npm ci --ignore-scripts --prefix web
+#   docker compose -f docker-compose.dev.yml restart web
+# The database is SQLite, a file in the `data` volume, so it has no service of its own.
+name: tracelead-dev
+
+x-node: &node
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  image: tracelead-dev
+  volumes:
+    - .:/app
+    - node_modules:/app/node_modules
+    - web_node_modules:/app/web/node_modules
+    - web_next:/app/web/.next
+    - data:/app/data
+
+x-env: &env
+  DATABASE_PATH: /app/data/tracker.db
+  BASE_URL: http://localhost:3000
+  TRUST_PROXY: "true"
+  IP_HASH_SECRET: apenas-para-desenvolvimento
+  INTERNAL_API_TOKEN: token-apenas-para-desenvolvimento
+
+services:
+  # Backend: applies the migrations when it starts.
+  app:
+    <<: *node
+    command: ["node_modules/.bin/tsx", "watch", "src/server.ts"]
+    environment:
+      <<: *env
+      ENABLE_JOBS: "false"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      retries: 30
+
+  # Frontend.
+  web:
+    <<: *node
+    command: ["web/node_modules/.bin/next", "dev", "web", "-H", "0.0.0.0", "-p", "3000"]
+    environment:
+      <<: *env
+      INTERNAL_API_URL: http://app:3001
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Puts both on one address, with the same routes as production.
+  caddy:
+    image: caddy:2.10
+    ports:
+      - "127.0.0.1:3000:80"
+    environment:
+      TRACK_DOMAIN: ":80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - app
+      - web
+
+volumes:
+  data:
+  node_modules:
+  web_node_modules:
+  web_next:

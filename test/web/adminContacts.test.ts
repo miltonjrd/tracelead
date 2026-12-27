@@ -6,6 +6,7 @@ import type { Page } from 'playwright';
 import { contacts, conversationBlocks, conversationMessages, conversations, sessions } from '../../src/db/schema.js';
 import { addLead, alertStore, MIN } from '../alertSeed.js';
 import { address, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { choose, chosen } from './select.js';
 
 const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
 const IGNORED = 'Contato ignorado: a conversa foi apagada e o número não será mais registrado.';
@@ -87,7 +88,7 @@ test('NAD-02 AC5: trocar de filtro mostra o skeleton no lugar do conteúdo, com 
   await page.locator('.skeleton').waitFor();
   assert.equal(await page.locator('main table').count(), 0);
   assert.equal(await page.locator('main h1').textContent(), 'Contatos');
-  assert.equal(await page.locator('nav a').count(), 10);
+  assert.equal(await page.locator('nav a').count(), 9);
   await held.release();
   await row(page, 'Alguém').waitFor();
   assert.equal(await page.locator('.skeleton').count(), 0);
@@ -98,17 +99,17 @@ test('NAD-02 AC8: "Salvar" grava a origem, relê a lista do filtro atual e mostr
   const b = await lead('Beto', { origem: 'maps' });
   const { page } = await admin.window();
   await open(admin, page, `${base}?filtro=todos`);
-  await row(page, 'Beto').getByLabel('Origem').selectOption('indicacao');
+  await choose(row(page, 'Beto').getByLabel('Origem'), 'indicacao');
   await save(page, 'Beto').click();
   await notice(page, 'Origem atualizada.');
   assert.equal(await origem(b.contactId), 'indicacao');
-  assert.equal(await row(page, 'Beto').getByLabel('Origem').inputValue(), 'indicacao');
+  assert.equal(await chosen(row(page, 'Beto').getByLabel('Origem')), 'indicacao');
   assert.deepEqual((await names(page)).sort(), ['Ana', 'Beto']);
 
   await page.getByRole('link', { name: 'Sem origem' }).click();
   await row(page, 'Beto').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.flash').count(), 0);
-  await row(page, 'Ana').getByLabel('Origem').selectOption('site');
+  await choose(row(page, 'Ana').getByLabel('Origem'), 'site');
   await save(page, 'Ana').click();
   await empty(page, 'Nenhum contato sem origem nos últimos 60 dias.');
   await notice(page, 'Origem atualizada.');
@@ -146,10 +147,10 @@ test('NAD-02 AC17: sem rede ou sem o worker a tela fica como estava e mostra a f
   const { page } = await admin.window();
   await open(admin, page, base);
   await page.route('**/admin/api/**/origem', (route) => route.abort());
-  await row(page, 'Ana').getByLabel('Origem').selectOption('maps');
+  await choose(row(page, 'Ana').getByLabel('Origem'), 'maps');
   await save(page, 'Ana').click();
   await notice(page, NETWORK_ERROR);
-  assert.equal(await row(page, 'Ana').getByLabel('Origem').inputValue(), 'maps');
+  assert.equal(await chosen(row(page, 'Ana').getByLabel('Origem')), 'maps');
   assert.equal(await origem(added.contactId), 'desconhecida');
 
   await admin.stopWorker();
@@ -185,17 +186,17 @@ test('NAD-02 AC19: salvar com a sessão vencida manda para /login sem gravar', a
   const { page } = await admin.window();
   await open(admin, page, base);
   await admin.db.delete(sessions).where(eq(sessions.userId, admin.adminId));
-  await row(page, 'Ana').getByLabel('Origem').selectOption('maps');
+  await choose(row(page, 'Ana').getByLabel('Origem'), 'maps');
   await save(page, 'Ana').click();
   await page.waitForURL(`${admin.proxy.url}/login`);
   assert.equal(await origem(added.contactId), 'desconhecida');
 });
 
-test('NAD-01 AC17: contatos de uma loja que não existe respondem 404 com a lista de clientes', async () => {
+test('NAD-01 AC17: contatos de uma loja que não existe respondem 404 com o aviso', async () => {
   const { page } = await admin.window();
   const res = await page.goto(`${admin.proxy.url}/admin/c/999999/contatos`);
   assert.equal(res!.status(), 404);
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
+  await page.locator('h1', { hasText: 'Cliente não encontrado' }).waitFor();
 });
 
 test('NAD-02 AC18: enquanto ignora, o mesmo "Ignorar contato" não envia de novo', async () => {

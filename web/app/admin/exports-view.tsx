@@ -31,7 +31,8 @@ export function ExportsView({ data, update, reread }: { data: ExportsDto; update
         ))}
       </div>
       {data.semIdentificador && <p className="muted small">{data.semIdentificador}</p>}
-      <p className="muted small">Gere o arquivo, baixe e envie em Google Ads → Metas → Conversões → Uploads. Depois marque como importado.</p>
+      {data.semPreco && <p className="muted small">{data.semPreco}</p>}
+      <p className="muted small">Gere o arquivo, baixe e importe na Central de dados do Google Ads (Data Manager). Depois marque como importado.</p>
       <p className="muted small">Conversões com gbraid ou wbraid exigem que a ação de conversão no Google Ads esteja com a contagem em “Todas”.</p>
 
       <h2 className="section-title">Arquivos gerados</h2>

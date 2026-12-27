@@ -6,6 +6,7 @@ import { contacts, sales, sessions } from '../../src/db/schema.js';
 import { createSession } from '../../src/services/auth.js';
 import { filtersCookieName } from '../../web/lib/filters.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
+import { choose, chosen } from './select.js';
 
 let ctx: Awaited<ReturnType<typeof seed>>;
 let next: Awaited<ReturnType<typeof startNext>>;
@@ -91,18 +92,19 @@ test('CFP-01 AC1-3, AC5, AC7: busca, origem, atalho e Limpar mudam lista, campos
   await row('Beto').waitFor();
   assert.equal(await field('Pesquisar contatos').inputValue(), '');
   assert.equal(await cookie(), '');
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   await gone('Ana');
   assert.deepEqual([param('origem'), await cookie()], ['maps', 'origem=maps']);
   await page.getByRole('link', { name: 'Ontem' }).click();
   await page.locator('.period-link.active', { hasText: 'Ontem' }).waitFor();
-  assert.equal(await field('De').inputValue(), param('de'));
+  assert.equal(await field('De').count(), 0);
+  assert.equal(await page.locator('input[name="de"]').inputValue(), param('de'));
   assert.equal(param('origem'), 'maps');
   assert.equal(await page.locator('.section-title').first().textContent(), 'Contatos 0');
-  await page.getByRole('link', { name: 'Voltar para hoje' }).click();
+  await page.getByRole('link', { name: 'Limpar' }).click();
   await row('Ana').waitFor();
-  assert.equal(await field('De').inputValue(), '');
-  assert.equal(await field('Filtrar por origem').inputValue(), '');
+  assert.equal(await page.locator('input[name="de"]').inputValue(), '');
+  assert.equal(await chosen(field('Filtrar por origem')), '');
   await inPlace();
 });
 
@@ -113,7 +115,7 @@ test('CFP-01 AC4, AC6: paginação e "Por página" sobem ao topo, e voltar e ava
   await row('C16').waitFor();
   assert.equal(param('pagina'), '2');
   assert.equal(await page.evaluate('window.scrollY'), 0);
-  await field('Por página').selectOption('30');
+  await choose(field('Por página'), '30');
   await page.locator('.pager-range', { hasText: '1–30 de 35' }).waitFor();
   assert.equal(await page.evaluate('window.scrollY'), 0);
   await page.goBack();
@@ -128,11 +130,11 @@ test('CFP-01 AC4, AC6: paginação e "Por página" sobem ao topo, e voltar e ava
 test('CFP-01 AC6: voltar devolve também os campos do formulário', async () => {
   await two();
   await open();
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   await gone('Ana');
   await page.goBack();
   await row('Ana').waitFor();
-  assert.equal(await field('Filtrar por origem').inputValue(), '');
+  assert.equal(await chosen(field('Filtrar por origem')), '');
   await inPlace();
 });
 
@@ -140,12 +142,12 @@ test('CFP-01 AC14, AC9: skeleton no lugar da lista enquanto lê, e só a última
   await two();
   await open();
   const held = await holdReadings();
-  await field('Filtrar por origem').selectOption('site');
+  await choose(field('Filtrar por origem'), 'site');
   await skeleton().waitFor();
   assert.equal(await page.locator('.contact-row, .section-title, .pager, .ledger').count(), 0);
   assert.equal(await field('Filtrar por origem').isEnabled(), true);
   assert.equal(param('origem'), null);
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   held.release();
   await settled();
   assert.deepEqual(await names(), ['Beto']);
@@ -166,7 +168,7 @@ test('CFP-01 AC8: a falha repete a cada 5 s, em silêncio, com skeleton, endere�
     if (!down) return route.continue();
     return tries === 1 ? route.abort() : route.fulfill({ status: 500 });
   });
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   await skeleton().waitFor();
   const until = async (n: number) => {
     for (let i = 0; tries < n && i < 100; i++) await new Promise((r) => setTimeout(r, 50));
@@ -191,7 +193,7 @@ test('CFP-01 AC10: sessão que não vale mais leva a /login', async () => {
   await two();
   await open();
   await ctx.db.delete(sessions);
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   await page.waitForURL('**/login');
 });
 
@@ -217,7 +219,7 @@ test('CFP-01 AC11: ação que termina com um filtro a caminho aparece na lista d
     await slow;
     await route.fulfill({ response }).catch(() => {});
   });
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   await skeleton().waitFor();
   post();
   await settled();
@@ -230,7 +232,7 @@ test('CFP-01 AC11: ação que termina com um filtro a caminho aparece na lista d
 test('CFP-01 AC12: com a janela de venda aberta, o voltar não troca as linhas até ela fechar', async () => {
   await two();
   await open();
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   await gone('Ana');
   await row('Beto').getByText('Vendeu', { exact: true }).click();
   await page.goBack();
@@ -245,7 +247,7 @@ test('CFP-01 AC13: depois de filtrar, os novos são contados desde essa leitura 
   await two();
   await page.clock.install();
   await open();
-  await field('Filtrar por origem').selectOption('maps');
+  await choose(field('Filtrar por origem'), 'maps');
   await gone('Ana');
   const asked = page.waitForRequest('**/painel/api/contatos/novos?**');
   await add('Nova', { origem: 'maps', firstMessageAt: Date.now() + 1000 });
@@ -265,13 +267,14 @@ test('CFP-01 AC1, AC2, AC4: datas, etapa, primeira e última página também nã
   await page.getByRole('link', { name: 'Primeira página' }).click();
   await row('C01').waitFor();
   const day = new Date(Date.now() - 48 * 3_600_000).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  await page.getByRole('button', { name: 'Personalizado' }).click();
   await field('De').fill(day);
   await field('até').fill(day);
-  await page.getByRole('button', { name: 'Pesquisar' }).click();
+  await page.getByRole('button', { name: 'Ver', exact: true }).click();
   await gone('C01');
   assert.deepEqual(await names(), ['Antigo']);
   assert.deepEqual([param('de'), param('ate')], [day, day]);
-  await field('Filtrar por etapa').selectOption('sem');
+  await choose(field('Filtrar por etapa'), 'sem');
   await settled();
   assert.equal(param('etapa'), 'sem');
   await inPlace();

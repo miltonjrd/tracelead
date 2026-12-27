@@ -24,7 +24,18 @@ npm run dev                    # http://localhost:3000
 npm test
 ```
 
-O `npm run dev` sobe só o Fastify, que não serve `/painel`. Para ver as telas do Next com o login e o estilo, use o Docker Compose; `npm run test:web` as testa (pede `npx playwright install chromium` uma vez, e Docker).
+O `npm run dev` sobe só o Fastify, que não serve `/painel`. Para backend e telas do Next juntos, com recarga automática, use o compose de desenvolvimento (não lê o `.env` e tem banco próprio):
+
+```bash
+docker compose -f docker-compose.dev.yml up -d --build   # http://localhost:3000
+docker compose -f docker-compose.dev.yml exec app npx tsx src/cli.ts create-client --name "Cliente Teste"
+docker compose -f docker-compose.dev.yml exec app npx tsx src/cli.ts create-user --username admin --role admin
+docker compose -f docker-compose.dev.yml exec app npx tsx src/cli.ts create-user --username loja --role client --client 1
+docker compose -f docker-compose.dev.yml logs -f
+docker compose -f docker-compose.dev.yml down            # com -v, apaga também o banco
+```
+
+Depois de mudar dependências, instale dentro do container, sem rebuild: `docker compose -f docker-compose.dev.yml exec web npm ci --ignore-scripts --prefix web` e `restart web` (para as da raiz: `exec app npm ci --ignore-scripts` e `restart app web`). `npm run test:web` testa as telas do Next (pede `npx playwright install chromium` uma vez, e Docker).
 
 ## Deploy na VPS (Locaweb)
 
@@ -110,7 +121,7 @@ O webhook só processa clientes em modo `cloud`; para voltar ao QR: `update-clie
 
 **Conversões (upload manual no MVP):**
 1. Em Metas → Conversões, crie duas ações do tipo *Importação → cliques de anúncios*: **Lead WhatsApp** (sem valor) e **Venda WhatsApp** (com valor). Os nomes precisam ser iguais a `CONVERSION_NAME_LEAD` e `CONVERSION_NAME_VENDA`.
-2. Em Admin → Exportações, gere o arquivo, baixe, envie em Conversões → Uploads e marque como importado.
+2. Em Admin → Exportações, gere o arquivo, baixe, importe na Central de dados (Data Manager) e marque como importado.
 3. Antes do primeiro envio, compare o CSV com o modelo que o próprio Google Ads oferece para download (colunas e formato de data e fuso).
 
 **Gasto por campanha (API):**

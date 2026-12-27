@@ -9,6 +9,7 @@ import { createSession } from '../../src/services/auth.js';
 import { createStage } from '../../src/services/funnel.js';
 import { listPanel, parsePanelQuery } from '../../src/services/panel.js';
 import { listen, seed, startNext, startProxy } from './harness.js';
+import { choose, chosen } from './select.js';
 
 const TOKEN = 'token-dos-contatos';
 const UNAVAILABLE = 'Não foi possível consultar o WhatsApp. Tente de novo em instantes.';
@@ -94,9 +95,10 @@ test('NPC-01 AC1: a página traz cabeçalho, chip, filtros, contatos e Marcados 
   assert.doesNotMatch(html, /\sstyle="/);
   await open();
   assert.equal(await page.title(), 'Contatos · TraceLead');
-  assert.equal(await page.locator('h1').textContent(), ctx.client.name);
-  assert.match((await page.locator('.page-head p').textContent())!, /^\d{2}\/\d{2}\/\d{4}$/);
-  assert.equal(await page.locator('.page-head .chip').textContent(), 'WhatsApp conectado');
+  assert.equal(await page.locator('h1').textContent(), 'Contatos');
+  assert.equal(await page.locator('.store-name').textContent(), ctx.client.name);
+  assert.match((await page.locator('.topbar-date').textContent())!, /^\d{2}\/\d{2}\/\d{4}$/);
+  assert.equal(await page.locator('header .chip').textContent(), 'WhatsApp conectado');
   assert.deepEqual(await page.locator('.section-title').allTextContents(), ['Contatos 1', 'Marcados hoje 1']);
   assert.deepEqual(await page.locator('.contacts th').allTextContents(), ['Contato', 'Origem', 'Etapa', 'Data de contato', 'Ação']);
   assert.deepEqual(await names(), ['Bruno Nunes']);
@@ -138,7 +140,7 @@ test('NPC-01 AC4: busca, origem, etapa, atalho e De/até listam só os que casam
   assert.equal(param('q'), 'an');
   assert.deepEqual(await names(), ['Ana']);
   await go(() => page.getByRole('link', { name: 'Limpar' }).click());
-  await go(() => page.getByLabel('Filtrar por origem').selectOption('maps'));
+  await go(() => choose(page.getByLabel('Filtrar por origem'), 'maps'));
   assert.equal(param('origem'), 'maps');
   assert.deepEqual(await names(), ['Beto', 'Caio']);
   await go(() => page.getByRole('link', { name: 'Ontem' }).click());
@@ -148,13 +150,15 @@ test('NPC-01 AC4: busca, origem, etapa, atalho e De/até listam só os que casam
   assert.equal(await page.locator('.period-link.active').textContent(), 'Ontem');
   const yesterday = param('de')!;
   await go(() => page.getByRole('link', { name: 'Limpar' }).click());
+  assert.equal(await page.getByLabel('De', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Personalizado' }).click();
   await page.getByLabel('De', { exact: true }).fill(yesterday);
   await page.getByLabel('até').fill(yesterday);
-  await go(() => page.getByRole('button', { name: 'Pesquisar' }).click());
+  await go(() => page.getByRole('button', { name: 'Ver', exact: true }).click());
   assert.deepEqual([param('de'), param('ate')], [yesterday, yesterday]);
   assert.deepEqual(await names(), ['Caio']);
   await go(() => page.getByRole('link', { name: 'Limpar' }).click());
-  await go(() => page.getByLabel('Filtrar por etapa').selectOption(String(stage.id)));
+  await go(() => choose(page.getByLabel('Filtrar por etapa'), String(stage.id)));
   assert.equal(param('etapa'), String(stage.id));
   assert.deepEqual(await names(), ['Ana']);
 });
@@ -164,7 +168,7 @@ test('NPC-01 AC5: origem desconhecida, data inválida e página fora do interval
   const res = await page.goto(`${proxy.url}/painel?origem=marte&de=2026-13-45&ate=ontem&pagina=999&por=7&etapa=x`);
   assert.equal(res!.status(), 200);
   assert.deepEqual(await names(), ['Ana']);
-  assert.equal(await page.getByLabel('Filtrar por origem').inputValue(), '');
+  assert.equal(await chosen(page.getByLabel('Filtrar por origem')), '');
   assert.deepEqual(problems, []);
 });
 
@@ -185,7 +189,7 @@ test('NPC-01 AC6: os botões de página e "Por página" mostram a página pedida
   await click('Última página', '31–35 de 35', 'Maps 31');
   await click('Página anterior', '16–30 de 35', 'Maps 16');
   await click('Primeira página', '1–15 de 35', 'Maps 01');
-  await page.getByLabel('Por página').selectOption('30');
+  await choose(page.getByLabel('Por página'), '30');
   await page.locator('.pager-range', { hasText: '1–30 de 35' }).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('origem'), 'maps');
   assert.equal((await names()).length, 30);
@@ -221,11 +225,11 @@ test('NPC-01 AC11: desconectado e sem estar conectando mostra o aviso; conectand
   await ctx.sessions.disconnect(ctx.client.id);
   await open();
   await page.getByText(OFF).waitFor();
-  assert.equal(await page.locator('.page-head .chip.chip-error').count(), 1);
-  assert.equal(await page.locator('.page-head .chip').textContent(), 'WhatsApp desconectado');
+  assert.equal(await page.locator('header .chip.chip-error').count(), 1);
+  assert.equal(await page.locator('header .chip').textContent(), 'WhatsApp desconectado');
   await ctx.sessions.connect(ctx.client.id);
   await open();
-  assert.equal(await page.locator('.page-head .chip').textContent(), 'WhatsApp conectando…');
+  assert.equal(await page.locator('header .chip').textContent(), 'WhatsApp conectando…');
   assert.equal(await page.getByText(OFF).count(), 0);
 });
 
@@ -240,7 +244,7 @@ test('NPC-01 AC12: worker sem resposta em 3 s mostra a lista e o aviso no lugar 
     await open();
     assert.ok(Date.now() - started >= 2900, 'esperou o limite de 3 s');
     assert.ok(Date.now() - started < 8000, 'e não muito mais');
-    assert.equal(await page.locator('.page-head .chip').textContent(), UNAVAILABLE);
+    assert.equal(await page.locator('header .chip').textContent(), UNAVAILABLE);
     assert.deepEqual(await names(), ['Ana']);
     assert.equal(await page.getByText(OFF).count(), 0);
   } finally {

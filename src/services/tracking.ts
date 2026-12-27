@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, ne } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { clicks, clients, contacts, type Click, type Client, type Origem } from '../db/schema.js';
 import { isValidRef } from '../lib/ref.js';
@@ -85,55 +85,76 @@ export interface InboundMessage {
 /** Links a WhatsApp message to its contact (creating it) and, via ref, to the click that opened the chat. */
 export async function handleInboundMessage(db: Db, client: Client, msg: InboundMessage): Promise<void> {
   const phone = `+${msg.from.replace(/\D/g, '')}`;
-  let click: Click | undefined;
-  if (msg.ref) {
-    [click] = await db
-      .select()
-      .from(clicks)
-      .where(
-        and(
-          eq(clicks.clientId, client.id),
-          eq(clicks.ref, msg.ref),
-          gte(clicks.createdAt, msg.timestamp - REF_MATCH_WINDOW_MS),
-          lte(clicks.createdAt, msg.timestamp + 5 * 60 * 1000),
-        ),
-      )
-      .orderBy(desc(clicks.createdAt))
-      .limit(1);
-  }
+  // One write transaction: chats are handled in parallel, and two of them must not both take the same click.
+  db.transaction(
+    (tx) => {
+      let click: Click | undefined;
+      if (msg.ref) {
+        click = tx
+          .select()
+          .from(clicks)
+          .where(
+            and(
+              eq(clicks.clientId, client.id),
+              eq(clicks.ref, msg.ref),
+              gte(clicks.createdAt, msg.timestamp - REF_MATCH_WINDOW_MS),
+              lte(clicks.createdAt, msg.timestamp + 5 * 60 * 1000),
+            ),
+          )
+          .orderBy(desc(clicks.createdAt))
+          .limit(1)
+          .get();
+      }
+      // A click belongs to the first phone that sends its ref. A forwarded message or a copied link carries
+      // the same ref, and whoever sends it did not make that click.
+      if (click) {
+        const owner = tx
+          .select({ id: contacts.id })
+          .from(contacts)
+          .where(and(eq(contacts.clickId, click.id), ne(contacts.phone, phone)))
+          .limit(1)
+          .get();
+        if (owner) click = undefined;
+      }
 
-  const inserted = await db
-    .insert(contacts)
-    .values({
-      clientId: client.id,
-      phone,
-      name: msg.name,
-      firstMessageAt: msg.timestamp,
-      lastMessageAt: msg.timestamp,
-      origem: click ? origemFromClick(click) : 'desconhecida',
-      clickId: click?.id ?? null,
-      campanha: click?.utmCampaign ?? null,
-      status: 'aberto',
-      statusAt: msg.timestamp,
-    })
-    .onConflictDoNothing({ target: [contacts.clientId, contacts.phone] })
-    .returning({ id: contacts.id });
-  if (inserted.length) return;
+      const inserted = tx
+        .insert(contacts)
+        .values({
+          clientId: client.id,
+          phone,
+          name: msg.name,
+          firstMessageAt: msg.timestamp,
+          lastMessageAt: msg.timestamp,
+          origem: click ? origemFromClick(click) : 'desconhecida',
+          clickId: click?.id ?? null,
+          campanha: click?.utmCampaign ?? null,
+          status: 'aberto',
+          statusAt: msg.timestamp,
+        })
+        .onConflictDoNothing({ target: [contacts.clientId, contacts.phone] })
+        .returning({ id: contacts.id })
+        .all();
+      if (inserted.length) return;
 
-  const existing = (await db.query.contacts.findFirst({
-    where: and(eq(contacts.clientId, client.id), eq(contacts.phone, phone)),
-  }))!;
-  // A contact marked "vendeu" or "não comprou" is done: later messages are no longer followed.
-  // A late arrival dated before the mark still belongs to the lead and is kept.
-  if (existing.status !== 'aberto' && msg.timestamp > existing.statusAt) return;
-  const set: Partial<typeof contacts.$inferInsert> = {
-    lastMessageAt: Math.max(existing.lastMessageAt, msg.timestamp),
-  };
-  if (!existing.name && msg.name) set.name = msg.name;
-  if (!existing.clickId && click) {
-    set.clickId = click.id;
-    set.campanha = click.utmCampaign;
-    if (existing.origem === 'desconhecida') set.origem = origemFromClick(click);
-  }
-  await db.update(contacts).set(set).where(eq(contacts.id, existing.id));
+      const existing = tx
+        .select()
+        .from(contacts)
+        .where(and(eq(contacts.clientId, client.id), eq(contacts.phone, phone)))
+        .get()!;
+      // A contact marked "vendeu" or "não comprou" is done: later messages are no longer followed.
+      // A late arrival dated before the mark still belongs to the lead and is kept.
+      if (existing.status !== 'aberto' && msg.timestamp > existing.statusAt) return;
+      const set: Partial<typeof contacts.$inferInsert> = {
+        lastMessageAt: Math.max(existing.lastMessageAt, msg.timestamp),
+      };
+      if (!existing.name && msg.name) set.name = msg.name;
+      if (!existing.clickId && click) {
+        set.clickId = click.id;
+        set.campanha = click.utmCampaign;
+        if (existing.origem === 'desconhecida') set.origem = origemFromClick(click);
+      }
+      tx.update(contacts).set(set).where(eq(contacts.id, existing.id)).run();
+    },
+    { behavior: 'immediate' },
+  );
 }

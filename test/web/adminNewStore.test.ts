@@ -6,6 +6,7 @@ import type { Page } from 'playwright';
 import { clients, sessions, users } from '../../src/db/schema.js';
 import { login } from '../helpers.js';
 import { address, hold, inPlace, open, startAdmin, type Admin } from './adminHarness.js';
+import { choose, chosen } from './select.js';
 
 const NETWORK_ERROR = 'Não deu para salvar. Confira a conexão e toque de novo.';
 
@@ -24,7 +25,7 @@ const typed = async (page: Page) => [
   await field(page, 'Nome').inputValue(),
   await field(page, 'Fuso horário').inputValue(),
   await field(page, 'ID da conta no Google Ads (opcional)').inputValue(),
-  await page.locator('select[name="whatsappMode"]').inputValue(),
+  await chosen(page.locator('[data-select="whatsappMode"]')),
   await field(page, 'Usuário de login (opcional)').inputValue(),
 ];
 async function fill(page: Page, name: string, username = '', timezone = 'America/Sao_Paulo') {
@@ -33,32 +34,39 @@ async function fill(page: Page, name: string, username = '', timezone = 'America
   await field(page, 'Usuário de login (opcional)').fill(username);
 }
 
+const home = () => `/admin/c/${admin.client.id}`;
+const newStore = async (page: import('playwright').Page) => {
+  await page.locator('[data-select="cliente"]').click();
+  await page.getByRole('option', { name: '+ Novo cliente', exact: true }).click();
+};
+
 test('NAD-02 AC1 AC4: "Novo cliente", "Cancelar", voltar e avançar trocam a tela sem recarregar', async () => {
   const { page } = await admin.window();
-  await open(admin, page, '/admin?todos=1');
-  await page.getByRole('link', { name: 'Novo cliente' }).click();
+  await open(admin, page, home());
+  await newStore(page);
   await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
   assert.equal(address(page), '/admin/novo');
   assert.equal(await page.title(), 'Novo cliente · TraceLead');
   assert.equal(await page.locator('nav').count(), 0);
   assert.deepEqual(await typed(page), ['', 'America/Sao_Paulo', '', 'baileys', '']);
-  await page.getByRole('link', { name: 'Cancelar' }).click();
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
-  assert.equal(address(page), '/admin?todos=1');
   await page.goBack();
-  await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
+  await page.locator('h1', { hasText: /^Semana de / }).waitFor();
+  assert.equal(address(page), home());
   await page.goForward();
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
+  await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
   await inPlace(page);
+  await page.getByRole('link', { name: 'Cancelar' }).click();
+  await page.locator('h1', { hasText: /^Semana de / }).waitFor();
+  assert.equal(address(page), home());
 });
 
 test('NAD-02 AC15: criar com usuário mostra a senha uma única vez, em resposta sem cache', async () => {
   const { page } = await admin.window();
-  await open(admin, page, '/admin?todos=1');
-  await page.getByRole('link', { name: 'Novo cliente' }).click();
+  await open(admin, page, home());
+  await newStore(page);
   await fill(page, 'Padaria', 'Padaria');
   await field(page, 'ID da conta no Google Ads (opcional)').fill('111-222-3333');
-  await page.locator('select[name="whatsappMode"]').selectOption('cloud');
+  await choose(page.locator('[data-select="whatsappMode"]'), 'cloud');
   const answer = page.waitForResponse((r) => r.request().method() === 'POST');
   await create(page).click();
   assert.equal((await answer).headers()['cache-control'], 'no-store');
@@ -75,7 +83,7 @@ test('NAD-02 AC15: criar com usuário mostra a senha uma única vez, em resposta
   await inPlace(page);
 
   await page.goBack();
-  await page.locator('h1', { hasText: 'Clientes' }).waitFor();
+  await page.locator('h1', { hasText: /^Semana de / }).waitFor();
   await page.goForward();
   await page.locator('h1', { hasText: 'Novo cliente' }).waitFor();
   assert.ok(!(await page.content()).includes(password));
@@ -123,7 +131,7 @@ test('NAD-02 AC16: recusa mostra a mensagem de hoje, mantém o digitado e não c
   ] as const) {
     await fill(page, name, username, timezone);
     await field(page, 'ID da conta no Google Ads (opcional)').fill('999');
-    await page.locator('select[name="whatsappMode"]').selectOption('cloud');
+    await choose(page.locator('[data-select="whatsappMode"]'), 'cloud');
     await create(page).click();
     await page.getByRole('alert').filter({ hasText: message }).waitFor();
     assert.deepEqual(await typed(page), [name, timezone, '999', 'cloud', username]);

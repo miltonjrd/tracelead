@@ -119,11 +119,13 @@ test('NPC-07 AC7: /painel, com ou sem parâmetros, e /painel/api/ chegam ao Next
 });
 
 test('C25 e NPC-07 AC7: os outros caminhos, inclusive os demais de /painel/, chegam ao Fastify', async () => {
-  for (const path of ['/painel/sem-resposta', '/login']) {
-    const r = await call(path, { headers: path === '/login' ? {} : { cookie } });
-    assert.equal(r.status, 200, path);
-    assert.ok(!fromNext(r), path);
-  }
+  const feed = await call('/painel/sem-resposta', { headers: { cookie } });
+  assert.equal(feed.status, 200);
+  assert.ok(!fromNext(feed));
+  // The login screen is Next's; its post is Fastify's, as the sign-in of this file shows.
+  const screen = await call('/login');
+  assert.equal(screen.status, 200);
+  assert.ok(fromNext(screen));
   // The old routes of the WhatsApp screen are no longer anywhere.
   const old = await call('/painel/whatsapp/estado', { headers: { cookie } });
   assert.equal(old.status, 404);
@@ -243,8 +245,11 @@ describe('produção: docker-compose.yml', () => {
       assert.equal(r.status, path === '/_next/inexistente' ? 404 : 200, path);
       assert.ok(fromNext(r), path);
     }
-    for (const path of ['/painel/sem-resposta', '/login', '/health', '/t.js']) {
-      const r = await through(path, { headers: path === '/login' ? {} : headers });
+    const screen = await through('/login');
+    assert.equal(screen.status, 200);
+    assert.ok(fromNext(screen));
+    for (const path of ['/painel/sem-resposta', '/health', '/t.js']) {
+      const r = await through(path, { headers });
       assert.equal(r.status, 200, path);
       assert.ok(!fromNext(r), path);
     }

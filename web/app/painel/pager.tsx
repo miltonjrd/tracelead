@@ -2,8 +2,9 @@
 import { PAGE_SIZE, PAGE_SIZES } from '../../../src/services/panel.js';
 import { listHref, type PanelDto } from '../../../src/services/panelView.js';
 import { explicitHref } from './filter-bar.js';
+import { Select } from '../../lib/select.js';
 
-type Props = Pick<PanelDto, 'filtros' | 'pagina' | 'paginas' | 'porPagina' | 'totalPendentes'>;
+type Props = Pick<PanelDto, 'filtros' | 'pagina' | 'paginas' | 'porPagina' | 'totalPendentes' | 'sort'>;
 
 const ICONS = {
   first: ['M7 5v14', 'm18 6-6 6 6 6'],
@@ -32,9 +33,9 @@ function PagerButton({ kind, label, href }: { kind: keyof typeof ICONS; label: s
 }
 
 /** Page-size picker and first / previous / next / last, as `pagination` in `src/views/panel.ts`. */
-export function Pager({ filtros, pagina, paginas, porPagina, totalPendentes }: Props) {
+export function Pager({ filtros, pagina, paginas, porPagina, totalPendentes, sort }: Props) {
   if (totalPendentes <= PAGE_SIZE) return null;
-  const data = { ...filtros, origem: filtros.origem as never, size: porPagina };
+  const data = { ...filtros, origem: filtros.origem as never, size: porPagina, sort };
   const to = (page: number, possible: boolean) => (possible ? explicitHref(listHref(data, page)) : null);
   return (
     <div className="pager">
@@ -43,19 +44,14 @@ export function Pager({ filtros, pagina, paginas, porPagina, totalPendentes }: P
           // Empty ones too: a submission with no filter must not look like a bare `/painel`.
           <input key={name} type="hidden" name={name} value={filtros[name]} />
         ))}
+        {sort && (
+          <>
+            <input type="hidden" name="ordem" value={sort.ordem} />
+            <input type="hidden" name="dir" value={sort.dir} />
+          </>
+        )}
         <label htmlFor="por">Por página</label>
-        <select id="por" name="por" defaultValue={porPagina} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
-          {PAGE_SIZES.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <noscript>
-          <button className="btn btn-secondary" type="submit">
-            OK
-          </button>
-        </noscript>
+        <Select id="por" name="por" defaultValue={porPagina} onChange={(_, field) => field.form?.requestSubmit()} options={PAGE_SIZES.map((n) => ({ value: n, label: String(n) }))} />
       </form>
       <span className="pager-range muted">
         {`${(pagina - 1) * porPagina + 1}–${Math.min(pagina * porPagina, totalPendentes)} de ${totalPendentes}`}

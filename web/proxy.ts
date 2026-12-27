@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server.js';
 import { resolveSession, SESSION_COOKIE, sessionCookieOptions } from '../src/services/auth.js';
 import { listStages } from '../src/services/funnel.js';
-import { adminRedirect, storeRedirect } from './lib/access.js';
+import { adminRedirect, loginRedirect, passwordRedirect, storeRedirect } from './lib/access.js';
 import { config as appConfig, db } from './lib/db.js';
 import { decodeFilters, filtersCookieName } from './lib/filters.js';
 import { decodePeriod, periodCookieName } from './lib/period.js';
@@ -14,15 +14,22 @@ export async function proxy(request: NextRequest) {
 
   const area = ['painel', 'admin'].find((a) => pathname === `/${a}` || pathname.startsWith(`/${a}/`));
 
-  if (area) {
+  const screen = pathname === '/login' ? loginRedirect : pathname === '/senha' ? passwordRedirect : null;
+
+  if (area || screen) {
     const token = request.cookies.get(SESSION_COOKIE)?.value;
     const session = token ? await resolveSession(db(), token) : null;
-    const to = (area === 'admin' ? adminRedirect : storeRedirect)(session?.user ?? null);
-    // A call to the api is not a page: without the area's session it gets a 401, never a redirect.
-    if (to && pathname.startsWith(`/${area}/api/`)) response = NextResponse.json({ erro: 'Sessão inválida.' }, { status: 401 });
-    else if (to) response = NextResponse.redirect(new URL(to, request.url), 303);
-    else if (area === 'admin') response = pass(request, headers);
-    else response = (await rememberedList(request, session!.user.clientId!)) ?? rememberedPeriod(request, session!.user.clientId!) ?? pass(request, headers);
+    if (screen) {
+      const away = screen(session?.user ?? null);
+      response = away ? NextResponse.redirect(new URL(away, request.url), 303) : pass(request, headers);
+    } else {
+      const to = (area === 'admin' ? adminRedirect : storeRedirect)(session?.user ?? null);
+      // A call to the api is not a page: without the area's session it gets a 401, never a redirect.
+      if (to && pathname.startsWith(`/${area}/api/`)) response = NextResponse.json({ erro: 'Sessão inválida.' }, { status: 401 });
+      else if (to) response = NextResponse.redirect(new URL(to, request.url), 303);
+      else if (area === 'admin') response = pass(request, headers);
+      else response = (await rememberedList(request, session!.user.clientId!)) ?? rememberedPeriod(request, session!.user.clientId!) ?? pass(request, headers);
+    }
     if (token && !session) response.cookies.delete(SESSION_COOKIE);
     if (token && session?.renewed) response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(appConfig().baseUrl));
   } else {

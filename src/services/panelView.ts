@@ -2,7 +2,7 @@ import type { Client, FunnelStage, Origem } from '../db/schema.js';
 import { formatMoney, formatPhone } from '../lib/format.js';
 import { addDays, DAY_MS, formatDateBr, localDate, localTime } from '../lib/time.js';
 import { ORIGEM_LABEL } from '../views/labels.js';
-import { OPEN_WINDOW_MS, PAGE_SIZE, type PanelRow } from './panel.js';
+import { OPEN_WINDOW_MS, PAGE_SIZE, type PanelRow, type SortDir, type SortField } from './panel.js';
 
 /** What `listPanel` returns: the lists, the filters in force and the page. */
 export type PanelData = {
@@ -12,6 +12,7 @@ export type PanelData = {
   page: number;
   pages: number;
   size: number;
+  sort?: { ordem: SortField; dir: SortDir };
   q: string;
   origem: Origem | '';
   etapa: string;
@@ -62,13 +63,17 @@ export function periodLabel(data: Pick<PanelData, 'de' | 'ate'>): string {
   return '';
 }
 
-export function listHref(data: Pick<PanelData, 'q' | 'origem' | 'etapa' | 'de' | 'ate' | 'size'>, page: number): string {
+export function listHref(data: Pick<PanelData, 'q' | 'origem' | 'etapa' | 'de' | 'ate' | 'size' | 'sort'>, page: number): string {
   const params = new URLSearchParams();
   if (data.q) params.set('q', data.q);
   if (data.origem) params.set('origem', data.origem);
   if (data.etapa) params.set('etapa', data.etapa);
   if (data.de) params.set('de', data.de);
   if (data.ate) params.set('ate', data.ate);
+  if (data.sort) {
+    params.set('ordem', data.sort.ordem);
+    params.set('dir', data.sort.dir);
+  }
   if (page > 1) params.set('pagina', String(page));
   if (data.size !== PAGE_SIZE) params.set('por', String(data.size));
   const qs = params.toString();
@@ -123,6 +128,8 @@ export interface PanelDto {
   tituloMarcados: string;
   filtros: { q: string; origem: string; etapa: string; de: string; ate: string };
   etapas: { id: number; nome: string }[];
+  /** The column the store chose to order by; absent in the usual order. */
+  sort?: PanelData['sort'];
   periodo: boolean;
   /** "de 01/11/2026 a 05/11/2026", empty without a period. */
   periodoRotulo: string;
@@ -163,6 +170,7 @@ export function toPanelDto(data: PanelData, client: Client, now: number, opts: {
     tituloMarcados: periodo ? 'Marcados' : 'Marcados hoje',
     filtros: { q: data.q, origem: data.origem, etapa: data.etapa, de: data.de, ate: data.ate },
     etapas: data.stages.map((st) => ({ id: st.id, nome: st.name })),
+    ...(data.sort ? { sort: data.sort } : {}),
     periodo,
     periodoRotulo: periodLabel(data),
     atalhos: periodShortcuts(localDate(now, client.timezone)),

@@ -52,8 +52,7 @@ test('NAR-01 AC18: o menu de Exportações tem os itens, a ordem, os destinos, o
   const c = `/admin/c/${admin.client.id}`;
   const items = await page.locator('nav.side-nav a').evaluateAll((links) => links.map((a) => [a.getAttribute('href'), a.firstChild!.textContent!.trim(), a.getAttribute('aria-current')]));
   assert.deepEqual(items, [
-    ['/admin?todos=1', 'Clientes', null],
-    ['/admin/sem-resposta', 'Sem resposta', null],
+    [`${c}/sem-resposta`, 'Sem resposta', null],
     [c, 'Relatório', null],
     [`${c}/atendimento`, 'Atendimento', null],
     [`${c}/conversas`, 'Conversas', null],
@@ -74,7 +73,7 @@ test('NAR-01 AC19: sem arquivo nem nada pronto, os textos de hoje e o botão des
   assert.equal(await generate(page).isDisabled(), true);
   assert.equal(await generate(page, 'Vendas').isDisabled(), true);
   const text = (await page.locator('main').textContent())!;
-  assert.match(text, /Gere o arquivo, baixe e envie em Google Ads → Metas → Conversões → Uploads\. Depois marque como importado\./);
+  assert.match(text, /Gere o arquivo, baixe e importe na Central de dados do Google Ads \(Data Manager\)\. Depois marque como importado\./);
   assert.match(text, /Conversões com gbraid ou wbraid exigem que a ação de conversão no Google Ads esteja com a contagem em “Todas”\./);
   assert.doesNotMatch(text, /sem identificador de clique/);
   await adLead(null);
@@ -163,7 +162,9 @@ test('NAR-02 AC4: enquanto a leitura não chega há um skeleton, e o menu contin
   const held = await hold(page, '**/admin/api/lojas/*/exportacoes');
   await link(page, 'Exportações').click();
   await page.locator('main .skeleton').waitFor();
-  assert.equal(await page.locator('main h1').count(), 0);
+  // The skeleton brings the title, known from the address, and nothing read.
+  assert.equal(await page.locator('main h1').textContent(), 'Exportações');
+  assert.equal(await page.getByRole('button', { name: 'Gerar arquivo' }).count(), 0);
   await link(page, 'Contatos').click();
   await h1(page, 'Contatos');
   await held.release();
@@ -183,7 +184,7 @@ test('NAR-02 AC5: leitura que falha por rede ou 500 mantém o skeleton e repete 
   await page.waitForTimeout(1_000);
   assert.equal(await page.locator('main .skeleton').count(), 1);
   assert.equal(await page.locator('.flash').count(), 0);
-  await page.locator('main h1').waitFor({ timeout: 15_000 });
+  await page.locator('main .skeleton').waitFor({ state: 'detached', timeout: 15_000 });
   assert.equal(asked.length, 3);
   for (const gap of [asked[1]! - asked[0]!, asked[2]! - asked[1]!]) assert.ok(gap >= 4_900 && gap < 7_000, `${gap} ms`);
   await inPlace(page);
@@ -262,11 +263,11 @@ test('NAR-01 AC20: sem sessão de administrador, o endereço da tela recusa com 
   }
 });
 
-test('NAR-01 AC21: loja que não existe responde 404 com a lista de clientes', async () => {
+test('NAR-01 AC21: loja que não existe responde 404 com o aviso', async () => {
   const { page } = await admin.window();
   const res = await page.goto(`${admin.proxy.url}/admin/c/999999/exportacoes`);
   assert.equal(res!.status(), 404);
-  await h1(page, 'Clientes');
+  await h1(page, 'Cliente não encontrado');
   assert.equal(await page.getByText('Arquivos gerados').count(), 0);
 });
 

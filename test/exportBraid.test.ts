@@ -255,9 +255,9 @@ test('aviso some quando todo anúncio tem identificador', async () => {
 });
 
 const NAMES = { lead: 'Lead WhatsApp', venda: 'Venda WhatsApp' };
-const HEADER = 'Google Click ID,GBRAID,WBRAID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency';
+const HEADER = 'Google Click ID,GBRAID,WBRAID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency,Order ID,Event Source';
 // The click is 1 day before NOW and the first message 60 s later; America/Sao_Paulo is UTC-3.
-const LEAD_TIME = '2026-10-30 12:01:00';
+const LEAD_TIME = '2026-10-30T12:01:00-03:00';
 
 async function csvOf(db: Db, client: Client, tipo: 'lead' | 'venda'): Promise<string[]> {
   const file = createExportFile(db, client, tipo, NOW);
@@ -270,30 +270,29 @@ test('CSV põe o gclid só na coluna Google Click ID quando o clique tem os trê
   const { db, client } = await fresh();
   await seed(db, client, { gclid: 'G-1', gbraid: 'GB-1', wbraid: 'WB-1' });
   const lines = await csvOf(db, client, 'lead');
-  assert.equal(lines[2], `G-1,,,Lead WhatsApp,${LEAD_TIME},,`);
+  assert.equal(lines[1], `G-1,,,Lead WhatsApp,${LEAD_TIME},,,lead-1,other`);
 });
 
 test('CSV põe o gbraid só na coluna GBRAID quando não há gclid', async () => {
   const { db, client } = await fresh();
   await seed(db, client, { gbraid: 'GB-1', wbraid: 'WB-1' });
   const lines = await csvOf(db, client, 'lead');
-  assert.equal(lines[2], `,GB-1,,Lead WhatsApp,${LEAD_TIME},,`);
+  assert.equal(lines[1], `,GB-1,,Lead WhatsApp,${LEAD_TIME},,,lead-1,other`);
 });
 
 test('CSV põe o wbraid só na coluna WBRAID quando é o único', async () => {
   const { db, client } = await fresh();
   await seed(db, client, { wbraid: 'WB-1' });
   const lines = await csvOf(db, client, 'lead');
-  assert.equal(lines[2], `,,WB-1,Lead WhatsApp,${LEAD_TIME},,`);
+  assert.equal(lines[1], `,,WB-1,Lead WhatsApp,${LEAD_TIME},,,lead-1,other`);
 });
 
-test('cabeçalho do CSV tem as sete colunas na ordem', async () => {
+test('cabeçalho do CSV é a primeira linha, com as nove colunas na ordem', async () => {
   const { db, client } = await fresh();
   await seed(db, client, { gbraid: 'GB-1' }, { sale: true });
   const lines = await csvOf(db, client, 'venda');
-  assert.equal(lines[0], 'Parameters:TimeZone=America/Sao_Paulo');
-  assert.equal(lines[1], HEADER);
-  assert.equal(lines.length, 3);
+  assert.equal(lines[0], HEADER);
+  assert.equal(lines.length, 2);
 });
 
 test('arquivo gerado antes da mudança baixa no layout novo', async () => {
@@ -310,7 +309,7 @@ test('arquivo gerado antes da mudança baixa no layout novo', async () => {
     exportadoEm: Date.UTC(2026, 9, 2, 15, 0, 0),
   });
   const csv = await exportFileCsv(db, client, 'venda-antigo.csv', NAMES);
-  assert.deepEqual(csv!.trim().split('\r\n').slice(1), [HEADER, 'GCLID-ANTIGO,,,Venda WhatsApp,2026-10-01 12:00:00,150.00,BRL']);
+  assert.deepEqual(csv!.trim().split('\r\n').slice(0), [HEADER, 'GCLID-ANTIGO,,,Venda WhatsApp,2026-10-01T12:00:00-03:00,150.00,BRL,venda-1,other']);
 });
 
 test('tipos diferentes no mesmo arquivo caem cada um na sua coluna', async () => {
@@ -319,9 +318,9 @@ test('tipos diferentes no mesmo arquivo caem cada um na sua coluna', async () =>
   await seed(db, client, { gbraid: 'GB-2' }, { sale: true });
   await seed(db, client, { wbraid: 'WB-3' }, { sale: true });
   const lines = await csvOf(db, client, 'lead');
-  assert.deepEqual(lines.slice(2).sort(), [
-    `,,WB-3,Lead WhatsApp,${LEAD_TIME},,`,
-    `,GB-2,,Lead WhatsApp,${LEAD_TIME},,`,
-    `G-1,,,Lead WhatsApp,${LEAD_TIME},,`,
+  assert.deepEqual(lines.slice(1).sort(), [
+    `,,WB-3,Lead WhatsApp,${LEAD_TIME},,,lead-3,other`,
+    `,GB-2,,Lead WhatsApp,${LEAD_TIME},,,lead-2,other`,
+    `G-1,,,Lead WhatsApp,${LEAD_TIME},,,lead-1,other`,
   ].sort());
 });
