@@ -42,6 +42,14 @@
 - **Date**: 2026-12-03
 - **Status**: active (AD-005)
 
+### AD-006
+- **Decision**: No Next, `/login` e `/senha` mantêm o digitado depois de um erro. A etapa também remove o HTML e o HTMX do Fastify que ficam sem uso; sobra só a página mínima de erro.
+- **Reason**: Pergunta "Hoje, quando o login ou a troca de senha falha, a página recarrega com todos os campos vazios. Como deve ficar no Next, que não recarrega?": "Manter o digitado (Recomendado)". Pergunta sobre o código antigo, "O que entra nesta etapa?": "Converter e limpar tudo (Recomendado)".
+- **Trade-off**: As telas de erro deixam de ser comparáveis campo a campo com as do Fastify.
+- **Scope**: next-login.
+- **Date**: 2026-12-26
+- **Status**: active (AD-006)
+
 ## Handoff
 
 - **Feature**: next-admin-rest (`.specs/features/next-admin-rest`)
